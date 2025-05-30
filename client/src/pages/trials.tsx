@@ -61,7 +61,7 @@ export default function Trials() {
       name: newTrial.name,
       description: newTrial.description,
       primaryEndpointId: newTrial.primaryEndpointId,
-      evaluatorEndpointId: newTrial.evaluatorEndpointId || null,
+      evaluatorEndpointId: newTrial.evaluatorEndpointId === "none" ? null : newTrial.evaluatorEndpointId || null,
       mode: newTrial.mode,
       sequenceData: JSON.stringify(newTrial.sequence),
       configData: JSON.stringify({
@@ -190,7 +190,7 @@ export default function Trials() {
                     <SelectValue placeholder="Select evaluator endpoint" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     {endpoints.filter(e => e.type === 'evaluator').map(endpoint => (
                       <SelectItem key={endpoint.id} value={endpoint.id}>
                         {endpoint.name}
