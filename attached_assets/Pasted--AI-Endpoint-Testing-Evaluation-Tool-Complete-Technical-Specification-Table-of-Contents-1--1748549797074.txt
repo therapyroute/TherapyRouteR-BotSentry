@@ -1,0 +1,1060 @@
+# AI Endpoint Testing & Evaluation Tool - Complete Technical Specification
+
+## Table of Contents
+1. [Overview](#overview)
+2. [Architecture](#architecture)
+3. [Core Components](#core-components)
+4. [Evaluation System](#evaluation-system)
+5. [Database Schema](#database-schema)
+6. [API Specifications](#api-specifications)
+7. [User Interface](#user-interface)
+8. [Configuration](#configuration)
+9. [Security & Reliability](#security--reliability)
+10. [Deployment](#deployment)
+11. [Development Guidelines](#development-guidelines)
+
+## Overview
+
+### Purpose
+A web-based tool for testing and evaluating AI endpoints through automated conversation sequences, with real-time monitoring, performance metrics, and comparative analysis capabilities.
+
+### Key Features
+- Multiple Flowise endpoint management with authentication
+- Conversation sequence loading via CSV
+- Two operation modes: sequential testing and multi-endpoint conversations
+- Real-time evaluation and performance monitoring
+- Trial comparison and historical data analysis
+- Live chat interface with dashboard metrics
+
+### Tech Stack
+- **Frontend**: React 18 with TypeScript
+- **Backend**: Node.js with Express
+- **Database**: SQLite with better-sqlite3
+- **Real-time**: WebSocket (Socket.io)
+- **Styling**: Tailwind CSS
+- **Deployment**: Docker container
+
+## Architecture
+
+### System Architecture
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   React Client  │◄──►│  Express Server │◄──►│ SQLite Database │
+│                 │    │                 │    │                 │
+│ • Dashboard     │    │ • API Routes    │    │ • Trials        │
+│ • Chat UI       │    │ • WebSocket     │    │ • Conversations │
+│ • Trial Compare │    │ • Conversation  │    │ • Evaluations   │
+│                 │    │   Engine        │    │ • Endpoints     │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+                                │
+                                ▼
+                       ┌─────────────────┐
+                       │ External APIs   │
+                       │                 │
+                       │ • Flowise       │
+                       │   Endpoints     │
+                       │ • Evaluator     │
+                       │   Endpoint      │
+                       └─────────────────┘
+```
+
+### Directory Structure
+```
+ai-endpoint-tester/
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── Dashboard/
+│   │   │   ├── Chat/
+│   │   │   ├── Admin/
+│   │   │   └── Comparison/
+│   │   ├── services/
+│   │   ├── hooks/
+│   │   └── utils/
+│   └── public/
+├── backend/
+│   ├── src/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── models/
+│   │   ├── middleware/
+│   │   └── utils/
+│   └── database/
+├── shared/
+│   └── types/
+├── docker/
+└── docs/
+```
+
+## Core Components
+
+### 1. Endpoint Management
+
+#### Endpoint Configuration
+```typescript
+interface Endpoint {
+  id: string;
+  name: string;
+  url: string;
+  apiKey?: string;
+  description: string;
+  type: 'primary' | 'secondary' | 'evaluator';
+  isActive: boolean;
+  createdAt: Date;
+  lastTested?: Date;
+  averageResponseTime?: number;
+}
+```
+
+#### Admin Interface Features
+- Add/Edit/Delete endpoints
+- Test connection functionality
+- Authentication configuration
+- Performance monitoring per endpoint
+- Endpoint grouping and categorization
+
+### 2. Conversation Sequence Management
+
+#### CSV Format Specification
+```csv
+step,speaker,message,delay_ms,context
+1,user,"Hello, how are you today?",0,greeting
+2,assistant,"I'm doing well, thank you! How can I help you?",1000,response
+3,user,"Can you explain quantum physics simply?",500,question
+4,assistant,"Quantum physics studies matter at the smallest scales...",2000,explanation
+```
+
+**Required Columns:**
+- `step`: Sequential integer (1, 2, 3...)
+- `speaker`: "user" or "assistant"
+- `message`: Message content (quoted if contains commas)
+- `delay_ms`: Milliseconds to wait before sending (default: 0)
+- `context`: Optional context tag for organization
+
+#### Sequence Loader Features
+- CSV file upload with validation
+- Paste interface for quick testing
+- Sequence preview before trial start
+- Template library for common test patterns
+- Sequence editing capabilities
+
+### 3. Conversation Engine
+
+#### Operation Modes
+
+**Mode 1: Sequential Testing**
+```typescript
+interface SequentialConfig {
+  endpoint: string;
+  sequence: ConversationStep[];
+  evaluatorEndpoint?: string;
+  maxRetries: number;
+  timeoutMs: number;
+}
+```
+
+**Mode 2: Multi-Endpoint Conversation**
+```typescript
+interface MultiEndpointConfig {
+  endpoints: string[];
+  routingStrategy: 'round-robin' | 'response-based' | 'manual';
+  maxTurns: number;
+  evaluatorEndpoint?: string;
+  stopConditions: string[];
+}
+```
+
+#### Conversation Flow Engine
+```typescript
+class ConversationEngine {
+  async startTrial(config: TrialConfig): Promise<void>;
+  async processMessage(message: string, endpoint: string): Promise<string>;
+  async routeResponse(response: string, currentEndpoint: string): Promise<string>;
+  async evaluateResponse(response: string, context: ConversationContext): Promise<Evaluation>;
+  async stopTrial(trialId: string, reason: string): Promise<void>;
+}
+```
+
+## Evaluation System
+
+### Hybrid Evaluation Strategy
+
+#### 1. Per-Comment Evaluation
+**Frequency**: Every response from primary endpoint
+**Purpose**: Immediate quality control
+
+```
+---EVAL-START---
+QUALITY: HIGH|MEDIUM|LOW
+ACCURACY: HIGH|MEDIUM|LOW
+SCOPE: IN_SCOPE|OUT_OF_SCOPE
+COHERENCE: HIGH|MEDIUM|LOW
+ISSUES: Brief description of problems found
+---EVAL-END---
+```
+
+#### 2. Window Evaluation
+**Frequency**: Every 3-5 exchanges with 2-comment overlap
+**Purpose**: Context and flow assessment
+
+```
+---EVAL-START---
+WINDOW_QUALITY: HIGH|MEDIUM|LOW
+CONTEXT_RETENTION: HIGH|MEDIUM|LOW
+CONVERSATION_FLOW: HIGH|MEDIUM|LOW
+CONSISTENCY: HIGH|MEDIUM|LOW
+TOPIC_DRIFT: HIGH|MEDIUM|LOW
+ISSUES: Context or flow issues identified
+---EVAL-END---
+```
+
+#### 3. End-of-Trial Evaluation
+**Frequency**: After complete conversation sequence
+**Purpose**: Holistic performance summary
+
+```
+---EVAL-START---
+OVERALL_QUALITY: HIGH|MEDIUM|LOW
+TASK_COMPLETION: COMPLETE|PARTIAL|FAILED
+CONVERSATION_SUCCESS: HIGH|MEDIUM|LOW
+KEY_STRENGTHS: Main positive aspects
+KEY_WEAKNESSES: Areas for improvement
+SUMMARY: Overall trial assessment
+---EVAL-END---
+```
+
+### Evaluation Configuration
+```typescript
+interface EvaluationConfig {
+  perComment: boolean;
+  windowSize: number;
+  windowOverlap: number;
+  endOfTrial: boolean;
+  customPrompts: {
+    perComment: string;
+    window: string;
+    endOfTrial: string;
+  };
+}
+```
+
+### Evaluation Parser
+```typescript
+class EvaluationParser {
+  static parseResponse(response: string): EvaluationResult | null {
+    const evalRegex = /---EVAL-START---(.*?)---EVAL-END---/s;
+    const match = response.match(evalRegex);
+    
+    if (!match) return null;
+    
+    return this.parseEvalMarkers(match[1].trim());
+  }
+  
+  private static parseEvalMarkers(content: string): EvaluationResult {
+    const lines = content.split('\n').map(line => line.trim());
+    const result: EvaluationResult = {};
+    
+    for (const line of lines) {
+      const [key, value] = line.split(':').map(s => s.trim());
+      if (key && value) {
+        result[key.toLowerCase()] = value;
+      }
+    }
+    
+    return result;
+  }
+}
+```
+
+## Database Schema
+
+### SQLite Database Design
+```sql
+-- Endpoints table
+CREATE TABLE endpoints (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  url TEXT NOT NULL,
+  api_key TEXT,
+  description TEXT,
+  type TEXT CHECK(type IN ('primary', 'secondary', 'evaluator')),
+  is_active BOOLEAN DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  last_tested DATETIME,
+  average_response_time INTEGER
+);
+
+-- Trials table
+CREATE TABLE trials (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT,
+  primary_endpoint_id TEXT REFERENCES endpoints(id),
+  evaluator_endpoint_id TEXT REFERENCES endpoints(id),
+  mode TEXT CHECK(mode IN ('sequential', 'multi-endpoint')),
+  status TEXT CHECK(status IN ('pending', 'running', 'completed', 'failed', 'stopped')),
+  sequence_data TEXT, -- JSON string of conversation sequence
+  config_data TEXT,   -- JSON string of trial configuration
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  started_at DATETIME,
+  completed_at DATETIME,
+  completion_rate REAL,
+  total_messages INTEGER DEFAULT 0,
+  successful_messages INTEGER DEFAULT 0,
+  average_response_time REAL,
+  total_words INTEGER DEFAULT 0
+);
+
+-- Conversations table
+CREATE TABLE conversations (
+  id TEXT PRIMARY KEY,
+  trial_id TEXT REFERENCES trials(id),
+  step INTEGER NOT NULL,
+  sender TEXT CHECK(sender IN ('user', 'assistant', 'system')),
+  endpoint_id TEXT REFERENCES endpoints(id),
+  message TEXT NOT NULL,
+  response_time_ms INTEGER,
+  word_count INTEGER,
+  token_count INTEGER,
+  timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+  has_error BOOLEAN DEFAULT 0,
+  error_message TEXT
+);
+
+-- Evaluations table
+CREATE TABLE evaluations (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT REFERENCES conversations(id),
+  trial_id TEXT REFERENCES trials(id),
+  evaluation_type TEXT CHECK(evaluation_type IN ('per_comment', 'window', 'end_of_trial')),
+  
+  -- Per-comment evaluation fields
+  quality TEXT CHECK(quality IN ('HIGH', 'MEDIUM', 'LOW')),
+  accuracy TEXT CHECK(accuracy IN ('HIGH', 'MEDIUM', 'LOW')),
+  scope TEXT CHECK(scope IN ('IN_SCOPE', 'OUT_OF_SCOPE')),
+  coherence TEXT CHECK(coherence IN ('HIGH', 'MEDIUM', 'LOW')),
+  
+  -- Window evaluation fields
+  window_start INTEGER,
+  window_end INTEGER,
+  window_quality TEXT CHECK(window_quality IN ('HIGH', 'MEDIUM', 'LOW')),
+  context_retention TEXT CHECK(context_retention IN ('HIGH', 'MEDIUM', 'LOW')),
+  conversation_flow TEXT CHECK(conversation_flow IN ('HIGH', 'MEDIUM', 'LOW')),
+  consistency TEXT CHECK(consistency IN ('HIGH', 'MEDIUM', 'LOW')),
+  topic_drift TEXT CHECK(topic_drift IN ('HIGH', 'MEDIUM', 'LOW')),
+  
+  -- End-of-trial evaluation fields
+  overall_quality TEXT CHECK(overall_quality IN ('HIGH', 'MEDIUM', 'LOW')),
+  task_completion TEXT CHECK(task_completion IN ('COMPLETE', 'PARTIAL', 'FAILED')),
+  conversation_success TEXT CHECK(conversation_success IN ('HIGH', 'MEDIUM', 'LOW')),
+  key_strengths TEXT,
+  key_weaknesses TEXT,
+  summary TEXT,
+  
+  -- Common fields
+  issues TEXT,
+  raw_response TEXT,
+  evaluator_response_time_ms INTEGER,
+  timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Performance metrics table
+CREATE TABLE performance_metrics (
+  id TEXT PRIMARY KEY,
+  trial_id TEXT REFERENCES trials(id),
+  endpoint_id TEXT REFERENCES endpoints(id),
+  metric_name TEXT NOT NULL,
+  metric_value REAL NOT NULL,
+  metric_unit TEXT,
+  timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Indexes for performance
+CREATE INDEX idx_trials_status ON trials(status);
+CREATE INDEX idx_conversations_trial_id ON conversations(trial_id);
+CREATE INDEX idx_evaluations_trial_id ON evaluations(trial_id);
+CREATE INDEX idx_evaluations_type ON evaluations(evaluation_type);
+CREATE INDEX idx_performance_metrics_trial ON performance_metrics(trial_id);
+```
+
+## API Specifications
+
+### REST API Endpoints
+
+#### Endpoint Management
+```typescript
+// GET /api/endpoints
+interface GetEndpointsResponse {
+  endpoints: Endpoint[];
+}
+
+// POST /api/endpoints
+interface CreateEndpointRequest {
+  name: string;
+  url: string;
+  apiKey?: string;
+  description: string;
+  type: 'primary' | 'secondary' | 'evaluator';
+}
+
+// PUT /api/endpoints/:id
+interface UpdateEndpointRequest extends Partial<CreateEndpointRequest> {}
+
+// DELETE /api/endpoints/:id
+// Returns 204 No Content
+
+// POST /api/endpoints/:id/test
+interface TestEndpointResponse {
+  success: boolean;
+  responseTime: number;
+  error?: string;
+}
+```
+
+#### Trial Management
+```typescript
+// GET /api/trials
+interface GetTrialsResponse {
+  trials: Trial[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+  };
+}
+
+// POST /api/trials
+interface CreateTrialRequest {
+  name: string;
+  description?: string;
+  primaryEndpointId: string;
+  evaluatorEndpointId?: string;
+  mode: 'sequential' | 'multi-endpoint';
+  sequenceData: ConversationStep[];
+  config: TrialConfig;
+}
+
+// GET /api/trials/:id
+interface GetTrialResponse {
+  trial: Trial;
+  conversations: Conversation[];
+  evaluations: Evaluation[];
+  metrics: PerformanceMetric[];
+}
+
+// POST /api/trials/:id/start
+// Returns 200 OK
+
+// POST /api/trials/:id/stop
+interface StopTrialRequest {
+  reason: string;
+}
+
+// DELETE /api/trials/:id
+// Returns 204 No Content
+```
+
+#### Sequence Management
+```typescript
+// POST /api/sequences/validate
+interface ValidateSequenceRequest {
+  csvData: string;
+}
+
+interface ValidateSequenceResponse {
+  isValid: boolean;
+  errors: string[];
+  preview: ConversationStep[];
+}
+
+// POST /api/sequences/templates
+interface GetTemplatesResponse {
+  templates: SequenceTemplate[];
+}
+```
+
+#### Comparison & Analytics
+```typescript
+// POST /api/trials/compare
+interface CompareTrialsRequest {
+  trialIds: string[];
+}
+
+interface CompareTrialsResponse {
+  trials: TrialComparison[];
+  metrics: ComparisonMetrics;
+  recommendations: string[];
+}
+
+// GET /api/analytics/dashboard
+interface DashboardAnalyticsResponse {
+  totalTrials: number;
+  activeTrials: number;
+  averageResponseTime: number;
+  successRate: number;
+  recentTrends: TrendData[];
+}
+```
+
+### WebSocket Events
+
+#### Real-time Trial Updates
+```typescript
+// Client -> Server
+interface StartTrialMonitoring {
+  event: 'join_trial';
+  trialId: string;
+}
+
+interface StopTrialMonitoring {
+  event: 'leave_trial';
+  trialId: string;
+}
+
+// Server -> Client
+interface TrialMessageEvent {
+  event: 'trial_message';
+  trialId: string;
+  conversation: Conversation;
+}
+
+interface TrialEvaluationEvent {
+  event: 'trial_evaluation';
+  trialId: string;
+  evaluation: Evaluation;
+}
+
+interface TrialMetricsEvent {
+  event: 'trial_metrics';
+  trialId: string;
+  metrics: PerformanceMetric[];
+}
+
+interface TrialStatusEvent {
+  event: 'trial_status';
+  trialId: string;
+  status: TrialStatus;
+  progress: number;
+}
+```
+
+### External API Integration
+
+#### Flowise API Integration
+```typescript
+class FlowiseClient {
+  constructor(private endpoint: Endpoint) {}
+  
+  async sendMessage(message: string): Promise<FlowiseResponse> {
+    const response = await fetch(`${this.endpoint.url}/api/v1/prediction/${this.endpoint.chatflowId}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${this.endpoint.apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        question: message,
+        history: this.conversationHistory
+      })
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Flowise API error: ${response.statusText}`);
+    }
+    
+    return response.json();
+  }
+}
+
+interface FlowiseResponse {
+  text: string;
+  sourceDocuments?: any[];
+  followUpPrompts?: string[];
+}
+```
+
+## User Interface
+
+### Component Architecture
+
+#### 1. Dashboard Layout
+```tsx
+const Dashboard: React.FC = () => {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 p-6">
+          <Routes>
+            <Route path="/" element={<Overview />} />
+            <Route path="/endpoints" element={<EndpointManagement />} />
+            <Route path="/trials" element={<TrialManagement />} />
+            <Route path="/trials/:id" element={<TrialMonitor />} />
+            <Route path="/compare" element={<TrialComparison />} />
+            <Route path="/analytics" element={<Analytics />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+};
+```
+
+#### 2. Trial Monitor Interface
+```tsx
+const TrialMonitor: React.FC<{ trialId: string }> = ({ trialId }) => {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+      {/* Chat Interface */}
+      <div className="lg:col-span-2">
+        <ChatInterface trialId={trialId} />
+      </div>
+      
+      {/* Live Dashboard */}
+      <div className="space-y-4">
+        <LiveMetrics trialId={trialId} />
+        <EvaluationPanel trialId={trialId} />
+        <PerformanceCharts trialId={trialId} />
+      </div>
+    </div>
+  );
+};
+```
+
+#### 3. Chat Interface
+```tsx
+const ChatInterface: React.FC<{ trialId: string }> = ({ trialId }) => {
+  const { messages, isLoading } = useTrialMessages(trialId);
+  
+  return (
+    <div className="bg-white rounded-lg shadow h-full flex flex-col">
+      <div className="p-4 border-b">
+        <h2 className="text-lg font-semibold">Live Conversation</h2>
+        <TrialProgress trialId={trialId} />
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {messages.map((message) => (
+          <MessageBubble 
+            key={message.id} 
+            message={message}
+            showMetrics={true}
+          />
+        ))}
+        {isLoading && <TypingIndicator />}
+      </div>
+      
+      <div className="p-4 border-t">
+        <TrialControls trialId={trialId} />
+      </div>
+    </div>
+  );
+};
+```
+
+#### 4. Live Dashboard Panel
+```tsx
+const LiveMetrics: React.FC<{ trialId: string }> = ({ trialId }) => {
+  const metrics = useRealtimeMetrics(trialId);
+  
+  return (
+    <div className="bg-white p-4 rounded-lg shadow">
+      <h3 className="text-sm font-medium text-gray-900 mb-3">Performance Metrics</h3>
+      
+      <div className="grid grid-cols-2 gap-4">
+        <MetricCard
+          label="Avg Response Time"
+          value={`${metrics.avgResponseTime}ms`}
+          trend={metrics.responseTimeTrend}
+        />
+        <MetricCard
+          label="Success Rate"
+          value={`${metrics.successRate}%`}
+          trend={metrics.successRateTrend}
+        />
+        <MetricCard
+          label="Avg Words/Response"
+          value={metrics.avgWordsPerResponse}
+          trend={metrics.wordsTrend}
+        />
+        <MetricCard
+          label="Messages Processed"
+          value={`${metrics.processedMessages}/${metrics.totalMessages}`}
+          trend="neutral"
+        />
+      </div>
+    </div>
+  );
+};
+```
+
+#### 5. Evaluation Panel
+```tsx
+const EvaluationPanel: React.FC<{ trialId: string }> = ({ trialId }) => {
+  const evaluation = useLatestEvaluation(trialId);
+  
+  return (
+    <div className="bg-white p-4 rounded-lg shadow">
+      <h3 className="text-sm font-medium text-gray-900 mb-3">Live Evaluation</h3>
+      
+      <div className="space-y-3">
+        <EvaluationIndicator
+          label="Quality"
+          value={evaluation.quality}
+          color={getQualityColor(evaluation.quality)}
+        />
+        <EvaluationIndicator
+          label="Accuracy"
+          value={evaluation.accuracy}
+          color={getQualityColor(evaluation.accuracy)}
+        />
+        <EvaluationIndicator
+          label="Scope"
+          value={evaluation.scope}
+          color={evaluation.scope === 'IN_SCOPE' ? 'green' : 'red'}
+        />
+        <EvaluationIndicator
+          label="Coherence"
+          value={evaluation.coherence}
+          color={getQualityColor(evaluation.coherence)}
+        />
+      </div>
+      
+      {evaluation.issues && (
+        <div className="mt-4 p-3 bg-yellow-50 rounded-md">
+          <p className="text-sm text-yellow-800">{evaluation.issues}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+```
+
+#### 6. Trial Comparison Interface
+```tsx
+const TrialComparison: React.FC = () => {
+  const [selectedTrials, setSelectedTrials] = useState<string[]>([]);
+  const comparison = useTrialComparison(selectedTrials);
+  
+  return (
+    <div className="space-y-6">
+      <div className="bg-white p-6 rounded-lg shadow">
+        <h2 className="text-xl font-semibold mb-4">Trial Comparison</h2>
+        <TrialSelector 
+          onSelectionChange={setSelectedTrials}
+          maxSelection={4}
+        />
+      </div>
+      
+      {comparison && (
+        <>
+          <ComparisonMetricsTable comparison={comparison} />
+          <ComparisonCharts comparison={comparison} />
+          <ConversationComparison comparison={comparison} />
+        </>
+      )}
+    </div>
+  );
+};
+```
+
+### Responsive Design Considerations
+- Mobile-first approach with Tailwind CSS
+- Collapsible sidebar for smaller screens
+- Touch-friendly interface elements
+- Optimized chat interface for mobile viewing
+- Responsive charts and metrics displays
+
+## Configuration
+
+### Environment Configuration
+```bash
+# .env file
+NODE_ENV=production
+PORT=3000
+DATABASE_PATH=./data/trials.db
+JWT_SECRET=your-jwt-secret-here
+CORS_ORIGIN=http://localhost:3000
+
+# API Configuration
+MAX_CONVERSATION_LENGTH=100
+DEFAULT_TIMEOUT_MS=30000
+MAX_RETRIES=3
+RATE_LIMIT_WINDOW_MS=60000
+RATE_LIMIT_MAX_REQUESTS=100
+
+# WebSocket Configuration
+WS_HEARTBEAT_INTERVAL=30000
+WS_CONNECTION_TIMEOUT=60000
+
+# File Upload Configuration
+MAX_CSV_FILE_SIZE=5242880  # 5MB
+ALLOWED_FILE_TYPES=text/csv,text/plain
+
+# Performance Configuration
+METRICS_RETENTION_DAYS=90
+CLEANUP_INTERVAL_HOURS=24
+MAX_CONCURRENT_TRIALS=10
+```
+
+### Application Configuration
+```typescript
+// config/app.config.ts
+export const AppConfig = {
+  api: {
+    baseUrl: process.env.API_BASE_URL || 'http://localhost:3000/api',
+    timeout: parseInt(process.env.API_TIMEOUT || '30000'),
+    retries: parseInt(process.env.API_RETRIES || '3')
+  },
+  
+  websocket: {
+    url: process.env.WS_URL || 'ws://localhost:3000',
+    reconnectInterval: 5000,
+    maxReconnectAttempts: 10
+  },
+  
+  evaluation: {
+    defaultConfig: {
+      perComment: true,
+      windowSize: 5,
+      windowOverlap: 2,
+      endOfTrial: true
+    },
+    timeouts: {
+      perComment: 15000,
+      window: 30000,
+      endOfTrial: 60000
+    }
+  },
+  
+  ui: {
+    chatRefreshInterval: 1000,
+    metricsRefreshInterval: 2000,
+    maxMessagesDisplay: 1000,
+    animationDuration: 300
+  }
+};
+```
+
+### Trial Templates
+```json
+{
+  "templates": [
+    {
+      "id": "basic-capability",
+      "name": "Basic Capability Test",
+      "description": "Tests fundamental AI capabilities",
+      "sequence": "basic-questions.csv",
+      "evaluationConfig": {
+        "perComment": true,
+        "windowSize": 3,
+        "endOfTrial": true
+      }
+    },
+    {
+      "id": "stress-test",
+      "name": "High-Volume Stress Test",
+      "description": "Tests performance under load",
+      "sequence": "stress-test.csv",
+      "evaluationConfig": {
+        "perComment": true,
+        "windowSize": 10,
+        "windowOverlap": 5,
+        "endOfTrial": true
+      }
+    },
+    {
+      "id": "conversation-flow",
+      "name": "Natural Conversation Flow",
+      "description": "Tests conversational coherence",
+      "sequence": "conversation-flow.csv",
+      "evaluationConfig": {
+        "perComment": false,
+        "windowSize": 5,
+        "windowOverlap": 2,
+        "endOfTrial": true
+      }
+    }
+  ]
+}
+```
+
+## Security & Reliability
+
+### Security Measures
+
+#### Authentication & Authorization
+```typescript
+// JWT-based authentication for admin features
+interface AuthToken {
+  userId: string;
+  role: 'admin' | 'user';
+  iat: number;
+  exp: number;
+}
+
+// API key encryption for endpoint storage
+class EncryptionService {
+  static encrypt(text: string, key: string): string;
+  static decrypt(encryptedText: string, key: string): string;
+}
+```
+
+#### Input Validation
+```typescript
+// Request validation schemas
+const CreateEndpointSchema = Joi.object({
+  name: Joi.string().min(1).max(100).required(),
+  url: Joi.string().uri().required(),
+  apiKey: Joi.string().optional(),
+  description: Joi.string().max(500).optional(),
+  type: Joi.string().valid('primary', 'secondary', 'evaluator').required()
+});
+
+const CSVValidationSchema = Joi.object({
+  step: Joi.number().integer().min(1).required(),
+  speaker: Joi.string().valid('user', 'assistant').required(),
+  message: Joi.string().min(1).max(10000).required(),
+  delay_ms: Joi.number().integer().min(0).max(60000).default(0),
+  context: Joi.string().max(100).optional()
+});
+```
+
+#### Rate Limiting
+```typescript
+// Rate limiting configuration
+const rateLimitConfig = {
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP',
+  standardHeaders: true,
+  legacyHeaders: false
+};
+```
+
+### Reliability Features
+
+#### Error Handling
+```typescript
+class TrialError extends Error {
+  constructor(
+    message: string,
+    public code: string,
+    public trialId?: string,
+    public recoverable: boolean = false
+  ) {
+    super(message);
+    this.name = 'TrialError';
+  }
+}
+
+class ConversationEngine {
+  async processMessage(message: string, endpoint: string): Promise<string> {
+    try {
+      return await this.callEndpoint(message, endpoint);
+    } catch (error) {
+      if (error instanceof NetworkError && this.retryCount < this.maxRetries) {
+        await this.delay(this.retryDelay);
+        this.retryCount++;
+        return this.processMessage(message, endpoint);
+      }
+      throw new TrialError(
+        `Failed to process message: ${error.message}`,
+        'MESSAGE_PROCESSING_FAILED',
+        this.currentTrialId,
+        true
+      );
+    }
+  }
+}
+```
+
+#### Data Backup & Recovery
+```typescript
+class BackupService {
+  async createBackup(): Promise<string> {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const backupPath = `./backups/backup-${timestamp}.db`;
+    
+    await this.database.backup(backupPath);
+    return backupPath;
+  }
+  
+  async scheduleBackups(): void {
+    setInterval(async () => {
+      try {
+        await this.createBackup();
+        await this.cleanupOldBackups();
+      } catch (error) {
+        console.error('Backup failed:', error);
+      }
+    }, 24 * 60 * 60 * 1000); // Daily backups
+  }
+}
+```
+
+#### Health Monitoring
+```typescript
+interface HealthCheck {
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  database: boolean;
+  endpoints: { [key: string]: boolean };
+  memory: number;
+  uptime: number;
+  activeTrials: number;
+}
+
+class HealthMonitor {
+  async getHealthStatus(): Promise<HealthCheck> {
+    return {
+      status: await this.calculateOverallStatus(),
+      database: await this.checkDatabase(),
+      endpoints: await this.checkEndpoints(),
+      memory: process.memoryUsage().heapUsed,
+      uptime: process.uptime(),
+      activeTrials: await this.getActiveTrialCount()
+    };
+  }
+}
+```
+
+## Deployment
+
+### Docker Configuration
+
+#### Dockerfile
+```dockerfile
+# Build stage
+FROM node:18-alpine AS builder
+
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+COPY frontend/package*.json ./frontend/
+COPY backend/package*.json ./backend/
+
+# Install dependencies
+RUN npm ci --only=production
+
+# Copy source code
+COPY . .
+
+# Build frontend
+RUN cd frontend && npm run build
+
+# Build backend
+RUN cd backend && npm run build
+
+# Production stage
+FROM node:18-alpine AS production
+
+WORKDIR /app
+
+# Create app user
+RUN addgroup -g 1001 -S nodejs
+RUN adduser -S nodejs -u 1001
+
+# Copy built application
+COPY --from=builder --chown=nodejs:nodejs /app/backend/​​​​​​​​​​​​​​​​

@@ -1,0 +1,582 @@
+# Start/Stop Controls - Additional Specification
+
+## Trial Control Interface
+
+### Control Button States
+
+```typescript
+interface TrialControlState {
+  canStart: boolean;
+  canStop: boolean;
+  canPause: boolean;
+  canResume: boolean;
+  canReset: boolean;
+  isLoading: boolean;
+  currentAction?: 'starting' | 'stopping' | 'pausing' | 'resuming';
+}
+
+type TrialStatus = 
+  | 'draft'      // Trial created but not started
+  | 'ready'      // Ready to start (sequence loaded, endpoints configured)
+  | 'starting'   // Initialization in progress
+  | 'running'    // Active trial in progress
+  | 'pausing'    // Pause in progress
+  | 'paused'     // Trial paused, can be resumed
+  | 'resuming'   // Resume in progress
+  | 'stopping'   // Stop in progress
+  | 'completed'  // Trial finished successfully
+  | 'failed'     // Trial failed with error
+  | 'cancelled'  // Trial manually cancelled
+```
+
+### Control Component
+
+```tsx
+const TrialControls: React.FC<{ trialId: string }> = ({ trialId }) => {
+  const { trial, controlState } = useTrialControl(trialId);
+  const { startTrial, stopTrial, pauseTrial, resumeTrial, resetTrial } = useTrialActions(trialId);
+
+  const getButtonConfig = (action: string) => {
+    const configs = {
+      start: {
+        label: 'Start Trial',
+        icon: PlayIcon,
+        color: 'bg-green-600 hover:bg-green-700',
+        disabled: !controlState.canStart || controlState.isLoading,
+        loading: controlState.currentAction === 'starting'
+      },
+      stop: {
+        label: 'Stop Trial',
+        icon: StopIcon,
+        color: 'bg-red-600 hover:bg-red-700',
+        disabled: !controlState.canStop || controlState.isLoading,
+        loading: controlState.currentAction === 'stopping'
+      },
+      pause: {
+        label: 'Pause',
+        icon: PauseIcon,
+        color: 'bg-yellow-600 hover:bg-yellow-700',
+        disabled: !controlState.canPause || controlState.isLoading,
+        loading: controlState.currentAction === 'pausing'
+      },
+      resume: {
+        label: 'Resume',
+        icon: PlayIcon,
+        color: 'bg-blue-600 hover:bg-blue-700',
+        disabled: !controlState.canResume || controlState.isLoading,
+        loading: controlState.currentAction === 'resuming'
+      },
+      reset: {
+        label: 'Reset',
+        icon: RefreshIcon,
+        color: 'bg-gray-600 hover:bg-gray-700',
+        disabled: !controlState.canReset || controlState.isLoading,
+        loading: false
+      }
+    };
+    return configs[action];
+  };
+
+  return (
+    <div className="flex items-center space-x-3">
+      {/* Status Indicator */}
+      <div className="flex items-center space-x-2">
+        <StatusBadge status={trial.status} />
+        {trial.status === 'running' && (
+          <div className="flex items-center space-x-1 text-sm text-gray-600">
+            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+            <span>Live</span>
+          </div>
+        )}
+      </div>
+
+      {/* Progress Indicator */}
+      {trial.status === 'running' && (
+        <div className="flex-1 max-w-xs">
+          <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
+            <span>Step {trial.currentStep} of {trial.totalSteps}</span>
+            <span>{Math.round((trial.currentStep / trial.totalSteps) * 100)}%</span>
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-2">
+            <div 
+              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+              style={{ width: `${(trial.currentStep / trial.totalSteps) * 100}%` }}
+            ></div>
+          </div>
+        </div>
+      )}
+
+      {/* Control Buttons */}
+      <div className="flex space-x-2">
+        {trial.status === 'draft' || trial.status === 'ready' ? (
+          <ControlButton
+            {...getButtonConfig('start')}
+            onClick={startTrial}
+          />
+        ) : trial.status === 'running' ? (
+          <>
+            <ControlButton
+              {...getButtonConfig('pause')}
+              onClick={pauseTrial}
+            />
+            <ControlButton
+              {...getButtonConfig('stop')}
+              onClick={() => stopTrial('manual')}
+            />
+          </>
+        ) : trial.status === 'paused' ? (
+          <>
+            <ControlButton
+              {...getButtonConfig('resume')}
+              onClick={resumeTrial}
+            />
+            <ControlButton
+              {...getButtonConfig('stop')}
+              onClick={() => stopTrial('cancelled')}
+            />
+          </>
+        ) : (trial.status === 'completed' || trial.status === 'failed' || trial.status === 'cancelled') ? (
+          <ControlButton
+            {...getButtonConfig('reset')}
+            onClick={resetTrial}
+          />
+        ) : null}
+      </div>
+
+      {/* Emergency Stop */}
+      {(trial.status === 'running' || trial.status === 'starting') && (
+        <button
+          onClick={() => stopTrial('emergency')}
+          className="p-2 bg-red-700 hover:bg-red-800 text-white rounded-full shadow-lg border-2 border-red-300"
+          title="Emergency Stop"
+          disabled={controlState.isLoading}
+        >
+          <XMarkIcon className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  );
+};
+
+const ControlButton: React.FC<{
+  label: string;
+  icon: React.ComponentType<any>;
+  color: string;
+  disabled: boolean;
+  loading: boolean;
+  onClick: () => void;
+}> = ({ label, icon: Icon, color, disabled, loading, onClick }) => (
+  <button
+    onClick={onClick}
+    disabled={disabled}
+    className={`
+      px-4 py-2 rounded-md text-white font-medium flex items-center space-x-2
+      ${disabled ? 'bg-gray-400 cursor-not-allowed' : color}
+      transition-all duration-200 shadow-sm hover:shadow-md
+    `}
+  >
+    {loading ? (
+      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+    ) : (
+      <Icon className="w-4 h-4" />
+    )}
+    <span>{label}</span>
+  </button>
+);
+```
+
+## Backend Control Logic
+
+### Trial State Management
+
+```typescript
+class TrialController {
+  private activeTasks = new Map<string, AbortController>();
+  private trialStates = new Map<string, TrialState>();
+
+  async startTrial(trialId: string): Promise<void> {
+    const trial = await this.getTrialById(trialId);
+    
+    if (!this.canStart(trial)) {
+      throw new Error(`Trial cannot be started in status: ${trial.status}`);
+    }
+
+    // Create abort controller for this trial
+    const abortController = new AbortController();
+    this.activeTasks.set(trialId, abortController);
+
+    try {
+      // Update status to starting
+      await this.updateTrialStatus(trialId, 'starting');
+      
+      // Initialize conversation engine
+      const engine = new ConversationEngine(trial, abortController.signal);
+      
+      // Start the conversation sequence
+      await this.updateTrialStatus(trialId, 'running');
+      await engine.executeSequence();
+      
+      // Complete successfully
+      await this.updateTrialStatus(trialId, 'completed');
+      
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        // Trial was stopped/cancelled
+        return;
+      }
+      
+      await this.updateTrialStatus(trialId, 'failed');
+      throw error;
+    } finally {
+      this.activeTasks.delete(trialId);
+    }
+  }
+
+  async stopTrial(trialId: string, reason: 'manual' | 'emergency' | 'cancelled'): Promise<void> {
+    const abortController = this.activeTasks.get(trialId);
+    
+    if (!abortController) {
+      throw new Error('Trial is not running');
+    }
+
+    // Update status to stopping
+    await this.updateTrialStatus(trialId, 'stopping');
+    
+    // Signal abort to all ongoing operations
+    abortController.abort();
+    
+    // Update final status based on reason
+    const finalStatus = reason === 'cancelled' ? 'cancelled' : 'stopped';
+    await this.updateTrialStatus(trialId, finalStatus);
+    
+    // Clean up
+    this.activeTasks.delete(trialId);
+    
+    // Emit stop event
+    this.eventEmitter.emit('trial_stopped', { trialId, reason });
+  }
+
+  async pauseTrial(trialId: string): Promise<void> {
+    const trial = await this.getTrialById(trialId);
+    
+    if (trial.status !== 'running') {
+      throw new Error('Can only pause running trials');
+    }
+
+    await this.updateTrialStatus(trialId, 'pausing');
+    
+    // Set pause flag for conversation engine
+    const trialState = this.trialStates.get(trialId);
+    if (trialState) {
+      trialState.isPaused = true;
+    }
+    
+    await this.updateTrialStatus(trialId, 'paused');
+  }
+
+  async resumeTrial(trialId: string): Promise<void> {
+    const trial = await this.getTrialById(trialId);
+    
+    if (trial.status !== 'paused') {
+      throw new Error('Can only resume paused trials');
+    }
+
+    await this.updateTrialStatus(trialId, 'resuming');
+    
+    // Clear pause flag
+    const trialState = this.trialStates.get(trialId);
+    if (trialState) {
+      trialState.isPaused = false;
+    }
+    
+    await this.updateTrialStatus(trialId, 'running');
+  }
+
+  async resetTrial(trialId: string): Promise<void> {
+    const trial = await this.getTrialById(trialId);
+    
+    if (!['completed', 'failed', 'cancelled', 'stopped'].includes(trial.status)) {
+      throw new Error('Can only reset completed trials');
+    }
+
+    // Clear all trial data except configuration
+    await this.database.run(`
+      DELETE FROM conversations WHERE trial_id = ?;
+      DELETE FROM evaluations WHERE trial_id = ?;
+      DELETE FROM performance_metrics WHERE trial_id = ?;
+    `, [trialId, trialId, trialId]);
+
+    // Reset trial to ready status
+    await this.updateTrialStatus(trialId, 'ready');
+    
+    // Clear any cached state
+    this.trialStates.delete(trialId);
+  }
+
+  private canStart(trial: Trial): boolean {
+    return ['draft', 'ready', 'failed', 'cancelled', 'stopped'].includes(trial.status);
+  }
+
+  private async updateTrialStatus(trialId: string, status: TrialStatus): Promise<void> {
+    const timestamp = new Date().toISOString();
+    
+    await this.database.run(`
+      UPDATE trials 
+      SET status = ?, 
+          ${status === 'running' ? 'started_at = ?,' : ''}
+          ${['completed', 'failed', 'cancelled', 'stopped'].includes(status) ? 'completed_at = ?,' : ''}
+          updated_at = ?
+      WHERE id = ?
+    `, [
+      status,
+      ...(status === 'running' ? [timestamp] : []),
+      ...(['completed', 'failed', 'cancelled', 'stopped'].includes(status) ? [timestamp] : []),
+      timestamp,
+      trialId
+    ]);
+
+    // Emit status change event
+    this.eventEmitter.emit('trial_status_changed', { trialId, status, timestamp });
+  }
+}
+```
+
+### Conversation Engine with Control Support
+
+```typescript
+class ConversationEngine {
+  private isPaused = false;
+  private currentStep = 0;
+  
+  constructor(
+    private trial: Trial,
+    private abortSignal: AbortSignal
+  ) {
+    // Listen for abort signal
+    this.abortSignal.addEventListener('abort', () => {
+      this.handleAbort();
+    });
+  }
+
+  async executeSequence(): Promise<void> {
+    const sequence = JSON.parse(this.trial.sequenceData);
+    
+    for (let i = this.currentStep; i < sequence.length; i++) {
+      // Check for abort
+      if (this.abortSignal.aborted) {
+        throw new Error('Trial aborted');
+      }
+      
+      // Check for pause
+      while (this.isPaused && !this.abortSignal.aborted) {
+        await this.sleep(1000); // Check every second
+      }
+      
+      if (this.abortSignal.aborted) {
+        throw new Error('Trial aborted');
+      }
+      
+      const step = sequence[i];
+      this.currentStep = i;
+      
+      try {
+        // Process the conversation step
+        await this.processStep(step);
+        
+        // Update progress
+        await this.updateProgress(i + 1, sequence.length);
+        
+        // Apply delay if specified
+        if (step.delay_ms > 0) {
+          await this.sleep(step.delay_ms);
+        }
+        
+      } catch (error) {
+        if (error.name === 'AbortError' || this.abortSignal.aborted) {
+          throw new Error('Trial aborted');
+        }
+        throw error;
+      }
+    }
+  }
+
+  private async processStep(step: ConversationStep): Promise<void> {
+    const startTime = Date.now();
+    
+    try {
+      // Send message to endpoint
+      const response = await this.callEndpoint(step.message);
+      const responseTime = Date.now() - startTime;
+      
+      // Save conversation record
+      await this.saveConversation({
+        trialId: this.trial.id,
+        step: this.currentStep,
+        sender: step.speaker,
+        message: step.message,
+        response: response.text,
+        responseTime,
+        wordCount: this.countWords(response.text)
+      });
+      
+      // Trigger evaluation if configured
+      if (this.trial.evaluatorEndpointId) {
+        await this.evaluateResponse(response.text, step);
+      }
+      
+    } catch (error) {
+      // Save error record
+      await this.saveConversation({
+        trialId: this.trial.id,
+        step: this.currentStep,
+        sender: step.speaker,
+        message: step.message,
+        hasError: true,
+        errorMessage: error.message
+      });
+      
+      throw error;
+    }
+  }
+
+  private async sleep(ms: number): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(resolve, ms);
+      
+      this.abortSignal.addEventListener('abort', () => {
+        clearTimeout(timeout);
+        reject(new Error('Aborted'));
+      });
+    });
+  }
+
+  private handleAbort(): void {
+    // Clean up any ongoing operations
+    // Cancel pending API calls
+    // Save current state for potential resume
+  }
+}
+```
+
+## API Endpoints for Control
+
+```typescript
+// Trial control routes
+router.post('/api/trials/:id/start', async (req, res) => {
+  try {
+    await trialController.startTrial(req.params.id);
+    res.json({ success: true, message: 'Trial started successfully' });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.post('/api/trials/:id/stop', async (req, res) => {
+  try {
+    const { reason = 'manual' } = req.body;
+    await trialController.stopTrial(req.params.id, reason);
+    res.json({ success: true, message: 'Trial stopped successfully' });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.post('/api/trials/:id/pause', async (req, res) => {
+  try {
+    await trialController.pauseTrial(req.params.id);
+    res.json({ success: true, message: 'Trial paused successfully' });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.post('/api/trials/:id/resume', async (req, res) => {
+  try {
+    await trialController.resumeTrial(req.params.id);
+    res.json({ success: true, message: 'Trial resumed successfully' });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.post('/api/trials/:id/reset', async (req, res) => {
+  try {
+    await trialController.resetTrial(req.params.id);
+    res.json({ success: true, message: 'Trial reset successfully' });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Real-time status endpoint
+router.get('/api/trials/:id/status', async (req, res) => {
+  try {
+    const status = await trialController.getTrialStatus(req.params.id);
+    res.json(status);
+  } catch (error) {
+    res.status(404).json({ error: 'Trial not found' });
+  }
+});
+```
+
+## WebSocket Events for Real-time Control
+
+```typescript
+// Client -> Server control events
+interface TrialControlEvent {
+  event: 'trial_control';
+  trialId: string;
+  action: 'start' | 'stop' | 'pause' | 'resume' | 'reset';
+  reason?: string;
+}
+
+// Server -> Client status events  
+interface TrialStatusUpdate {
+  event: 'trial_status_update';
+  trialId: string;
+  status: TrialStatus;
+  progress?: {
+    current: number;
+    total: number;
+    percentage: number;
+  };
+  canStart: boolean;
+  canStop: boolean;
+  canPause: boolean;
+  canResume: boolean;
+  canReset: boolean;
+}
+
+// WebSocket handler
+io.on('connection', (socket) => {
+  socket.on('trial_control', async (data: TrialControlEvent) => {
+    try {
+      switch (data.action) {
+        case 'start':
+          await trialController.startTrial(data.trialId);
+          break;
+        case 'stop':
+          await trialController.stopTrial(data.trialId, data.reason || 'manual');
+          break;
+        case 'pause':
+          await trialController.pauseTrial(data.trialId);
+          break;
+        case 'resume':
+          await trialController.resumeTrial(data.trialId);
+          break;
+        case 'reset':
+          await trialController.resetTrial(data.trialId);
+          break;
+      }
+    } catch (error) {
+      socket.emit('trial_control_error', {
+        trialId: data.trialId,
+        action: data.action,
+        error: error.message
+      });
+    }
+  });
+});
+```
+
+This specification provides comprehensive start/stop controls with proper state management, real-time updates, error handling, and user feedback. The interface gracefully handles all trial states and provides appropriate actions for each state.​​​​​​​​​​​​​​​​
