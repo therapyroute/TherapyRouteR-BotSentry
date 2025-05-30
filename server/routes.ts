@@ -197,14 +197,65 @@ class ConversationEngine {
     return responses[Math.floor(Math.random() * responses.length)];
   }
 
+  private extractLabel(text: string, labelName: string, validValues: string[]): string | null {
+    // Look for patterns like "quality: HIGH" or "quality:HIGH"
+    const regex = new RegExp(`${labelName}\\s*:\\s*(${validValues.join('|')})`, 'i');
+    const match = text.match(regex);
+    return match ? match[1].toUpperCase() : null;
+  }
+
+  private extractIssues(text: string): string {
+    // Look for "issues:" followed by the description
+    const issuesMatch = text.match(/issues\s*:\s*(.+?)(?:\n|$)/i);
+    return issuesMatch ? issuesMatch[1].trim() : '';
+  }
+
   private async evaluateResponse(response: string, evaluatorEndpointId: string, stepIndex: number): Promise<void> {
     try {
-      // Simulate evaluation call
-      await new Promise(resolve => setTimeout(resolve, Math.random() * 1000 + 200));
-      
       const evaluationStartTime = Date.now();
-      const quality = Math.random() > 0.3 ? 'HIGH' : Math.random() > 0.6 ? 'MEDIUM' : 'LOW';
-      const accuracy = Math.random() > 0.2 ? 'HIGH' : Math.random() > 0.5 ? 'MEDIUM' : 'LOW';
+      
+      // Get evaluator endpoint
+      const evaluatorEndpoint = await storage.getEndpoint(evaluatorEndpointId);
+      if (!evaluatorEndpoint) {
+        throw new Error('Evaluator endpoint not found');
+      }
+
+      // Send response to evaluator bot for assessment
+      const evaluationPrompt = `Please evaluate this chatbot response for quality, accuracy, scope, and coherence. Return your assessment using these exact labels:
+      
+Response to evaluate: "${response}"
+
+Please provide your evaluation in this format:
+quality: HIGH|MEDIUM|LOW
+accuracy: HIGH|MEDIUM|LOW  
+scope: IN_SCOPE|OUT_OF_SCOPE
+coherence: HIGH|MEDIUM|LOW
+issues: (any specific problems you identify)`;
+
+      const evaluatorResponse = await fetch(evaluatorEndpoint.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(evaluatorEndpoint.apiKey && { 'Authorization': `Bearer ${evaluatorEndpoint.apiKey}` })
+        },
+        body: JSON.stringify({ message: evaluationPrompt }),
+        signal: this.abortController.signal
+      });
+
+      if (!evaluatorResponse.ok) {
+        throw new Error(`Evaluator API error: ${evaluatorResponse.status}`);
+      }
+
+      const evaluationResult = await evaluatorResponse.json();
+      const rawEvaluationText = evaluationResult.text || evaluationResult.message || evaluationResult.response || '';
+      
+      // Parse evaluation labels from the response
+      const quality = this.extractLabel(rawEvaluationText, 'quality', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
+      const accuracy = this.extractLabel(rawEvaluationText, 'accuracy', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
+      const scope = this.extractLabel(rawEvaluationText, 'scope', ['IN_SCOPE', 'OUT_OF_SCOPE']) || 'IN_SCOPE';
+      const coherence = this.extractLabel(rawEvaluationText, 'coherence', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
+      const issues = this.extractIssues(rawEvaluationText);
+      
       const evaluationTime = Date.now() - evaluationStartTime;
 
       await storage.createEvaluation({
@@ -213,8 +264,8 @@ class ConversationEngine {
         evaluationType: 'per_comment',
         quality,
         accuracy,
-        scope: 'IN_SCOPE',
-        coherence: quality,
+        scope,
+        coherence,
         windowStart: null,
         windowEnd: null,
         windowQuality: null,

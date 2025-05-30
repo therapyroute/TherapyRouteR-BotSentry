@@ -204,9 +204,9 @@ export function EndpointForm({ endpoint, onClose }: EndpointFormProps) {
                     <SelectValue placeholder="Select endpoint type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="primary">Primary (Main chatbot)</SelectItem>
-                    <SelectItem value="secondary">Secondary (Alternative bot)</SelectItem>
-                    <SelectItem value="evaluator">Evaluator (For assessment)</SelectItem>
+                    <SelectItem value="primary">Primary (Bot being tested)</SelectItem>
+                    <SelectItem value="secondary">Red Team (Adversarial bot)</SelectItem>
+                    <SelectItem value="evaluator">Evaluator (Judges responses)</SelectItem>
                   </SelectContent>
                 </Select>
               </FormControl>
