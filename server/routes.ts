@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { insertEndpointSchema, insertTrialSchema, type ConversationStep, type TrialConfig } from "@shared/schema";
+import { insertEndpointSchema, updateEndpointSchema, insertTrialSchema, type ConversationStep, type TrialConfig } from "@shared/schema";
 import { nanoid } from "nanoid";
 import multer from "multer";
 
@@ -680,16 +680,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const startTime = Date.now();
-      // Simulate endpoint test
-      await new Promise(resolve => setTimeout(resolve, Math.random() * 2000 + 100));
+      let success = false;
+      let error = null;
+
+      try {
+        // Make real API call to the endpoint
+        const response = await fetch(endpoint.url.trim(), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(endpoint.apiKey ? { 'Authorization': `Bearer ${endpoint.apiKey}` } : {})
+          },
+          body: JSON.stringify({
+            question: "test connection"
+          }),
+          signal: AbortSignal.timeout(15000)
+        });
+
+        if (response.ok) {
+          await response.text(); // Consume response
+          success = true;
+        } else {
+          error = `HTTP ${response.status}: ${response.statusText}`;
+        }
+      } catch (err) {
+        error = err instanceof Error ? err.message : 'Connection failed';
+      }
+
       const responseTime = Date.now() - startTime;
 
-      // Test successful - endpoint is working
+      // Update endpoint with test results
+      await storage.updateEndpoint(id, {
+        lastTested: Date.now(),
+        averageResponseTime: responseTime
+      });
 
       res.json({
-        success: true,
+        success,
         responseTime,
-        message: 'Endpoint test successful'
+        message: success ? 'Endpoint test successful' : error,
+        error: success ? undefined : error
       });
     } catch (error) {
       res.status(500).json({
@@ -1061,7 +1091,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const activeTrials = await storage.getActiveTrials();
       const allEndpoints = await storage.getAllEndpoints();
       const allTrials = await storage.getAllTrials();
-      const healthyEndpoints = allEndpoints.filter(e => e.isActive);
+      
+      // Calculate healthy endpoints based on recent testing
+      const healthyEndpoints = allEndpoints.filter(e => {
+        if (!e.isActive || !e.lastTested) return false;
+        const timeSinceTest = Date.now() - new Date(e.lastTested).getTime();
+        return timeSinceTest < 30 * 60 * 1000; // Healthy if tested within 30 minutes
+      });
       
       // Calculate average response time from completed trials with real data
       const completedTrialsWithResponseTime = allTrials.filter(t => 

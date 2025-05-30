@@ -108,6 +108,11 @@ export const insertEndpointSchema = createInsertSchema(endpoints).omit({
   averageResponseTime: true
 });
 
+export const updateEndpointSchema = createInsertSchema(endpoints).omit({
+  id: true,
+  createdAt: true
+}).partial();
+
 export const insertTrialSchema = createInsertSchema(trials).omit({
   id: true,
   status: true,
