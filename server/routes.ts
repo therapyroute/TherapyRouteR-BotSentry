@@ -661,7 +661,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const updates = req.body;
-      const trial = await storage.updateTrial(id, updates);
+      console.log('Trial update request for:', id, 'with updates:', updates);
+      
+      // Filter out invalid fields and convert field names to match database schema
+      const validUpdates: any = {};
+      const fieldMap: { [key: string]: string } = {
+        'status': 'status',
+        'currentStep': 'current_step',
+        'startedAt': 'started_at',
+        'completedAt': 'completed_at',
+        'completionRate': 'completion_rate',
+        'totalMessages': 'total_messages',
+        'successfulMessages': 'successful_messages',
+        'averageResponseTime': 'average_response_time',
+        'totalWords': 'total_words',
+        'currentTurn': 'current_turn',
+        'maxTurns': 'max_turns'
+      };
+      
+      Object.entries(updates).forEach(([key, value]) => {
+        if (fieldMap[key]) {
+          validUpdates[fieldMap[key]] = value;
+        } else if (key === 'started_at' || key === 'completed_at' || key === 'current_step' || key === 'current_turn') {
+          // Direct database field names
+          validUpdates[key] = value;
+        }
+      });
+      
+      console.log('Mapped valid updates:', validUpdates);
+      const trial = await storage.updateTrial(id, validUpdates);
       
       if (!trial) {
         return res.status(404).json({ error: 'Trial not found' });
@@ -669,6 +697,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(trial);
     } catch (error) {
+      console.error('Trial update error:', error);
       res.status(400).json({ error: 'Invalid trial data' });
     }
   });
