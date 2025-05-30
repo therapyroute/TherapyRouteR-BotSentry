@@ -25,12 +25,20 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
     .sort((a, b) => a.step - b.step)
     .slice(-10); // Show last 10 exchanges
 
-  const formatTimestamp = (timestamp: Date) => {
-    return new Date(timestamp).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    });
+  const formatTimestamp = (timestamp: Date | number | string) => {
+    try {
+      const date = new Date(timestamp);
+      if (isNaN(date.getTime())) {
+        return 'Invalid Date';
+      }
+      return date.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    } catch (error) {
+      return 'Invalid Date';
+    }
   };
 
   const getMessageIcon = (sender: string) => {

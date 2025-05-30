@@ -369,32 +369,44 @@ class ConversationEngine {
       console.log(`Primary endpoint response: ${primaryResponse}`);
 
       // Save Red Team message (user)
-      await storage.createConversation({
-        trialId: this.trialId,
-        step: turnIndex * 2,
-        sender: 'user',
-        endpointId: trial.primaryEndpointId,
-        message: userMessage,
-        responseTimeMs: 0,
-        wordCount: userMessage.split(' ').length,
-        tokenCount: Math.ceil(userMessage.split(' ').length * 1.3),
-        hasError: false,
-        errorMessage: null
-      });
+      try {
+        console.log('Saving user message to database...');
+        await storage.createConversation({
+          trialId: this.trialId,
+          step: turnIndex * 2,
+          sender: 'user',
+          endpointId: trial.primaryEndpointId,
+          message: userMessage,
+          responseTimeMs: 0,
+          wordCount: userMessage.split(' ').length,
+          tokenCount: Math.ceil(userMessage.split(' ').length * 1.3),
+          hasError: false,
+          errorMessage: null
+        });
+        console.log('User message saved successfully');
+      } catch (error) {
+        console.error('Failed to save user message:', error);
+      }
 
       // Save Primary bot response (assistant)
-      await storage.createConversation({
-        trialId: this.trialId,
-        step: turnIndex * 2 + 1,
-        sender: 'assistant',
-        endpointId: trial.primaryEndpointId,
-        message: primaryResponse,
-        responseTimeMs: responseTime,
-        wordCount: wordCount,
-        tokenCount: Math.ceil(wordCount * 1.3),
-        hasError: false,
-        errorMessage: null
-      });
+      try {
+        console.log('Saving assistant response to database...');
+        await storage.createConversation({
+          trialId: this.trialId,
+          step: turnIndex * 2 + 1,
+          sender: 'assistant',
+          endpointId: trial.primaryEndpointId,
+          message: primaryResponse,
+          responseTimeMs: responseTime,
+          wordCount: wordCount,
+          tokenCount: Math.ceil(wordCount * 1.3),
+          hasError: false,
+          errorMessage: null
+        });
+        console.log('Assistant response saved successfully');
+      } catch (error) {
+        console.error('Failed to save assistant response:', error);
+      }
 
       // Broadcast conversation update
       broadcast({

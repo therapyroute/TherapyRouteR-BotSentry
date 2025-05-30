@@ -90,30 +90,36 @@ export function ActiveTrialsSection() {
                 </div>
                 
                 {/* Progress Bar */}
-                {trial.sequenceData && (
-                  <div className="mt-3">
-                    <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
-                      <span>
-                        Step {trial.currentStep || 0} of {JSON.parse(trial.sequenceData).length}
-                      </span>
-                      <span>
-                        {trial.sequenceData ? 
+                <div className="mt-3">
+                  <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
+                    <span>
+                      {trial.mode === 'autonomous' ? (
+                        `Turn ${trial.currentTurn || 0} of ${trial.maxTurns || 10}`
+                      ) : (
+                        `Step ${trial.currentStep || 0} of ${trial.sequenceData ? JSON.parse(trial.sequenceData).length : 0}`
+                      )}
+                    </span>
+                    <span>
+                      {trial.mode === 'autonomous' ? 
+                        Math.round(((trial.currentTurn || 0) / (trial.maxTurns || 10)) * 100) :
+                        trial.sequenceData ? 
                           Math.round(((trial.currentStep || 0) / JSON.parse(trial.sequenceData).length) * 100) : 0
-                        }%
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div 
-                        className="bg-primary h-2 rounded-full transition-all duration-300"
-                        style={{ 
-                          width: `${trial.sequenceData ? 
-                            ((trial.currentStep || 0) / JSON.parse(trial.sequenceData).length) * 100 : 0
-                          }%` 
-                        }}
-                      />
-                    </div>
+                      }%
+                    </span>
                   </div>
-                )}
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-primary h-2 rounded-full transition-all duration-300"
+                      style={{ 
+                        width: `${trial.mode === 'autonomous' ? 
+                          ((trial.currentTurn || 0) / (trial.maxTurns || 10)) * 100 :
+                          trial.sequenceData ? 
+                            ((trial.currentStep || 0) / JSON.parse(trial.sequenceData).length) * 100 : 0
+                        }%` 
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
 
               <CardContent className="p-4">
