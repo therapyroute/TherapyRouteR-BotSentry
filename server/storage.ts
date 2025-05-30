@@ -500,12 +500,12 @@ export class SqliteStorage implements IStorage {
       conversation.sender,
       conversation.endpointId,
       conversation.message,
-      conversation.responseTimeMs,
-      conversation.wordCount,
-      conversation.tokenCount,
+      conversation.responseTimeMs ?? null,
+      conversation.wordCount ?? null,
+      conversation.tokenCount ?? null,
       now,
-      conversation.hasError ?? false,
-      conversation.errorMessage
+      conversation.hasError ? 1 : 0,
+      conversation.errorMessage ?? null
     );
     return this.getConversation(id) as Promise<Conversation>;
   }
