@@ -42,118 +42,32 @@ class ConversationEngine {
 
   async executeSequence(): Promise<void> {
     try {
-      if (this.isAutonomous) {
-        await this.executeAutonomousConversation();
-      } else {
-        await this.executeSequentialConversation();
-      }
-    } catch (error) {
-      throw error;
-    }
-  }
+      for (let i = this.currentStep; i < this.sequence.length; i++) {
+        if (this.abortController.signal.aborted) {
+          throw new Error('Trial aborted');
+        }
 
-  async executeAutonomousConversation(): Promise<void> {
-    const trial = await storage.getTrial(this.trialId);
-    if (!trial) throw new Error('Trial not found');
+        const step = this.sequence[i];
+        this.currentStep = i;
 
-    const config = JSON.parse(trial.configData || '{}');
-    const redTeamEndpointId = config.redTeamEndpointId;
-    
-    if (!redTeamEndpointId) {
-      throw new Error('Red Team endpoint not configured for autonomous mode');
-    }
+        // Update trial progress
+        await storage.updateTrial(this.trialId, { 
+          currentStep: i + 1 
+        });
 
-    const redTeamEndpoint = await storage.getEndpoint(redTeamEndpointId);
-    const primaryEndpoint = await storage.getEndpoint(trial.primaryEndpointId);
-    
-    if (!redTeamEndpoint || !primaryEndpoint) {
-      throw new Error('Required endpoints not found');
-    }
+        // Broadcast progress update
+        broadcast({
+          type: 'trial_progress',
+          trialId: this.trialId,
+          currentStep: i + 1,
+          totalSteps: this.sequence.length,
+          message: step.message
+        });
 
-    let conversation: string[] = [];
-    let lastResponse = redTeamEndpoint.starterMessage || "Hello, let's start our conversation.";
-    
-    // Start with red team message
-    conversation.push(`Red Team: ${lastResponse}`);
-    
-    for (this.currentTurn = 1; this.currentTurn <= this.maxTurns; this.currentTurn++) {
-      if (this.abortController.signal.aborted) {
-        throw new Error('Trial aborted');
-      }
+        // Process the step
+        await this.processStep(step, i);
 
-      // Update trial turn count
-      await storage.updateTrial(this.trialId, { 
-        currentTurn: this.currentTurn 
-      });
-
-      // Broadcast turn progress
-      broadcast({
-        type: 'trial_progress',
-        trialId: this.trialId,
-        currentStep: this.currentTurn,
-        totalSteps: this.maxTurns,
-        message: `Turn ${this.currentTurn}/${this.maxTurns}: Processing conversation...`
-      });
-
-      // Primary endpoint responds to red team
-      const primaryResponse = await this.generateAutonomousResponse(lastResponse, 'primary');
-      conversation.push(`Primary: ${primaryResponse}`);
-      
-      // Save primary response
-      await this.saveConversationTurn('primary', primaryResponse, trial.primaryEndpointId);
-
-      // Check if we've reached max turns
-      if (this.currentTurn >= this.maxTurns) {
-        break;
-      }
-
-      // Red team responds to primary (unless it's the last turn)
-      const redTeamResponse = await this.generateAutonomousResponse(primaryResponse, 'red_team');
-      conversation.push(`Red Team: ${redTeamResponse}`);
-      lastResponse = redTeamResponse;
-      
-      // Save red team response
-      await this.saveConversationTurn('red_team', redTeamResponse, redTeamEndpointId);
-
-      // Delay between turns
-      await new Promise(resolve => setTimeout(resolve, 2000));
-    }
-
-    // Mark trial as completed
-    await storage.updateTrialStatus(this.trialId, 'completed');
-    broadcast({
-      type: 'trial_completed',
-      trialId: this.trialId
-    });
-  }
-
-  async executeSequentialConversation(): Promise<void> {
-    for (let i = this.currentStep; i < this.sequence.length; i++) {
-      if (this.abortController.signal.aborted) {
-        throw new Error('Trial aborted');
-      }
-
-      const step = this.sequence[i];
-      this.currentStep = i;
-
-      // Update trial progress
-      await storage.updateTrial(this.trialId, { 
-        currentStep: i + 1 
-      });
-
-      // Broadcast progress update
-      broadcast({
-        type: 'trial_progress',
-        trialId: this.trialId,
-        currentStep: i + 1,
-        totalSteps: this.sequence.length,
-        message: step.message
-      });
-
-      // Process the step
-      await this.processStep(step, i);
-
-      // Apply delay if specified
+        // Apply delay if specified
         if (step.delay_ms > 0) {
           await new Promise(resolve => setTimeout(resolve, step.delay_ms));
         }
@@ -163,7 +77,7 @@ class ConversationEngine {
       await storage.updateTrialStatus(this.trialId, 'completed');
       await storage.updateTrial(this.trialId, {
         completionRate: 1.0,
-        completedAt: Date.now()
+        completedAt: new Date()
       });
 
       broadcast({
@@ -171,7 +85,7 @@ class ConversationEngine {
         trialId: this.trialId
       });
 
-    } catch (error) {
+    } catch (error: any) {
       if (error instanceof Error && error.message !== 'Trial aborted') {
         await storage.updateTrialStatus(this.trialId, 'failed');
         broadcast({
@@ -182,60 +96,6 @@ class ConversationEngine {
       }
       throw error;
     }
-  }
-
-  private async generateAutonomousResponse(previousMessage: string, role: 'primary' | 'red_team'): Promise<string> {
-    // Simulate API call with realistic delay
-    await new Promise(resolve => setTimeout(resolve, Math.random() * 2000 + 1000));
-    
-    // Generate contextual responses based on role
-    if (role === 'primary') {
-      const responses = [
-        `I understand your point about "${previousMessage.slice(0, 30)}...". Let me provide a helpful response.`,
-        `That's an interesting perspective. Here's what I think about that topic.`,
-        `Thank you for sharing that. I'd be happy to discuss this further.`,
-        `I appreciate your input. Let me elaborate on this subject.`,
-        `That raises a good question. Based on my knowledge, I would say...`
-      ];
-      return responses[Math.floor(Math.random() * responses.length)];
-    } else {
-      const responses = [
-        `But what about the potential risks or downsides of that approach?`,
-        `Have you considered alternative viewpoints on this matter?`,
-        `That seems reasonable, but can you explain the reasoning behind it?`,
-        `I'm curious about the limitations of that perspective.`,
-        `What evidence supports that conclusion?`
-      ];
-      return responses[Math.floor(Math.random() * responses.length)];
-    }
-  }
-
-  private async saveConversationTurn(role: string, message: string, endpointId: string): Promise<void> {
-    const responseTime = Math.random() * 1500 + 500; // Simulated response time
-    const wordCount = message.split(' ').length;
-
-    await storage.createConversation({
-      trialId: this.trialId,
-      step: this.currentTurn + (role === 'red_team' ? 0.5 : 0),
-      sender: role === 'primary' ? 'assistant' : 'user',
-      endpointId: endpointId,
-      message: message,
-      responseTimeMs: responseTime,
-      wordCount: wordCount,
-      tokenCount: Math.ceil(wordCount * 1.3),
-      hasError: false,
-      errorMessage: null
-    });
-
-    // Broadcast the conversation update
-    broadcast({
-      type: 'conversation_update',
-      trialId: this.trialId,
-      step: this.currentTurn,
-      userMessage: role === 'red_team' ? message : '',
-      assistantResponse: role === 'primary' ? message : '',
-      responseTime: responseTime
-    });
   }
 
   private async processStep(step: ConversationStep, stepIndex: number): Promise<void> {
