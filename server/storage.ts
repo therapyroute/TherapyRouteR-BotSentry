@@ -411,12 +411,32 @@ export class SqliteStorage implements IStorage {
   }
 
   async updateTrial(id: string, trial: Partial<Omit<Trial, 'id'>>): Promise<Trial | undefined> {
-    const fields = [];
-    const values = [];
+    const fields: string[] = [];
+    const values: any[] = [];
+    
+    // Map camelCase field names to snake_case database column names
+    const fieldMapping: Record<string, string> = {
+      'primaryEndpointId': 'primary_endpoint_id',
+      'evaluatorEndpointId': 'evaluator_endpoint_id',
+      'sequenceData': 'sequence_data',
+      'configData': 'config_data',
+      'createdAt': 'created_at',
+      'startedAt': 'started_at',
+      'completedAt': 'completed_at',
+      'completionRate': 'completion_rate',
+      'totalMessages': 'total_messages',
+      'successfulMessages': 'successful_messages',
+      'averageResponseTime': 'average_response_time',
+      'totalWords': 'total_words',
+      'currentStep': 'current_step',
+      'maxTurns': 'max_turns',
+      'currentTurn': 'current_turn'
+    };
     
     Object.entries(trial).forEach(([key, value]) => {
       if (value !== undefined) {
-        fields.push(`${key} = ?`);
+        const dbFieldName = fieldMapping[key] || key;
+        fields.push(`${dbFieldName} = ?`);
         values.push(value);
       }
     });
