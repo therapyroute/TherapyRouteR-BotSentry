@@ -11,6 +11,7 @@ interface TrialControlsProps {
 
 export function TrialControls({ trial }: TrialControlsProps) {
   const { controlState, startTrial, stopTrial, pauseTrial, resumeTrial, resetTrial } = useTrialControl(trial.id);
+  const currentControlState = controlState(trial.status as any);
 
   const getProgressPercentage = () => {
     if (!trial.sequenceData) return 0;
@@ -37,7 +38,7 @@ export function TrialControls({ trial }: TrialControlsProps) {
         {trial.status === 'running' && (
           <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse mr-1" />
         )}
-        {controlState.isLoading && (
+        {currentControlState.isLoading && (
           <Loader2 className="w-3 h-3 animate-spin mr-1" />
         )}
         {config.label}
@@ -51,10 +52,10 @@ export function TrialControls({ trial }: TrialControlsProps) {
         <Button
           size="sm"
           onClick={startTrial}
-          disabled={!controlState.canStart || controlState.isLoading}
+          disabled={!currentControlState.canStart || currentControlState.isLoading}
           className="btn-trial-start"
         >
-          {controlState.currentAction === 'starting' ? (
+          {currentControlState.currentAction === 'starting' ? (
             <Loader2 className="w-4 h-4 animate-spin mr-1" />
           ) : (
             <Play className="w-4 h-4 mr-1" />
@@ -71,10 +72,10 @@ export function TrialControls({ trial }: TrialControlsProps) {
             size="sm"
             variant="outline"
             onClick={pauseTrial}
-            disabled={!controlState.canPause || controlState.isLoading}
+            disabled={!currentControlState.canPause || currentControlState.isLoading}
             className="btn-trial-pause"
           >
-            {controlState.currentAction === 'pausing' ? (
+            {currentControlState.currentAction === 'pausing' ? (
               <Loader2 className="w-4 h-4 animate-spin mr-1" />
             ) : (
               <Pause className="w-4 h-4 mr-1" />
@@ -85,10 +86,10 @@ export function TrialControls({ trial }: TrialControlsProps) {
             size="sm"
             variant="outline"
             onClick={() => stopTrial('manual')}
-            disabled={!controlState.canStop || controlState.isLoading}
+            disabled={!currentControlState.canStop || currentControlState.isLoading}
             className="btn-trial-stop"
           >
-            {controlState.currentAction === 'stopping' ? (
+            {currentControlState.currentAction === 'stopping' ? (
               <Loader2 className="w-4 h-4 animate-spin mr-1" />
             ) : (
               <Square className="w-4 h-4 mr-1" />
@@ -99,7 +100,7 @@ export function TrialControls({ trial }: TrialControlsProps) {
             size="sm"
             variant="destructive"
             onClick={() => stopTrial('emergency')}
-            disabled={controlState.isLoading}
+            disabled={currentControlState.isLoading}
             className="p-2"
             title="Emergency Stop"
           >
@@ -115,10 +116,10 @@ export function TrialControls({ trial }: TrialControlsProps) {
           <Button
             size="sm"
             onClick={resumeTrial}
-            disabled={!controlState.canResume || controlState.isLoading}
+            disabled={!currentControlState.canResume || currentControlState.isLoading}
             className="btn-trial-resume"
           >
-            {controlState.currentAction === 'resuming' ? (
+            {currentControlState.currentAction === 'resuming' ? (
               <Loader2 className="w-4 h-4 animate-spin mr-1" />
             ) : (
               <Play className="w-4 h-4 mr-1" />
@@ -129,7 +130,7 @@ export function TrialControls({ trial }: TrialControlsProps) {
             size="sm"
             variant="outline"
             onClick={() => stopTrial('cancelled')}
-            disabled={!controlState.canStop || controlState.isLoading}
+            disabled={!currentControlState.canStop || currentControlState.isLoading}
             className="btn-trial-stop"
           >
             <Square className="w-4 h-4 mr-1" />
@@ -145,9 +146,9 @@ export function TrialControls({ trial }: TrialControlsProps) {
           size="sm"
           variant="outline"
           onClick={resetTrial}
-          disabled={!controlState.canReset || controlState.isLoading}
+          disabled={!currentControlState.canReset || currentControlState.isLoading}
         >
-          {controlState.isLoading ? (
+          {currentControlState.isLoading ? (
             <Loader2 className="w-4 h-4 animate-spin mr-1" />
           ) : (
             <RotateCcw className="w-4 h-4 mr-1" />
