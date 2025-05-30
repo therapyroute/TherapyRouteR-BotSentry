@@ -349,6 +349,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/endpoints/:id', async (req, res) => {
     try {
       const { id } = req.params;
+      console.log('Updating endpoint:', id, 'with data:', req.body);
       const endpointData = insertEndpointSchema.partial().parse(req.body);
       const endpoint = await storage.updateEndpoint(id, endpointData);
       
@@ -358,7 +359,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(endpoint);
     } catch (error) {
-      res.status(400).json({ error: 'Invalid endpoint data' });
+      console.error('Endpoint update error:', error);
+      console.error('Request body:', req.body);
+      if (error instanceof Error) {
+        res.status(400).json({ error: error.message });
+      } else {
+        res.status(400).json({ error: 'Invalid endpoint data' });
+      }
     }
   });
 
