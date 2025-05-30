@@ -116,10 +116,13 @@ class ConversationEngine {
     }
 
     const config = trial.configData ? JSON.parse(trial.configData) : {};
+    console.log('Trial config data:', trial.configData);
+    console.log('Parsed config:', config);
     const redTeamEndpointId = config.redTeamEndpointId;
+    console.log('Red Team endpoint ID:', redTeamEndpointId);
     
     if (!redTeamEndpointId) {
-      throw new Error('No Red Team endpoint configured for autonomous mode');
+      throw new Error(`No Red Team endpoint configured for autonomous mode. Config: ${JSON.stringify(config)}`);
     }
 
     // Get Red Team endpoint for starter message
