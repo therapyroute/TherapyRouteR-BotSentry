@@ -285,7 +285,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const endpoint = await storage.createEndpoint(endpointData);
       res.status(201).json(endpoint);
     } catch (error) {
-      res.status(400).json({ error: 'Invalid endpoint data' });
+      console.error('Endpoint creation error:', error);
+      if (error instanceof Error) {
+        res.status(400).json({ error: error.message });
+      } else {
+        res.status(400).json({ error: 'Invalid endpoint data' });
+      }
     }
   });
 
