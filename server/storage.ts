@@ -53,11 +53,13 @@ export class SqliteStorage implements IStorage {
     }
     
     const dbPath = path.join(dbDir, 'ai-endpoint-tester.db');
+    console.log('Initializing database at:', dbPath);
     this.db = new Database(dbPath);
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('foreign_keys = ON');
     
     this.initializeDatabase();
+    console.log('Database initialized successfully');
   }
 
   private initializeDatabase() {
