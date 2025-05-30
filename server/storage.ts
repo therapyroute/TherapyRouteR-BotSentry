@@ -94,6 +94,61 @@ export class SqliteStorage implements IStorage {
         this.db.exec(`ALTER TABLE trials ADD COLUMN current_turn INTEGER DEFAULT 0`);
         console.log('current_turn column added successfully');
       }
+
+      // Check if autonomous mode is supported in the CHECK constraint
+      try {
+        this.db.prepare("INSERT INTO trials (id, name, mode, status, created_at) VALUES (?, ?, ?, ?, ?)").run(
+          'test_autonomous_check', 'Test', 'autonomous', 'draft', Date.now()
+        );
+        // If successful, delete the test record
+        this.db.prepare("DELETE FROM trials WHERE id = ?").run('test_autonomous_check');
+      } catch (constraintError) {
+        if (constraintError instanceof Error && constraintError.message.includes('CHECK constraint failed')) {
+          console.log('Updating trials table to support autonomous mode...');
+          // Create new table with updated constraints
+          this.db.exec(`
+            CREATE TABLE trials_new (
+              id TEXT PRIMARY KEY,
+              name TEXT NOT NULL,
+              description TEXT,
+              primary_endpoint_id TEXT REFERENCES endpoints(id),
+              evaluator_endpoint_id TEXT REFERENCES endpoints(id),
+              mode TEXT NOT NULL CHECK(mode IN ('sequential', 'multi-endpoint', 'autonomous')),
+              status TEXT NOT NULL CHECK(status IN ('draft', 'ready', 'starting', 'running', 'paused', 'completed', 'failed', 'cancelled')),
+              sequence_data TEXT,
+              config_data TEXT,
+              created_at INTEGER NOT NULL,
+              started_at INTEGER,
+              completed_at INTEGER,
+              completion_rate REAL,
+              total_messages INTEGER DEFAULT 0,
+              successful_messages INTEGER DEFAULT 0,
+              average_response_time REAL,
+              total_words INTEGER DEFAULT 0,
+              current_step INTEGER DEFAULT 0,
+              max_turns INTEGER DEFAULT 10,
+              current_turn INTEGER DEFAULT 0
+            )
+          `);
+          
+          // Copy existing data
+          this.db.exec(`
+            INSERT INTO trials_new SELECT 
+              id, name, description, primary_endpoint_id, evaluator_endpoint_id,
+              mode, status, sequence_data, config_data, created_at, started_at,
+              completed_at, completion_rate, total_messages, successful_messages,
+              average_response_time, total_words, current_step,
+              COALESCE(max_turns, 10) as max_turns,
+              COALESCE(current_turn, 0) as current_turn
+            FROM trials
+          `);
+          
+          // Replace old table
+          this.db.exec(`DROP TABLE trials`);
+          this.db.exec(`ALTER TABLE trials_new RENAME TO trials`);
+          console.log('Trials table updated successfully');
+        }
+      }
     } catch (error) {
       // Table might not exist yet, ignore error and create tables normally
     }
@@ -122,7 +177,7 @@ export class SqliteStorage implements IStorage {
         description TEXT,
         primary_endpoint_id TEXT REFERENCES endpoints(id),
         evaluator_endpoint_id TEXT REFERENCES endpoints(id),
-        mode TEXT NOT NULL CHECK(mode IN ('sequential', 'multi-endpoint')),
+        mode TEXT NOT NULL CHECK(mode IN ('sequential', 'multi-endpoint', 'autonomous')),
         status TEXT NOT NULL CHECK(status IN ('draft', 'ready', 'starting', 'running', 'paused', 'completed', 'failed', 'cancelled')),
         sequence_data TEXT,
         config_data TEXT,
