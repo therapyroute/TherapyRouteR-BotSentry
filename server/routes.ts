@@ -337,6 +337,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(endpoint);
     } catch (error) {
       console.error('Endpoint creation error:', error);
+      console.error('Request body:', req.body);
       if (error instanceof Error) {
         res.status(400).json({ error: error.message });
       } else {
