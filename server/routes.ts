@@ -122,7 +122,8 @@ class ConversationEngine {
     console.log('Red Team endpoint ID:', redTeamEndpointId);
     
     if (!redTeamEndpointId) {
-      throw new Error(`No Red Team endpoint configured for autonomous mode. Config: ${JSON.stringify(config)}`);
+      console.error('Missing Red Team endpoint configuration for autonomous trial');
+      throw new Error('This autonomous trial is missing Red Team endpoint configuration. Please create a new trial with a Red Team endpoint selected.');
     }
 
     // Get Red Team endpoint for starter message
@@ -668,6 +669,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fieldMap: { [key: string]: string } = {
         'status': 'status',
         'currentStep': 'current_step',
+        'currentTurn': 'current_turn',
         'startedAt': 'started_at',
         'completedAt': 'completed_at',
         'completionRate': 'completion_rate',
@@ -675,8 +677,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'successfulMessages': 'successful_messages',
         'averageResponseTime': 'average_response_time',
         'totalWords': 'total_words',
-        'currentTurn': 'current_turn',
-        'maxTurns': 'max_turns'
+        'maxTurns': 'max_turns',
+        'configData': 'config_data',
+        'sequenceData': 'sequence_data'
       };
       
       Object.entries(updates).forEach(([key, value]) => {
