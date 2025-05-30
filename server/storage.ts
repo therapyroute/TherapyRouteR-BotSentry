@@ -253,6 +253,19 @@ export class SqliteStorage implements IStorage {
       CREATE INDEX IF NOT EXISTS idx_evaluations_type ON evaluations(evaluation_type);
       CREATE INDEX IF NOT EXISTS idx_performance_metrics_trial ON performance_metrics(trial_id);
     `);
+
+    // Add missing columns for existing databases
+    try {
+      this.db.prepare('ALTER TABLE trials ADD COLUMN current_turn INTEGER DEFAULT 0').run();
+    } catch (e) {
+      // Column already exists, ignore error
+    }
+    
+    try {
+      this.db.prepare('ALTER TABLE trials ADD COLUMN max_turns INTEGER DEFAULT 10').run();
+    } catch (e) {
+      // Column already exists, ignore error
+    }
   }
 
   // Endpoints
