@@ -73,6 +73,7 @@ export class SqliteStorage implements IStorage {
         description TEXT,
         type TEXT NOT NULL CHECK(type IN ('primary', 'secondary', 'evaluator')),
         is_active INTEGER DEFAULT 1,
+        starter_message TEXT,
         created_at INTEGER NOT NULL,
         last_tested INTEGER,
         average_response_time INTEGER
@@ -179,7 +180,7 @@ export class SqliteStorage implements IStorage {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
-    stmt.run(id, endpoint.name, endpoint.url, endpoint.apiKey, endpoint.description, endpoint.type, endpoint.isActive ? 1 : 0, now);
+    stmt.run(id, endpoint.name, endpoint.url, endpoint.apiKey, endpoint.description, endpoint.type, endpoint.isActive ? 1 : 0, endpoint.starterMessage, now);
     return this.getEndpoint(id) as Promise<Endpoint>;
   }
 
@@ -193,6 +194,7 @@ export class SqliteStorage implements IStorage {
     if (endpoint.description !== undefined) { fields.push('description = ?'); values.push(endpoint.description); }
     if (endpoint.type !== undefined) { fields.push('type = ?'); values.push(endpoint.type); }
     if (endpoint.isActive !== undefined) { fields.push('is_active = ?'); values.push(endpoint.isActive ? 1 : 0); }
+    if (endpoint.starterMessage !== undefined) { fields.push('starter_message = ?'); values.push(endpoint.starterMessage); }
     
     if (fields.length === 0) return this.getEndpoint(id);
     

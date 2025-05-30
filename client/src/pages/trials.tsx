@@ -20,8 +20,9 @@ export default function Trials() {
     name: "",
     description: "",
     primaryEndpointId: "",
+    redTeamEndpointId: "",
     evaluatorEndpointId: "",
-    mode: "sequential" as const,
+    mode: "autonomous" as const,
     sequence: [] as ConversationStep[]
   });
 

@@ -21,7 +21,8 @@ const endpointSchema = z.object({
   apiKey: z.string().optional(),
   description: z.string().optional(),
   type: z.enum(['primary', 'secondary', 'evaluator']),
-  isActive: z.boolean().default(true)
+  isActive: z.boolean().default(true),
+  starterMessage: z.string().optional()
 });
 
 type EndpointFormData = z.infer<typeof endpointSchema>;
@@ -43,7 +44,8 @@ export function EndpointForm({ endpoint, onClose }: EndpointFormProps) {
       apiKey: endpoint?.apiKey || "",
       description: endpoint?.description || "",
       type: endpoint?.type || 'primary',
-      isActive: endpoint?.isActive ?? true
+      isActive: endpoint?.isActive ?? true,
+      starterMessage: endpoint?.starterMessage || ""
     }
   });
 
@@ -224,6 +226,23 @@ export function EndpointForm({ endpoint, onClose }: EndpointFormProps) {
               <FormControl>
                 <Textarea 
                   placeholder="Brief description of this endpoint's purpose" 
+                  {...field} 
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="starterMessage"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Starter Message (for Red Team bots)</FormLabel>
+              <FormControl>
+                <Textarea 
+                  placeholder="Initial message to begin conversation (only used for secondary/red team endpoints)" 
                   {...field} 
                 />
               </FormControl>
