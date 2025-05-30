@@ -128,8 +128,15 @@ class ConversationEngine {
 
     // Get Red Team endpoint for starter message
     const redTeamEndpoint = await storage.getEndpoint(redTeamEndpointId);
-    if (!redTeamEndpoint || !redTeamEndpoint.starterMessage) {
-      throw new Error('Red Team endpoint not found or no starter message configured');
+    console.log('Red Team endpoint retrieved:', redTeamEndpoint);
+    console.log('Starter message:', redTeamEndpoint?.starterMessage);
+    
+    if (!redTeamEndpoint) {
+      throw new Error(`Red Team endpoint with ID ${redTeamEndpointId} not found`);
+    }
+    
+    if (!redTeamEndpoint.starterMessage) {
+      throw new Error(`Red Team endpoint "${redTeamEndpoint.name}" has no starter message configured. Please edit the endpoint and add a starter message.`);
     }
 
     let conversationHistory: string[] = [];

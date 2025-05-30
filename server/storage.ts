@@ -258,7 +258,19 @@ export class SqliteStorage implements IStorage {
   // Endpoints
   async getEndpoint(id: string): Promise<Endpoint | undefined> {
     const stmt = this.db.prepare('SELECT * FROM endpoints WHERE id = ?');
-    return stmt.get(id) as Endpoint | undefined;
+    const result = stmt.get(id) as any;
+    if (result) {
+      console.log('Raw endpoint data from database:', result);
+      // Map snake_case database fields to camelCase TypeScript fields
+      return {
+        ...result,
+        apiKey: result.api_key,
+        isActive: result.is_active === 1,
+        starterMessage: result.starter_message,
+        createdAt: result.created_at
+      } as Endpoint;
+    }
+    return undefined;
   }
 
   async getAllEndpoints(): Promise<Endpoint[]> {
