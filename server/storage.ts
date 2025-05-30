@@ -63,6 +63,20 @@ export class SqliteStorage implements IStorage {
   }
 
   private initializeDatabase() {
+    // Check if starter_message column exists and add it if missing
+    try {
+      const tableInfo = this.db.prepare("PRAGMA table_info(endpoints)").all();
+      const hasStarterMessage = tableInfo.some((col: any) => col.name === 'starter_message');
+      
+      if (!hasStarterMessage) {
+        console.log('Adding starter_message column to endpoints table...');
+        this.db.exec(`ALTER TABLE endpoints ADD COLUMN starter_message TEXT`);
+        console.log('Column added successfully');
+      }
+    } catch (error) {
+      // Table might not exist yet, ignore error and create tables normally
+    }
+
     // Create tables
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS endpoints (
@@ -78,7 +92,9 @@ export class SqliteStorage implements IStorage {
         last_tested INTEGER,
         average_response_time INTEGER
       );
-
+    `);
+    
+    this.db.exec(`
       CREATE TABLE IF NOT EXISTS trials (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
