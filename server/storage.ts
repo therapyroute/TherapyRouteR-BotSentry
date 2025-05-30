@@ -308,12 +308,53 @@ export class SqliteStorage implements IStorage {
   // Trials
   async getTrial(id: string): Promise<Trial | undefined> {
     const stmt = this.db.prepare('SELECT * FROM trials WHERE id = ?');
-    return stmt.get(id) as Trial | undefined;
+    const result = stmt.get(id) as any;
+    if (result) {
+      console.log('Raw trial data from database:', result);
+      // Map snake_case database fields to camelCase TypeScript fields
+      return {
+        ...result,
+        sequenceData: result.sequence_data,
+        configData: result.config_data,
+        createdAt: result.created_at,
+        startedAt: result.started_at,
+        completedAt: result.completed_at,
+        completionRate: result.completion_rate,
+        totalMessages: result.total_messages,
+        successfulMessages: result.successful_messages,
+        averageResponseTime: result.average_response_time,
+        totalWords: result.total_words,
+        currentStep: result.current_step,
+        maxTurns: result.max_turns,
+        currentTurn: result.current_turn,
+        primaryEndpointId: result.primary_endpoint_id,
+        evaluatorEndpointId: result.evaluator_endpoint_id
+      } as Trial;
+    }
+    return undefined;
   }
 
   async getAllTrials(): Promise<Trial[]> {
     const stmt = this.db.prepare('SELECT * FROM trials ORDER BY created_at DESC');
-    return stmt.all() as Trial[];
+    const results = stmt.all() as any[];
+    return results.map(result => ({
+      ...result,
+      sequenceData: result.sequence_data,
+      configData: result.config_data,
+      createdAt: result.created_at,
+      startedAt: result.started_at,
+      completedAt: result.completed_at,
+      completionRate: result.completion_rate,
+      totalMessages: result.total_messages,
+      successfulMessages: result.successful_messages,
+      averageResponseTime: result.average_response_time,
+      totalWords: result.total_words,
+      currentStep: result.current_step,
+      maxTurns: result.max_turns,
+      currentTurn: result.current_turn,
+      primaryEndpointId: result.primary_endpoint_id,
+      evaluatorEndpointId: result.evaluator_endpoint_id
+    })) as Trial[];
   }
 
   async getActiveTrials(): Promise<Trial[]> {
