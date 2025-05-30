@@ -175,8 +175,8 @@ export class SqliteStorage implements IStorage {
     const id = nanoid();
     const now = Date.now();
     const stmt = this.db.prepare(`
-      INSERT INTO endpoints (id, name, url, api_key, description, type, is_active, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO endpoints (id, name, url, api_key, description, type, is_active, starter_message, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     stmt.run(id, endpoint.name, endpoint.url, endpoint.apiKey, endpoint.description, endpoint.type, endpoint.isActive ? 1 : 0, now);

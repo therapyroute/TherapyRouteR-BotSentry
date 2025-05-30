@@ -10,6 +10,7 @@ export const endpoints = sqliteTable("endpoints", {
   description: text("description"),
   type: text("type").notNull(), // 'primary' | 'secondary' | 'evaluator'
   isActive: integer("is_active", { mode: "boolean" }).default(true),
+  starterMessage: text("starter_message"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   lastTested: integer("last_tested", { mode: "timestamp" }),
   averageResponseTime: real("average_response_time")
