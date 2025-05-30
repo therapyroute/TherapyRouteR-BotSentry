@@ -27,17 +27,34 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
 
   const formatTimestamp = (timestamp: Date | number | string) => {
     try {
-      const date = new Date(timestamp);
-      if (isNaN(date.getTime())) {
-        return 'Invalid Date';
+      let date: Date;
+      
+      if (typeof timestamp === 'number') {
+        // Handle Unix timestamp (milliseconds)
+        date = new Date(timestamp);
+      } else if (typeof timestamp === 'string') {
+        // Handle string timestamp
+        const parsed = parseInt(timestamp);
+        if (!isNaN(parsed)) {
+          date = new Date(parsed);
+        } else {
+          date = new Date(timestamp);
+        }
+      } else {
+        date = new Date(timestamp);
       }
+      
+      if (isNaN(date.getTime())) {
+        return 'Just now';
+      }
+      
       return date.toLocaleTimeString('en-US', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit'
       });
     } catch (error) {
-      return 'Invalid Date';
+      return 'Just now';
     }
   };
 
