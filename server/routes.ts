@@ -774,6 +774,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get trial conversations
+  app.get('/api/trials/:id/conversations', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const conversations = await storage.getTrialConversations(id);
+      res.json(conversations);
+    } catch (error) {
+      console.error('Get conversations error:', error);
+      res.status(500).json({ error: 'Failed to get conversations' });
+    }
+  });
+
+  // Get trial evaluations
+  app.get('/api/trials/:id/evaluations', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const evaluations = await storage.getTrialEvaluations(id);
+      res.json(evaluations);
+    } catch (error) {
+      console.error('Get evaluations error:', error);
+      res.status(500).json({ error: 'Failed to get evaluations' });
+    }
+  });
+
   // Trial Controls
   app.post('/api/trials/:id/start', async (req, res) => {
     try {

@@ -476,9 +476,24 @@ export class SqliteStorage implements IStorage {
   }
 
   async deleteTrial(id: string): Promise<boolean> {
-    const stmt = this.db.prepare('DELETE FROM trials WHERE id = ?');
-    const result = stmt.run(id);
-    return result.changes > 0;
+    try {
+      // Delete related conversations first (foreign key constraint)
+      const deleteConversations = this.db.prepare('DELETE FROM conversations WHERE trial_id = ?');
+      deleteConversations.run(id);
+      
+      // Delete related evaluations
+      const deleteEvaluations = this.db.prepare('DELETE FROM evaluations WHERE trial_id = ?');
+      deleteEvaluations.run(id);
+      
+      // Delete the trial
+      const deleteTrial = this.db.prepare('DELETE FROM trials WHERE id = ?');
+      const result = deleteTrial.run(id);
+      
+      return result.changes > 0;
+    } catch (error) {
+      console.error('Delete trial error:', error);
+      return false;
+    }
   }
 
   // Conversations
@@ -489,7 +504,17 @@ export class SqliteStorage implements IStorage {
 
   async getTrialConversations(trialId: string): Promise<Conversation[]> {
     const stmt = this.db.prepare('SELECT * FROM conversations WHERE trial_id = ? ORDER BY step ASC');
-    return stmt.all(trialId) as Conversation[];
+    const results = stmt.all(trialId) as any[];
+    return results.map(result => ({
+      ...result,
+      trialId: result.trial_id,
+      endpointId: result.endpoint_id,
+      responseTimeMs: result.response_time_ms,
+      wordCount: result.word_count,
+      tokenCount: result.token_count,
+      hasError: result.has_error === 1,
+      errorMessage: result.error_message
+    })) as Conversation[];
   }
 
   async createConversation(conversation: InsertConversation): Promise<Conversation> {
