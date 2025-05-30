@@ -65,7 +65,10 @@ class ConversationEngine {
           .filter(rt => rt !== null && rt > 0);
         
         if (responseTimes.length > 0) {
-          averageResponseTime = responseTimes.reduce((sum, rt) => sum + rt, 0) / responseTimes.length;
+          const validTimes = responseTimes.filter(rt => rt !== null);
+          if (validTimes.length > 0) {
+            averageResponseTime = validTimes.reduce((sum, rt) => sum + rt, 0) / validTimes.length;
+          }
         }
       }
       
@@ -1057,18 +1060,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const activeTrials = await storage.getActiveTrials();
       const allEndpoints = await storage.getAllEndpoints();
+      const allTrials = await storage.getAllTrials();
       const healthyEndpoints = allEndpoints.filter(e => e.isActive);
       
-      // Calculate average response time from active endpoints
-      const avgResponseTime = healthyEndpoints.reduce((sum, e) => 
-        sum + (e.averageResponseTime || 0), 0) / Math.max(healthyEndpoints.length, 1);
+      // Calculate average response time from completed trials with real data
+      const completedTrialsWithResponseTime = allTrials.filter(t => 
+        t.status === 'completed' && t.averageResponseTime !== null
+      );
+      
+      const avgResponseTime = completedTrialsWithResponseTime.length > 0
+        ? completedTrialsWithResponseTime.reduce((sum, t) => sum + (t.averageResponseTime || 0), 0) / completedTrialsWithResponseTime.length
+        : 0;
+      
+      // Calculate success rate from actual trial data
+      const completedTrials = allTrials.filter(t => t.status === 'completed');
+      const successfulTrials = completedTrials.filter(t => t.completionRate === 1.0);
+      const successRate = completedTrials.length > 0 
+        ? (successfulTrials.length / completedTrials.length) * 100
+        : 100; // Default to 100% if no completed trials yet
       
       const stats = {
         activeTrials: activeTrials.length,
         totalEndpoints: allEndpoints.length,
         healthyEndpoints: healthyEndpoints.length,
         avgResponseTime: Math.round(avgResponseTime),
-        successRate: 94.2 // This would be calculated from actual trial data
+        successRate: Math.round(successRate * 10) / 10 // Round to 1 decimal place
       };
 
       res.json(stats);
