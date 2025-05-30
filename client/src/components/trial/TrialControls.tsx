@@ -51,7 +51,7 @@ export function TrialControls({ trial }: TrialControlsProps) {
       return (
         <Button
           size="sm"
-          onClick={() => startTrial()}
+          onClick={() => startTrial(undefined)}
           disabled={!currentControlState.canStart || currentControlState.isLoading}
           className="btn-trial-start"
         >
@@ -71,7 +71,7 @@ export function TrialControls({ trial }: TrialControlsProps) {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => pauseTrial()}
+            onClick={() => pauseTrial(undefined)}
             disabled={!currentControlState.canPause || currentControlState.isLoading}
             className="btn-trial-pause"
           >
@@ -115,7 +115,7 @@ export function TrialControls({ trial }: TrialControlsProps) {
         <div className="flex space-x-2">
           <Button
             size="sm"
-            onClick={() => resumeTrial()}
+            onClick={() => resumeTrial(undefined)}
             disabled={!currentControlState.canResume || currentControlState.isLoading}
             className="btn-trial-resume"
           >
@@ -145,7 +145,7 @@ export function TrialControls({ trial }: TrialControlsProps) {
         <Button
           size="sm"
           variant="outline"
-          onClick={() => resetTrial()}
+          onClick={() => resetTrial(undefined)}
           disabled={!currentControlState.canReset || currentControlState.isLoading}
         >
           {currentControlState.isLoading ? (
