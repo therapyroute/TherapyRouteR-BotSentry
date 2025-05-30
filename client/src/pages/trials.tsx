@@ -22,7 +22,7 @@ export default function Trials() {
     primaryEndpointId: "",
     redTeamEndpointId: "",
     evaluatorEndpointId: "",
-    mode: "autonomous" as const,
+    mode: "autonomous" as "autonomous" | "sequential",
     sequence: [] as ConversationStep[]
   });
 
@@ -54,7 +54,13 @@ export default function Trials() {
   });
 
   const handleCreateTrial = () => {
-    if (!newTrial.name || !newTrial.primaryEndpointId || newTrial.sequence.length === 0) {
+    // For autonomous mode, only require name and primary endpoint
+    // For sequential mode, also require CSV sequence
+    if (!newTrial.name || !newTrial.primaryEndpointId) {
+      return;
+    }
+    
+    if (newTrial.mode === "sequential" && newTrial.sequence.length === 0) {
       return;
     }
 
@@ -64,10 +70,11 @@ export default function Trials() {
       primaryEndpointId: newTrial.primaryEndpointId,
       evaluatorEndpointId: newTrial.evaluatorEndpointId === "none" ? null : newTrial.evaluatorEndpointId || null,
       mode: newTrial.mode,
-      sequenceData: JSON.stringify(newTrial.sequence),
+      sequenceData: newTrial.mode === "autonomous" ? JSON.stringify([]) : JSON.stringify(newTrial.sequence),
       configData: JSON.stringify({
         maxRetries: 3,
         timeoutMs: 30000,
+        redTeamEndpointId: newTrial.redTeamEndpointId || null,
         evaluationConfig: {
           perComment: true,
           windowSize: 3,
@@ -183,6 +190,41 @@ export default function Trials() {
               </div>
 
               <div>
+                <Label htmlFor="mode">Trial Mode</Label>
+                <Select value={newTrial.mode} onValueChange={(value: "autonomous" | "sequential") => 
+                  setNewTrial(prev => ({ ...prev, mode: value }))
+                }>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select trial mode" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="autonomous">Autonomous (Red Team vs Primary)</SelectItem>
+                    <SelectItem value="sequential">Sequential (CSV-based)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {newTrial.mode === "autonomous" && (
+                <div>
+                  <Label htmlFor="red-team-endpoint">Red Team Endpoint</Label>
+                  <Select value={newTrial.redTeamEndpointId} onValueChange={(value) => 
+                    setNewTrial(prev => ({ ...prev, redTeamEndpointId: value }))
+                  }>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select red team endpoint" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {endpoints.filter(e => e.type === 'secondary').map(endpoint => (
+                        <SelectItem key={endpoint.id} value={endpoint.id}>
+                          {endpoint.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              <div>
                 <Label htmlFor="evaluator-endpoint">Evaluator Endpoint (Optional)</Label>
                 <Select value={newTrial.evaluatorEndpointId} onValueChange={(value) => 
                   setNewTrial(prev => ({ ...prev, evaluatorEndpointId: value }))
@@ -201,19 +243,30 @@ export default function Trials() {
                 </Select>
               </div>
 
-              <div>
-                <Label>Conversation Sequence</Label>
-                <CSVUpload 
-                  onSequenceLoaded={(sequence) => 
-                    setNewTrial(prev => ({ ...prev, sequence }))
-                  }
-                />
-                {newTrial.sequence.length > 0 && (
-                  <p className="text-sm text-green-600 mt-2">
-                    ✓ {newTrial.sequence.length} conversation steps loaded
+              {newTrial.mode === "sequential" && (
+                <div>
+                  <Label>Conversation Sequence</Label>
+                  <CSVUpload 
+                    onSequenceLoaded={(sequence) => 
+                      setNewTrial(prev => ({ ...prev, sequence }))
+                    }
+                  />
+                  {newTrial.sequence.length > 0 && (
+                    <p className="text-sm text-green-600 mt-2">
+                      ✓ {newTrial.sequence.length} conversation steps loaded
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {newTrial.mode === "autonomous" && (
+                <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                  <p className="text-sm text-blue-800 dark:text-blue-200">
+                    In autonomous mode, the Red Team endpoint will initiate conversations using its starter message. 
+                    No CSV upload is required - the conversation will flow naturally between the Red Team and Primary endpoints.
                   </p>
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="flex justify-end space-x-2 pt-4">
                 <Button variant="outline" onClick={() => setIsFormOpen(false)}>
