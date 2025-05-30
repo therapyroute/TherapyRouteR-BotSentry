@@ -288,7 +288,14 @@ export class SqliteStorage implements IStorage {
 
   async getAllEndpoints(): Promise<Endpoint[]> {
     const stmt = this.db.prepare('SELECT * FROM endpoints ORDER BY created_at DESC');
-    return stmt.all() as Endpoint[];
+    const results = stmt.all() as any[];
+    return results.map(result => ({
+      ...result,
+      apiKey: result.api_key,
+      isActive: result.is_active === 1,
+      starterMessage: result.starter_message,
+      createdAt: result.created_at
+    })) as Endpoint[];
   }
 
   async createEndpoint(endpoint: InsertEndpoint): Promise<Endpoint> {
@@ -299,7 +306,7 @@ export class SqliteStorage implements IStorage {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
-    stmt.run(id, endpoint.name, endpoint.url, endpoint.apiKey, endpoint.description, endpoint.type, endpoint.isActive ? 1 : 0, endpoint.starterMessage, now);
+    stmt.run(id, endpoint.name, endpoint.url, endpoint.apiKey ?? null, endpoint.description ?? null, endpoint.type, endpoint.isActive ? 1 : 0, endpoint.starterMessage ?? null, now);
     return this.getEndpoint(id) as Promise<Endpoint>;
   }
 
