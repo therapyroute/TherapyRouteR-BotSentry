@@ -110,13 +110,6 @@
 
 /* Mobile-first utilities */
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-  
-  .text-pretty {
-    text-wrap: pretty;
-  }
 
   /* Status indicators */
   .status-online {

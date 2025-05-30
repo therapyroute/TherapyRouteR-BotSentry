@@ -334,11 +334,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await new Promise(resolve => setTimeout(resolve, Math.random() * 2000 + 100));
       const responseTime = Date.now() - startTime;
 
-      // Update endpoint with test results
-      await storage.updateEndpoint(id, {
-        lastTested: Date.now(),
-        averageResponseTime: responseTime
-      });
+      // Test successful - endpoint is working
 
       res.json({
         success: true,

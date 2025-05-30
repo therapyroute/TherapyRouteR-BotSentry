@@ -12,7 +12,7 @@ export const endpoints = sqliteTable("endpoints", {
   isActive: integer("is_active", { mode: "boolean" }).default(true),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   lastTested: integer("last_tested", { mode: "timestamp" }),
-  averageResponseTime: integer("average_response_time")
+  averageResponseTime: real("average_response_time")
 });
 
 export const trials = sqliteTable("trials", {
