@@ -46,17 +46,22 @@ export default function Trials() {
         name: "",
         description: "",
         primaryEndpointId: "",
+        redTeamEndpointId: "",
         evaluatorEndpointId: "",
-        mode: "sequential",
+        mode: "autonomous",
         sequence: []
       });
     }
   });
 
   const handleCreateTrial = () => {
-    // For autonomous mode, only require name and primary endpoint
-    // For sequential mode, also require CSV sequence
+    // For autonomous mode, require name, primary endpoint, and red team endpoint
+    // For sequential mode, require name, primary endpoint, and CSV sequence
     if (!newTrial.name || !newTrial.primaryEndpointId) {
+      return;
+    }
+    
+    if (newTrial.mode === "autonomous" && !newTrial.redTeamEndpointId) {
       return;
     }
     
@@ -274,7 +279,9 @@ export default function Trials() {
                 </Button>
                 <Button 
                   onClick={handleCreateTrial}
-                  disabled={createTrialMutation.isPending || !newTrial.name || !newTrial.primaryEndpointId || newTrial.sequence.length === 0}
+                  disabled={createTrialMutation.isPending || !newTrial.name || !newTrial.primaryEndpointId || 
+                    (newTrial.mode === "autonomous" && !newTrial.redTeamEndpointId) ||
+                    (newTrial.mode === "sequential" && newTrial.sequence.length === 0)}
                 >
                   {createTrialMutation.isPending ? 'Creating...' : 'Create Trial'}
                 </Button>
