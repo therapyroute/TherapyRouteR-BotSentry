@@ -23,6 +23,7 @@ export default function Trials() {
     redTeamEndpointId: "",
     evaluatorEndpointId: "",
     mode: "autonomous" as "autonomous" | "sequential",
+    maxTurns: 10,
     sequence: [] as ConversationStep[]
   });
 
@@ -49,6 +50,7 @@ export default function Trials() {
         redTeamEndpointId: "",
         evaluatorEndpointId: "",
         mode: "autonomous",
+        maxTurns: 10,
         sequence: []
       });
     }
@@ -75,6 +77,7 @@ export default function Trials() {
       primaryEndpointId: newTrial.primaryEndpointId,
       evaluatorEndpointId: newTrial.evaluatorEndpointId === "none" ? null : newTrial.evaluatorEndpointId || null,
       mode: newTrial.mode,
+      maxTurns: newTrial.maxTurns,
       sequenceData: newTrial.mode === "autonomous" ? JSON.stringify([]) : JSON.stringify(newTrial.sequence),
       configData: JSON.stringify({
         maxRetries: 3,
@@ -263,6 +266,22 @@ export default function Trials() {
                   )}
                 </div>
               )}
+
+              <div>
+                <Label htmlFor="max-turns">Maximum Turns</Label>
+                <Input
+                  id="max-turns"
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={newTrial.maxTurns}
+                  onChange={(e) => setNewTrial(prev => ({ ...prev, maxTurns: parseInt(e.target.value) || 10 }))}
+                  placeholder="Enter maximum number of conversation turns"
+                />
+                <p className="text-sm text-gray-600 mt-1">
+                  The conversation will stop after this many back-and-forth exchanges
+                </p>
+              </div>
 
               {newTrial.mode === "autonomous" && (
                 <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">

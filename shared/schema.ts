@@ -34,7 +34,9 @@ export const trials = sqliteTable("trials", {
   successfulMessages: integer("successful_messages").default(0),
   averageResponseTime: real("average_response_time"),
   totalWords: integer("total_words").default(0),
-  currentStep: integer("current_step").default(0)
+  currentStep: integer("current_step").default(0),
+  maxTurns: integer("max_turns").default(10),
+  currentTurn: integer("current_turn").default(0)
 });
 
 export const conversations = sqliteTable("conversations", {
