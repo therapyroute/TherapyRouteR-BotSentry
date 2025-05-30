@@ -636,7 +636,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       console.log('Updating endpoint:', id, 'with data:', req.body);
-      const endpointData = insertEndpointSchema.partial().parse(req.body);
+      const endpointData = updateEndpointSchema.parse(req.body);
       const endpoint = await storage.updateEndpoint(id, endpointData);
       
       if (!endpoint) {

@@ -310,7 +310,7 @@ export class SqliteStorage implements IStorage {
     return this.getEndpoint(id) as Promise<Endpoint>;
   }
 
-  async updateEndpoint(id: string, endpoint: Partial<InsertEndpoint>): Promise<Endpoint | undefined> {
+  async updateEndpoint(id: string, endpoint: Partial<any>): Promise<Endpoint | undefined> {
     const fields = [];
     const values = [];
     
@@ -321,6 +321,8 @@ export class SqliteStorage implements IStorage {
     if (endpoint.type !== undefined) { fields.push('type = ?'); values.push(endpoint.type); }
     if (endpoint.isActive !== undefined) { fields.push('is_active = ?'); values.push(endpoint.isActive ? 1 : 0); }
     if (endpoint.starterMessage !== undefined) { fields.push('starter_message = ?'); values.push(endpoint.starterMessage); }
+    if (endpoint.lastTested !== undefined) { fields.push('last_tested = ?'); values.push(endpoint.lastTested); }
+    if (endpoint.averageResponseTime !== undefined) { fields.push('average_response_time = ?'); values.push(endpoint.averageResponseTime); }
     
     if (fields.length === 0) return this.getEndpoint(id);
     
