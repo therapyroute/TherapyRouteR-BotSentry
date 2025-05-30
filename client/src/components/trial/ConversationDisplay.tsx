@@ -144,7 +144,7 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
                       )}
                       
                       <div className="mt-1 text-xs opacity-75">
-                        {formatTimestamp(conversation.timestamp)}
+                        {conversation.timestamp ? formatTimestamp(conversation.timestamp) : 'No timestamp'}
                         {conversation.wordCount && (
                           <span className="ml-2">• {conversation.wordCount} words</span>
                         )}

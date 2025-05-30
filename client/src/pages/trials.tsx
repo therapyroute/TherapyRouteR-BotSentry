@@ -284,8 +284,18 @@ export default function Trials() {
                   type="number"
                   min="1"
                   max="100"
-                  value={newTrial.maxTurns}
-                  onChange={(e) => setNewTrial(prev => ({ ...prev, maxTurns: parseInt(e.target.value) || 10 }))}
+                  value={newTrial.maxTurns.toString()}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === '') {
+                      setNewTrial(prev => ({ ...prev, maxTurns: 1 }));
+                    } else {
+                      const num = parseInt(value);
+                      if (!isNaN(num) && num >= 1 && num <= 100) {
+                        setNewTrial(prev => ({ ...prev, maxTurns: num }));
+                      }
+                    }
+                  }}
                   placeholder="Enter maximum number of conversation turns"
                 />
                 <p className="text-sm text-gray-600 mt-1">
