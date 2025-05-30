@@ -179,7 +179,7 @@ export class SqliteStorage implements IStorage {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
-    stmt.run(id, endpoint.name, endpoint.url, endpoint.apiKey, endpoint.description, endpoint.type, endpoint.isActive ?? true, now);
+    stmt.run(id, endpoint.name, endpoint.url, endpoint.apiKey, endpoint.description, endpoint.type, endpoint.isActive ? 1 : 0, now);
     return this.getEndpoint(id) as Promise<Endpoint>;
   }
 
@@ -192,7 +192,7 @@ export class SqliteStorage implements IStorage {
     if (endpoint.apiKey !== undefined) { fields.push('api_key = ?'); values.push(endpoint.apiKey); }
     if (endpoint.description !== undefined) { fields.push('description = ?'); values.push(endpoint.description); }
     if (endpoint.type !== undefined) { fields.push('type = ?'); values.push(endpoint.type); }
-    if (endpoint.isActive !== undefined) { fields.push('is_active = ?'); values.push(endpoint.isActive); }
+    if (endpoint.isActive !== undefined) { fields.push('is_active = ?'); values.push(endpoint.isActive ? 1 : 0); }
     
     if (fields.length === 0) return this.getEndpoint(id);
     
