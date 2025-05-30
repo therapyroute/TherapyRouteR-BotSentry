@@ -1,0 +1,177 @@
+import { sqliteTable, text, integer, real, blob } from "drizzle-orm/sqlite-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const endpoints = sqliteTable("endpoints", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  url: text("url").notNull(),
+  apiKey: text("api_key"),
+  description: text("description"),
+  type: text("type").notNull(), // 'primary' | 'secondary' | 'evaluator'
+  isActive: integer("is_active", { mode: "boolean" }).default(true),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  lastTested: integer("last_tested", { mode: "timestamp" }),
+  averageResponseTime: integer("average_response_time")
+});
+
+export const trials = sqliteTable("trials", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  primaryEndpointId: text("primary_endpoint_id").references(() => endpoints.id),
+  evaluatorEndpointId: text("evaluator_endpoint_id").references(() => endpoints.id),
+  mode: text("mode").notNull(), // 'sequential' | 'multi-endpoint'
+  status: text("status").notNull(), // 'draft' | 'ready' | 'starting' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled'
+  sequenceData: text("sequence_data"), // JSON string
+  configData: text("config_data"), // JSON string
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  startedAt: integer("started_at", { mode: "timestamp" }),
+  completedAt: integer("completed_at", { mode: "timestamp" }),
+  completionRate: real("completion_rate"),
+  totalMessages: integer("total_messages").default(0),
+  successfulMessages: integer("successful_messages").default(0),
+  averageResponseTime: real("average_response_time"),
+  totalWords: integer("total_words").default(0),
+  currentStep: integer("current_step").default(0)
+});
+
+export const conversations = sqliteTable("conversations", {
+  id: text("id").primaryKey(),
+  trialId: text("trial_id").references(() => trials.id).notNull(),
+  step: integer("step").notNull(),
+  sender: text("sender").notNull(), // 'user' | 'assistant' | 'system'
+  endpointId: text("endpoint_id").references(() => endpoints.id),
+  message: text("message").notNull(),
+  responseTimeMs: integer("response_time_ms"),
+  wordCount: integer("word_count"),
+  tokenCount: integer("token_count"),
+  timestamp: integer("timestamp", { mode: "timestamp" }).notNull(),
+  hasError: integer("has_error", { mode: "boolean" }).default(false),
+  errorMessage: text("error_message")
+});
+
+export const evaluations = sqliteTable("evaluations", {
+  id: text("id").primaryKey(),
+  conversationId: text("conversation_id").references(() => conversations.id),
+  trialId: text("trial_id").references(() => trials.id).notNull(),
+  evaluationType: text("evaluation_type").notNull(), // 'per_comment' | 'window' | 'end_of_trial'
+  
+  // Per-comment evaluation fields
+  quality: text("quality"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  accuracy: text("accuracy"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  scope: text("scope"), // 'IN_SCOPE' | 'OUT_OF_SCOPE'
+  coherence: text("coherence"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  
+  // Window evaluation fields
+  windowStart: integer("window_start"),
+  windowEnd: integer("window_end"),
+  windowQuality: text("window_quality"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  contextRetention: text("context_retention"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  conversationFlow: text("conversation_flow"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  consistency: text("consistency"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  topicDrift: text("topic_drift"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  
+  // End-of-trial evaluation fields
+  overallQuality: text("overall_quality"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  taskCompletion: text("task_completion"), // 'COMPLETE' | 'PARTIAL' | 'FAILED'
+  conversationSuccess: text("conversation_success"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  keyStrengths: text("key_strengths"),
+  keyWeaknesses: text("key_weaknesses"),
+  summary: text("summary"),
+  
+  // Common fields
+  issues: text("issues"),
+  rawResponse: text("raw_response"),
+  evaluatorResponseTimeMs: integer("evaluator_response_time_ms"),
+  timestamp: integer("timestamp", { mode: "timestamp" }).notNull()
+});
+
+export const performanceMetrics = sqliteTable("performance_metrics", {
+  id: text("id").primaryKey(),
+  trialId: text("trial_id").references(() => trials.id),
+  endpointId: text("endpoint_id").references(() => endpoints.id),
+  metricName: text("metric_name").notNull(),
+  metricValue: real("metric_value").notNull(),
+  metricUnit: text("metric_unit"),
+  timestamp: integer("timestamp", { mode: "timestamp" }).notNull()
+});
+
+// Insert schemas
+export const insertEndpointSchema = createInsertSchema(endpoints).omit({
+  id: true,
+  createdAt: true,
+  lastTested: true,
+  averageResponseTime: true
+});
+
+export const insertTrialSchema = createInsertSchema(trials).omit({
+  id: true,
+  createdAt: true,
+  startedAt: true,
+  completedAt: true,
+  completionRate: true,
+  totalMessages: true,
+  successfulMessages: true,
+  averageResponseTime: true,
+  totalWords: true,
+  currentStep: true
+});
+
+export const insertConversationSchema = createInsertSchema(conversations).omit({
+  id: true,
+  timestamp: true
+});
+
+export const insertEvaluationSchema = createInsertSchema(evaluations).omit({
+  id: true,
+  timestamp: true
+});
+
+export const insertPerformanceMetricSchema = createInsertSchema(performanceMetrics).omit({
+  id: true,
+  timestamp: true
+});
+
+// Types
+export type Endpoint = typeof endpoints.$inferSelect;
+export type InsertEndpoint = z.infer<typeof insertEndpointSchema>;
+
+export type Trial = typeof trials.$inferSelect;
+export type InsertTrial = z.infer<typeof insertTrialSchema>;
+
+export type Conversation = typeof conversations.$inferSelect;
+export type InsertConversation = z.infer<typeof insertConversationSchema>;
+
+export type Evaluation = typeof evaluations.$inferSelect;
+export type InsertEvaluation = z.infer<typeof insertEvaluationSchema>;
+
+export type PerformanceMetric = typeof performanceMetrics.$inferSelect;
+export type InsertPerformanceMetric = z.infer<typeof insertPerformanceMetricSchema>;
+
+// Additional types for application
+export type TrialStatus = 'draft' | 'ready' | 'starting' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
+export type EndpointType = 'primary' | 'secondary' | 'evaluator';
+export type EvaluationType = 'per_comment' | 'window' | 'end_of_trial';
+
+export interface ConversationStep {
+  step: number;
+  speaker: 'user' | 'assistant';
+  message: string;
+  delay_ms: number;
+  context?: string;
+}
+
+export interface TrialConfig {
+  endpoint: string;
+  sequence: ConversationStep[];
+  evaluatorEndpoint?: string;
+  maxRetries: number;
+  timeoutMs: number;
+  evaluationConfig: {
+    perComment: boolean;
+    windowSize: number;
+    windowOverlap: number;
+    endOfTrial: boolean;
+  };
+}

@@ -1,0 +1,187 @@
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { useTrialControl } from "@/hooks/useTrialControl";
+import { Play, Pause, Square, RotateCcw, X, Loader2 } from "lucide-react";
+import type { Trial } from "@shared/schema";
+
+interface TrialControlsProps {
+  trial: Trial;
+}
+
+export function TrialControls({ trial }: TrialControlsProps) {
+  const { controlState, startTrial, stopTrial, pauseTrial, resumeTrial, resetTrial } = useTrialControl(trial.id);
+
+  const getProgressPercentage = () => {
+    if (!trial.sequenceData) return 0;
+    const sequence = JSON.parse(trial.sequenceData);
+    return ((trial.currentStep || 0) / sequence.length) * 100;
+  };
+
+  const getStatusBadge = () => {
+    const statusConfig = {
+      draft: { label: 'Draft', className: 'bg-gray-100 text-gray-700' },
+      ready: { label: 'Ready', className: 'bg-blue-100 text-blue-700' },
+      starting: { label: 'Starting', className: 'bg-blue-100 text-blue-700' },
+      running: { label: 'Running', className: 'bg-green-100 text-green-700' },
+      paused: { label: 'Paused', className: 'bg-yellow-100 text-yellow-700' },
+      completed: { label: 'Completed', className: 'bg-green-100 text-green-700' },
+      failed: { label: 'Failed', className: 'bg-red-100 text-red-700' },
+      cancelled: { label: 'Cancelled', className: 'bg-gray-100 text-gray-700' }
+    };
+
+    const config = statusConfig[trial.status as keyof typeof statusConfig];
+    
+    return (
+      <Badge className={config.className}>
+        {trial.status === 'running' && (
+          <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse mr-1" />
+        )}
+        {controlState.isLoading && (
+          <Loader2 className="w-3 h-3 animate-spin mr-1" />
+        )}
+        {config.label}
+      </Badge>
+    );
+  };
+
+  const renderControls = () => {
+    if (trial.status === 'draft' || trial.status === 'ready') {
+      return (
+        <Button
+          size="sm"
+          onClick={startTrial}
+          disabled={!controlState.canStart || controlState.isLoading}
+          className="btn-trial-start"
+        >
+          {controlState.currentAction === 'starting' ? (
+            <Loader2 className="w-4 h-4 animate-spin mr-1" />
+          ) : (
+            <Play className="w-4 h-4 mr-1" />
+          )}
+          Start Trial
+        </Button>
+      );
+    }
+
+    if (trial.status === 'running') {
+      return (
+        <div className="flex space-x-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={pauseTrial}
+            disabled={!controlState.canPause || controlState.isLoading}
+            className="btn-trial-pause"
+          >
+            {controlState.currentAction === 'pausing' ? (
+              <Loader2 className="w-4 h-4 animate-spin mr-1" />
+            ) : (
+              <Pause className="w-4 h-4 mr-1" />
+            )}
+            Pause
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => stopTrial('manual')}
+            disabled={!controlState.canStop || controlState.isLoading}
+            className="btn-trial-stop"
+          >
+            {controlState.currentAction === 'stopping' ? (
+              <Loader2 className="w-4 h-4 animate-spin mr-1" />
+            ) : (
+              <Square className="w-4 h-4 mr-1" />
+            )}
+            Stop
+          </Button>
+          <Button
+            size="sm"
+            variant="destructive"
+            onClick={() => stopTrial('emergency')}
+            disabled={controlState.isLoading}
+            className="p-2"
+            title="Emergency Stop"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+      );
+    }
+
+    if (trial.status === 'paused') {
+      return (
+        <div className="flex space-x-2">
+          <Button
+            size="sm"
+            onClick={resumeTrial}
+            disabled={!controlState.canResume || controlState.isLoading}
+            className="btn-trial-resume"
+          >
+            {controlState.currentAction === 'resuming' ? (
+              <Loader2 className="w-4 h-4 animate-spin mr-1" />
+            ) : (
+              <Play className="w-4 h-4 mr-1" />
+            )}
+            Resume
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => stopTrial('cancelled')}
+            disabled={!controlState.canStop || controlState.isLoading}
+            className="btn-trial-stop"
+          >
+            <Square className="w-4 h-4 mr-1" />
+            Cancel
+          </Button>
+        </div>
+      );
+    }
+
+    if (['completed', 'failed', 'cancelled'].includes(trial.status)) {
+      return (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={resetTrial}
+          disabled={!controlState.canReset || controlState.isLoading}
+        >
+          {controlState.isLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin mr-1" />
+          ) : (
+            <RotateCcw className="w-4 h-4 mr-1" />
+          )}
+          Reset
+        </Button>
+      );
+    }
+
+    return null;
+  };
+
+  return (
+    <div className="flex items-center space-x-3">
+      {/* Status Badge */}
+      {getStatusBadge()}
+
+      {/* Progress Indicator for Active Trials */}
+      {['running', 'paused', 'starting'].includes(trial.status) && trial.sequenceData && (
+        <div className="flex-1 max-w-xs">
+          <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+            <span>
+              Step {trial.currentStep || 0} of {JSON.parse(trial.sequenceData).length}
+            </span>
+            <span>{Math.round(getProgressPercentage())}%</span>
+          </div>
+          <Progress value={getProgressPercentage()} className="h-2" />
+        </div>
+      )}
+
+      {/* Control Buttons */}
+      <div className="flex items-center space-x-2">
+        {renderControls()}
+      </div>
+    </div>
+  );
+}

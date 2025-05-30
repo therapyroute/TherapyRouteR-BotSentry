@@ -1,0 +1,273 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 100%; /* #FFFFFF */
+  --foreground: 222 14% 7%; /* #1A1A1A */
+  --muted: 0 0% 98%; /* #FAFAFA */
+  --muted-foreground: 0 0% 45%; /* #737373 */
+  --popover: 0 0% 100%; /* #FFFFFF */
+  --popover-foreground: 222 14% 7%; /* #1A1A1A */
+  --card: 0 0% 100%; /* #FFFFFF */
+  --card-foreground: 222 14% 7%; /* #1A1A1A */
+  --border: 220 13% 91%; /* #E5E7EB */
+  --input: 220 13% 91%; /* #E5E7EB */
+  --primary: 207 90% 54%; /* #1976D2 */
+  --primary-foreground: 210 40% 98%; /* #F8FAFC */
+  --secondary: 220 14% 96%; /* #F1F5F9 */
+  --secondary-foreground: 220 9% 46%; /* #64748B */
+  --accent: 220 14% 96%; /* #F1F5F9 */
+  --accent-foreground: 220 9% 46%; /* #64748B */
+  --destructive: 0 84% 60%; /* #EF4444 */
+  --destructive-foreground: 0 0% 98%; /* #FAFAFA */
+  --ring: 207 90% 54%; /* #1976D2 */
+  --radius: 0.5rem;
+  --success: 142 71% 45%; /* #388E3C */
+  --warning: 32 95% 44%; /* #F57C00 */
+  --error: 0 84% 60%; /* #D32F2F */
+  --surface: 0 0% 100%; /* #FFFFFF */
+}
+
+.dark {
+  --background: 222 84% 5%; /* #0A0A0A */
+  --foreground: 210 40% 98%; /* #F8FAFC */
+  --muted: 217 33% 17%; /* #1E293B */
+  --muted-foreground: 215 20% 65%; /* #94A3B8 */
+  --popover: 222 84% 5%; /* #0A0A0A */
+  --popover-foreground: 210 40% 98%; /* #F8FAFC */
+  --card: 222 84% 5%; /* #0A0A0A */
+  --card-foreground: 210 40% 98%; /* #F8FAFC */
+  --border: 217 33% 17%; /* #1E293B */
+  --input: 217 33% 17%; /* #1E293B */
+  --primary: 207 90% 54%; /* #1976D2 */
+  --primary-foreground: 210 40% 98%; /* #F8FAFC */
+  --secondary: 217 33% 17%; /* #1E293B */
+  --secondary-foreground: 210 40% 98%; /* #F8FAFC */
+  --accent: 217 33% 17%; /* #1E293B */
+  --accent-foreground: 210 40% 98%; /* #F8FAFC */
+  --destructive: 0 62% 30%; /* #7F1D1D */
+  --destructive-foreground: 210 40% 98%; /* #F8FAFC */
+  --ring: 207 90% 54%; /* #1976D2 */
+  --success: 142 71% 45%; /* #388E3C */
+  --warning: 32 95% 44%; /* #F57C00 */
+  --error: 0 84% 60%; /* #D32F2F */
+  --surface: 222 84% 5%; /* #0A0A0A */
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', 'SF Mono', Monaco, Inconsolata, 'Roboto Mono', 'Source Code Pro', monospace;
+  }
+
+  /* Custom scrollbar styles */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground)) hsl(var(--muted));
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: hsl(var(--muted));
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground));
+    border-radius: 3px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--foreground));
+  }
+
+  /* Animation improvements */
+  .animate-pulse-slow {
+    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: .5;
+    }
+  }
+}
+
+/* Mobile-first utilities */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  /* Status indicators */
+  .status-online {
+    @apply bg-green-500;
+    animation: pulse 2s infinite;
+  }
+
+  .status-offline {
+    @apply bg-red-500;
+  }
+
+  .status-warning {
+    @apply bg-yellow-500;
+  }
+
+  /* Trial status colors */
+  .trial-running {
+    @apply bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400;
+  }
+
+  .trial-paused {
+    @apply bg-yellow-100 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-400;
+  }
+
+  .trial-completed {
+    @apply bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400;
+  }
+
+  .trial-failed {
+    @apply bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-400;
+  }
+
+  /* Mobile safe areas */
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Loading states */
+  .loading-skeleton {
+    @apply bg-muted animate-pulse rounded;
+  }
+
+  /* Focus improvements for mobile */
+  .focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-background;
+  }
+
+  /* Mobile touch targets */
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
+
+  /* Card hover effects */
+  .card-hover {
+    @apply transition-all duration-200 hover:shadow-md hover:scale-[1.02] active:scale-[0.98];
+  }
+}
+
+/* Component-specific styles */
+.conversation-bubble {
+  @apply rounded-lg p-3 max-w-[85%] text-sm;
+}
+
+.conversation-bubble.user {
+  @apply bg-primary text-primary-foreground ml-auto;
+}
+
+.conversation-bubble.assistant {
+  @apply bg-muted text-muted-foreground mr-auto;
+}
+
+.conversation-bubble.system {
+  @apply bg-secondary text-secondary-foreground mx-auto text-center;
+}
+
+/* Progress bars */
+.progress-bar {
+  @apply w-full bg-muted rounded-full h-2 overflow-hidden;
+}
+
+.progress-fill {
+  @apply h-full bg-primary rounded-full transition-all duration-500 ease-out;
+}
+
+/* Button variants for trial controls */
+.btn-trial-start {
+  @apply bg-green-600 hover:bg-green-700 text-white;
+}
+
+.btn-trial-pause {
+  @apply bg-yellow-600 hover:bg-yellow-700 text-white;
+}
+
+.btn-trial-stop {
+  @apply bg-red-600 hover:bg-red-700 text-white;
+}
+
+.btn-trial-resume {
+  @apply bg-blue-600 hover:bg-blue-700 text-white;
+}
+
+/* Status indicators with animations */
+.status-indicator {
+  @apply w-3 h-3 rounded-full flex-shrink-0;
+}
+
+.status-indicator.online {
+  @apply bg-green-500 animate-pulse;
+}
+
+.status-indicator.offline {
+  @apply bg-red-500;
+}
+
+.status-indicator.warning {
+  @apply bg-yellow-500;
+}
+
+/* Mobile navigation */
+.mobile-nav {
+  @apply fixed bottom-0 left-0 right-0 bg-surface border-t border-border z-50;
+  @apply safe-area-bottom;
+}
+
+/* Responsive text sizing */
+@screen sm {
+  .responsive-text {
+    @apply text-base;
+  }
+}
+
+.responsive-text {
+  @apply text-sm;
+}
+
+/* Dark mode transitions */
+* {
+  transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  .print-only {
+    display: block !important;
+  }
+}

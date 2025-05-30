@@ -1,0 +1,338 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CSVUpload } from "@/components/trial/CSVUpload";
+import { TrialControls } from "@/components/trial/TrialControls";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Plus, Play, Pause, Square, Clock, CheckCircle, XCircle } from "lucide-react";
+import type { Trial, Endpoint, ConversationStep } from "@shared/schema";
+
+export default function Trials() {
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [newTrial, setNewTrial] = useState({
+    name: "",
+    description: "",
+    primaryEndpointId: "",
+    evaluatorEndpointId: "",
+    mode: "sequential" as const,
+    sequence: [] as ConversationStep[]
+  });
+
+  const { data: trials = [], isLoading: trialsLoading } = useQuery<Trial[]>({
+    queryKey: ['/api/trials']
+  });
+
+  const { data: endpoints = [] } = useQuery<Endpoint[]>({
+    queryKey: ['/api/endpoints']
+  });
+
+  const createTrialMutation = useMutation({
+    mutationFn: async (trialData: any) => {
+      const response = await apiRequest('POST', '/api/trials', trialData);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      setIsFormOpen(false);
+      setNewTrial({
+        name: "",
+        description: "",
+        primaryEndpointId: "",
+        evaluatorEndpointId: "",
+        mode: "sequential",
+        sequence: []
+      });
+    }
+  });
+
+  const handleCreateTrial = () => {
+    if (!newTrial.name || !newTrial.primaryEndpointId || newTrial.sequence.length === 0) {
+      return;
+    }
+
+    createTrialMutation.mutate({
+      name: newTrial.name,
+      description: newTrial.description,
+      primaryEndpointId: newTrial.primaryEndpointId,
+      evaluatorEndpointId: newTrial.evaluatorEndpointId || null,
+      mode: newTrial.mode,
+      sequenceData: JSON.stringify(newTrial.sequence),
+      configData: JSON.stringify({
+        maxRetries: 3,
+        timeoutMs: 30000,
+        evaluationConfig: {
+          perComment: true,
+          windowSize: 3,
+          windowOverlap: 1,
+          endOfTrial: true
+        }
+      }),
+      status: 'ready'
+    });
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'running':
+        return <Play className="w-4 h-4 text-green-600" />;
+      case 'paused':
+        return <Pause className="w-4 h-4 text-yellow-600" />;
+      case 'completed':
+        return <CheckCircle className="w-4 h-4 text-green-600" />;
+      case 'failed':
+      case 'cancelled':
+        return <XCircle className="w-4 h-4 text-red-600" />;
+      default:
+        return <Clock className="w-4 h-4 text-gray-600" />;
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'running':
+        return "bg-green-100 text-green-700";
+      case 'paused':
+        return "bg-yellow-100 text-yellow-700";
+      case 'completed':
+        return "bg-green-100 text-green-700";
+      case 'failed':
+      case 'cancelled':
+        return "bg-red-100 text-red-700";
+      case 'starting':
+        return "bg-blue-100 text-blue-700";
+      default:
+        return "bg-gray-100 text-gray-600";
+    }
+  };
+
+  if (trialsLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="animate-pulse space-y-4">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="h-40 bg-gray-200 rounded-lg"></div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Trials</h1>
+          <p className="text-gray-600">Manage and monitor your testing trials</p>
+        </div>
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogTrigger asChild>
+            <Button className="bg-primary hover:bg-primary/90">
+              <Plus className="w-4 h-4 mr-2" />
+              New Trial
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Create New Trial</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="trial-name">Trial Name</Label>
+                <Input
+                  id="trial-name"
+                  value={newTrial.name}
+                  onChange={(e) => setNewTrial(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder="Enter trial name"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="trial-description">Description</Label>
+                <Textarea
+                  id="trial-description"
+                  value={newTrial.description}
+                  onChange={(e) => setNewTrial(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Optional description"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="primary-endpoint">Primary Endpoint</Label>
+                <Select value={newTrial.primaryEndpointId} onValueChange={(value) => 
+                  setNewTrial(prev => ({ ...prev, primaryEndpointId: value }))
+                }>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select primary endpoint" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {endpoints.filter(e => e.type === 'primary').map(endpoint => (
+                      <SelectItem key={endpoint.id} value={endpoint.id}>
+                        {endpoint.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="evaluator-endpoint">Evaluator Endpoint (Optional)</Label>
+                <Select value={newTrial.evaluatorEndpointId} onValueChange={(value) => 
+                  setNewTrial(prev => ({ ...prev, evaluatorEndpointId: value }))
+                }>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select evaluator endpoint" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">None</SelectItem>
+                    {endpoints.filter(e => e.type === 'evaluator').map(endpoint => (
+                      <SelectItem key={endpoint.id} value={endpoint.id}>
+                        {endpoint.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Conversation Sequence</Label>
+                <CSVUpload 
+                  onSequenceLoaded={(sequence) => 
+                    setNewTrial(prev => ({ ...prev, sequence }))
+                  }
+                />
+                {newTrial.sequence.length > 0 && (
+                  <p className="text-sm text-green-600 mt-2">
+                    ✓ {newTrial.sequence.length} conversation steps loaded
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button variant="outline" onClick={() => setIsFormOpen(false)}>
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleCreateTrial}
+                  disabled={createTrialMutation.isPending || !newTrial.name || !newTrial.primaryEndpointId || newTrial.sequence.length === 0}
+                >
+                  {createTrialMutation.isPending ? 'Creating...' : 'Create Trial'}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid gap-4">
+        {trials.map((trial) => (
+          <Card key={trial.id} className="hover:shadow-md transition-shadow">
+            <CardHeader>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <CardTitle className="text-lg">{trial.name}</CardTitle>
+                  {trial.description && (
+                    <p className="text-sm text-gray-600 mt-1">{trial.description}</p>
+                  )}
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Badge className={getStatusColor(trial.status)}>
+                    {getStatusIcon(trial.status)}
+                    <span className="ml-1 capitalize">{trial.status}</span>
+                  </Badge>
+                  <Badge variant="outline">{trial.mode}</Badge>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {/* Progress bar for active trials */}
+                {['running', 'paused', 'starting'].includes(trial.status) && (
+                  <div>
+                    <div className="flex items-center justify-between text-sm mb-2">
+                      <span>Progress</span>
+                      <span>
+                        Step {trial.currentStep || 0} of {
+                          trial.sequenceData ? JSON.parse(trial.sequenceData).length : 0
+                        }
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div 
+                        className="bg-primary h-2 rounded-full transition-all duration-300"
+                        style={{ 
+                          width: `${trial.sequenceData ? 
+                            ((trial.currentStep || 0) / JSON.parse(trial.sequenceData).length) * 100 : 0
+                          }%` 
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Trial metrics */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-600">Messages:</span>
+                    <span className="ml-2 font-medium">{trial.totalMessages || 0}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Success:</span>
+                    <span className="ml-2 font-medium">{trial.successfulMessages || 0}</span>
+                  </div>
+                  {trial.averageResponseTime && (
+                    <div>
+                      <span className="text-gray-600">Avg Response:</span>
+                      <span className="ml-2 font-medium">{trial.averageResponseTime.toFixed(1)}ms</span>
+                    </div>
+                  )}
+                  {trial.completionRate !== null && (
+                    <div>
+                      <span className="text-gray-600">Completion:</span>
+                      <span className="ml-2 font-medium">{(trial.completionRate * 100).toFixed(1)}%</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Trial controls */}
+                <div className="flex items-center justify-between pt-2">
+                  <div className="text-sm text-gray-600">
+                    Created: {new Date(trial.createdAt).toLocaleDateString()}
+                    {trial.startedAt && (
+                      <span className="ml-4">
+                        Started: {new Date(trial.startedAt).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                  <TrialControls trial={trial} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+
+        {trials.length === 0 && (
+          <Card className="text-center py-12">
+            <CardContent>
+              <Play className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No trials created</h3>
+              <p className="text-gray-600 mb-4">
+                Create your first trial to start testing your endpoints
+              </p>
+              <Button onClick={() => setIsFormOpen(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                Create Trial
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

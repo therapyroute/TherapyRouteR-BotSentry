@@ -1,0 +1,207 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { EndpointForm } from "@/components/endpoint/EndpointForm";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Plus, Server, CheckCircle, XCircle, Clock } from "lucide-react";
+import type { Endpoint } from "@shared/schema";
+
+export default function Endpoints() {
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingEndpoint, setEditingEndpoint] = useState<Endpoint | null>(null);
+
+  const { data: endpoints = [], isLoading } = useQuery<Endpoint[]>({
+    queryKey: ['/api/endpoints']
+  });
+
+  const testEndpointMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest('POST', `/api/endpoints/${id}/test`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/endpoints'] });
+    }
+  });
+
+  const deleteEndpointMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest('DELETE', `/api/endpoints/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/endpoints'] });
+    }
+  });
+
+  const getStatusColor = (endpoint: Endpoint) => {
+    if (!endpoint.isActive) return "bg-gray-100 text-gray-600";
+    if (endpoint.lastTested) {
+      const timeSinceTest = Date.now() - new Date(endpoint.lastTested).getTime();
+      if (timeSinceTest < 5 * 60 * 1000) return "bg-green-100 text-green-700"; // < 5 min
+      if (timeSinceTest < 30 * 60 * 1000) return "bg-yellow-100 text-yellow-700"; // < 30 min
+    }
+    return "bg-red-100 text-red-700";
+  };
+
+  const getStatusIcon = (endpoint: Endpoint) => {
+    if (!endpoint.isActive) return <XCircle className="w-4 h-4" />;
+    if (endpoint.lastTested) {
+      const timeSinceTest = Date.now() - new Date(endpoint.lastTested).getTime();
+      if (timeSinceTest < 5 * 60 * 1000) return <CheckCircle className="w-4 h-4" />;
+      if (timeSinceTest < 30 * 60 * 1000) return <Clock className="w-4 h-4" />;
+    }
+    return <XCircle className="w-4 h-4" />;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="animate-pulse space-y-4">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="h-32 bg-gray-200 rounded-lg"></div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Endpoints</h1>
+          <p className="text-gray-600">Manage your Flowise endpoints</p>
+        </div>
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogTrigger asChild>
+            <Button className="bg-primary hover:bg-primary/90">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Endpoint
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                {editingEndpoint ? 'Edit Endpoint' : 'Add New Endpoint'}
+              </DialogTitle>
+            </DialogHeader>
+            <EndpointForm 
+              endpoint={editingEndpoint}
+              onClose={() => {
+                setIsFormOpen(false);
+                setEditingEndpoint(null);
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid gap-4">
+        {endpoints.map((endpoint) => (
+          <Card key={endpoint.id} className="hover:shadow-md transition-shadow">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 bg-blue-50 rounded-full">
+                    <Server className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">{endpoint.name}</CardTitle>
+                    <p className="text-sm text-gray-600">{endpoint.description}</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Badge variant="outline" className={getStatusColor(endpoint)}>
+                    {getStatusIcon(endpoint)}
+                    <span className="ml-1">
+                      {endpoint.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </Badge>
+                  <Badge variant="secondary">
+                    {endpoint.type}
+                  </Badge>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600">URL:</span>
+                  <span className="font-mono text-gray-900 truncate max-w-xs">
+                    {endpoint.url}
+                  </span>
+                </div>
+                
+                {endpoint.averageResponseTime && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Avg Response:</span>
+                    <span className="font-medium text-gray-900">
+                      {endpoint.averageResponseTime}ms
+                    </span>
+                  </div>
+                )}
+                
+                {endpoint.lastTested && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Last Tested:</span>
+                    <span className="text-gray-900">
+                      {new Date(endpoint.lastTested).toLocaleString()}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex space-x-2 pt-2">
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => testEndpointMutation.mutate(endpoint.id)}
+                    disabled={testEndpointMutation.isPending}
+                  >
+                    {testEndpointMutation.isPending ? 'Testing...' : 'Test'}
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => {
+                      setEditingEndpoint(endpoint);
+                      setIsFormOpen(true);
+                    }}
+                  >
+                    Edit
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="destructive"
+                    onClick={() => deleteEndpointMutation.mutate(endpoint.id)}
+                    disabled={deleteEndpointMutation.isPending}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+
+        {endpoints.length === 0 && (
+          <Card className="text-center py-12">
+            <CardContent>
+              <Server className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No endpoints configured</h3>
+              <p className="text-gray-600 mb-4">
+                Add your first Flowise endpoint to start testing
+              </p>
+              <Button onClick={() => setIsFormOpen(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                Add Endpoint
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

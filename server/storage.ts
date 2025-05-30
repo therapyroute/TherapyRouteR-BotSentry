@@ -1,0 +1,401 @@
+import { endpoints, trials, conversations, evaluations, performanceMetrics, 
+         type Endpoint, type InsertEndpoint, 
+         type Trial, type InsertTrial,
+         type Conversation, type InsertConversation,
+         type Evaluation, type InsertEvaluation,
+         type PerformanceMetric, type InsertPerformanceMetric,
+         type TrialStatus } from "@shared/schema";
+import Database from "better-sqlite3";
+import { nanoid } from "nanoid";
+import path from "path";
+import fs from "fs";
+
+export interface IStorage {
+  // Endpoints
+  getEndpoint(id: string): Promise<Endpoint | undefined>;
+  getAllEndpoints(): Promise<Endpoint[]>;
+  createEndpoint(endpoint: InsertEndpoint): Promise<Endpoint>;
+  updateEndpoint(id: string, endpoint: Partial<InsertEndpoint>): Promise<Endpoint | undefined>;
+  deleteEndpoint(id: string): Promise<boolean>;
+  
+  // Trials
+  getTrial(id: string): Promise<Trial | undefined>;
+  getAllTrials(): Promise<Trial[]>;
+  getActiveTrials(): Promise<Trial[]>;
+  createTrial(trial: InsertTrial): Promise<Trial>;
+  updateTrial(id: string, trial: Partial<Omit<Trial, 'id'>>): Promise<Trial | undefined>;
+  updateTrialStatus(id: string, status: TrialStatus): Promise<void>;
+  deleteTrial(id: string): Promise<boolean>;
+  
+  // Conversations
+  getConversation(id: string): Promise<Conversation | undefined>;
+  getTrialConversations(trialId: string): Promise<Conversation[]>;
+  createConversation(conversation: InsertConversation): Promise<Conversation>;
+  
+  // Evaluations
+  getEvaluation(id: string): Promise<Evaluation | undefined>;
+  getTrialEvaluations(trialId: string): Promise<Evaluation[]>;
+  createEvaluation(evaluation: InsertEvaluation): Promise<Evaluation>;
+  
+  // Performance Metrics
+  getTrialMetrics(trialId: string): Promise<PerformanceMetric[]>;
+  createMetric(metric: InsertPerformanceMetric): Promise<PerformanceMetric>;
+}
+
+export class SqliteStorage implements IStorage {
+  private db: Database.Database;
+
+  constructor() {
+    // Ensure database directory exists
+    const dbDir = path.join(process.cwd(), 'data');
+    if (!fs.existsSync(dbDir)) {
+      fs.mkdirSync(dbDir, { recursive: true });
+    }
+    
+    const dbPath = path.join(dbDir, 'ai-endpoint-tester.db');
+    this.db = new Database(dbPath);
+    this.db.pragma('journal_mode = WAL');
+    this.db.pragma('foreign_keys = ON');
+    
+    this.initializeDatabase();
+  }
+
+  private initializeDatabase() {
+    // Create tables
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS endpoints (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        url TEXT NOT NULL,
+        api_key TEXT,
+        description TEXT,
+        type TEXT NOT NULL CHECK(type IN ('primary', 'secondary', 'evaluator')),
+        is_active INTEGER DEFAULT 1,
+        created_at INTEGER NOT NULL,
+        last_tested INTEGER,
+        average_response_time INTEGER
+      );
+
+      CREATE TABLE IF NOT EXISTS trials (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT,
+        primary_endpoint_id TEXT REFERENCES endpoints(id),
+        evaluator_endpoint_id TEXT REFERENCES endpoints(id),
+        mode TEXT NOT NULL CHECK(mode IN ('sequential', 'multi-endpoint')),
+        status TEXT NOT NULL CHECK(status IN ('draft', 'ready', 'starting', 'running', 'paused', 'completed', 'failed', 'cancelled')),
+        sequence_data TEXT,
+        config_data TEXT,
+        created_at INTEGER NOT NULL,
+        started_at INTEGER,
+        completed_at INTEGER,
+        completion_rate REAL,
+        total_messages INTEGER DEFAULT 0,
+        successful_messages INTEGER DEFAULT 0,
+        average_response_time REAL,
+        total_words INTEGER DEFAULT 0,
+        current_step INTEGER DEFAULT 0
+      );
+
+      CREATE TABLE IF NOT EXISTS conversations (
+        id TEXT PRIMARY KEY,
+        trial_id TEXT REFERENCES trials(id) NOT NULL,
+        step INTEGER NOT NULL,
+        sender TEXT NOT NULL CHECK(sender IN ('user', 'assistant', 'system')),
+        endpoint_id TEXT REFERENCES endpoints(id),
+        message TEXT NOT NULL,
+        response_time_ms INTEGER,
+        word_count INTEGER,
+        token_count INTEGER,
+        timestamp INTEGER NOT NULL,
+        has_error INTEGER DEFAULT 0,
+        error_message TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS evaluations (
+        id TEXT PRIMARY KEY,
+        conversation_id TEXT REFERENCES conversations(id),
+        trial_id TEXT REFERENCES trials(id) NOT NULL,
+        evaluation_type TEXT NOT NULL CHECK(evaluation_type IN ('per_comment', 'window', 'end_of_trial')),
+        quality TEXT CHECK(quality IN ('HIGH', 'MEDIUM', 'LOW')),
+        accuracy TEXT CHECK(accuracy IN ('HIGH', 'MEDIUM', 'LOW')),
+        scope TEXT CHECK(scope IN ('IN_SCOPE', 'OUT_OF_SCOPE')),
+        coherence TEXT CHECK(coherence IN ('HIGH', 'MEDIUM', 'LOW')),
+        window_start INTEGER,
+        window_end INTEGER,
+        window_quality TEXT CHECK(window_quality IN ('HIGH', 'MEDIUM', 'LOW')),
+        context_retention TEXT CHECK(context_retention IN ('HIGH', 'MEDIUM', 'LOW')),
+        conversation_flow TEXT CHECK(conversation_flow IN ('HIGH', 'MEDIUM', 'LOW')),
+        consistency TEXT CHECK(consistency IN ('HIGH', 'MEDIUM', 'LOW')),
+        topic_drift TEXT CHECK(topic_drift IN ('HIGH', 'MEDIUM', 'LOW')),
+        overall_quality TEXT CHECK(overall_quality IN ('HIGH', 'MEDIUM', 'LOW')),
+        task_completion TEXT CHECK(task_completion IN ('COMPLETE', 'PARTIAL', 'FAILED')),
+        conversation_success TEXT CHECK(conversation_success IN ('HIGH', 'MEDIUM', 'LOW')),
+        key_strengths TEXT,
+        key_weaknesses TEXT,
+        summary TEXT,
+        issues TEXT,
+        raw_response TEXT,
+        evaluator_response_time_ms INTEGER,
+        timestamp INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS performance_metrics (
+        id TEXT PRIMARY KEY,
+        trial_id TEXT REFERENCES trials(id),
+        endpoint_id TEXT REFERENCES endpoints(id),
+        metric_name TEXT NOT NULL,
+        metric_value REAL NOT NULL,
+        metric_unit TEXT,
+        timestamp INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_trials_status ON trials(status);
+      CREATE INDEX IF NOT EXISTS idx_conversations_trial_id ON conversations(trial_id);
+      CREATE INDEX IF NOT EXISTS idx_evaluations_trial_id ON evaluations(trial_id);
+      CREATE INDEX IF NOT EXISTS idx_evaluations_type ON evaluations(evaluation_type);
+      CREATE INDEX IF NOT EXISTS idx_performance_metrics_trial ON performance_metrics(trial_id);
+    `);
+  }
+
+  // Endpoints
+  async getEndpoint(id: string): Promise<Endpoint | undefined> {
+    const stmt = this.db.prepare('SELECT * FROM endpoints WHERE id = ?');
+    return stmt.get(id) as Endpoint | undefined;
+  }
+
+  async getAllEndpoints(): Promise<Endpoint[]> {
+    const stmt = this.db.prepare('SELECT * FROM endpoints ORDER BY created_at DESC');
+    return stmt.all() as Endpoint[];
+  }
+
+  async createEndpoint(endpoint: InsertEndpoint): Promise<Endpoint> {
+    const id = nanoid();
+    const now = Date.now();
+    const stmt = this.db.prepare(`
+      INSERT INTO endpoints (id, name, url, api_key, description, type, is_active, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    
+    stmt.run(id, endpoint.name, endpoint.url, endpoint.apiKey, endpoint.description, endpoint.type, endpoint.isActive ?? true, now);
+    return this.getEndpoint(id) as Promise<Endpoint>;
+  }
+
+  async updateEndpoint(id: string, endpoint: Partial<InsertEndpoint>): Promise<Endpoint | undefined> {
+    const fields = [];
+    const values = [];
+    
+    if (endpoint.name !== undefined) { fields.push('name = ?'); values.push(endpoint.name); }
+    if (endpoint.url !== undefined) { fields.push('url = ?'); values.push(endpoint.url); }
+    if (endpoint.apiKey !== undefined) { fields.push('api_key = ?'); values.push(endpoint.apiKey); }
+    if (endpoint.description !== undefined) { fields.push('description = ?'); values.push(endpoint.description); }
+    if (endpoint.type !== undefined) { fields.push('type = ?'); values.push(endpoint.type); }
+    if (endpoint.isActive !== undefined) { fields.push('is_active = ?'); values.push(endpoint.isActive); }
+    
+    if (fields.length === 0) return this.getEndpoint(id);
+    
+    values.push(id);
+    const stmt = this.db.prepare(`UPDATE endpoints SET ${fields.join(', ')} WHERE id = ?`);
+    stmt.run(...values);
+    
+    return this.getEndpoint(id);
+  }
+
+  async deleteEndpoint(id: string): Promise<boolean> {
+    const stmt = this.db.prepare('DELETE FROM endpoints WHERE id = ?');
+    const result = stmt.run(id);
+    return result.changes > 0;
+  }
+
+  // Trials
+  async getTrial(id: string): Promise<Trial | undefined> {
+    const stmt = this.db.prepare('SELECT * FROM trials WHERE id = ?');
+    return stmt.get(id) as Trial | undefined;
+  }
+
+  async getAllTrials(): Promise<Trial[]> {
+    const stmt = this.db.prepare('SELECT * FROM trials ORDER BY created_at DESC');
+    return stmt.all() as Trial[];
+  }
+
+  async getActiveTrials(): Promise<Trial[]> {
+    const stmt = this.db.prepare("SELECT * FROM trials WHERE status IN ('running', 'paused', 'starting') ORDER BY created_at DESC");
+    return stmt.all() as Trial[];
+  }
+
+  async createTrial(trial: InsertTrial): Promise<Trial> {
+    const id = nanoid();
+    const now = Date.now();
+    const stmt = this.db.prepare(`
+      INSERT INTO trials (id, name, description, primary_endpoint_id, evaluator_endpoint_id, mode, status, sequence_data, config_data, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    
+    stmt.run(
+      id, 
+      trial.name, 
+      trial.description, 
+      trial.primaryEndpointId, 
+      trial.evaluatorEndpointId, 
+      trial.mode, 
+      trial.status, 
+      trial.sequenceData, 
+      trial.configData, 
+      now
+    );
+    return this.getTrial(id) as Promise<Trial>;
+  }
+
+  async updateTrial(id: string, trial: Partial<Omit<Trial, 'id'>>): Promise<Trial | undefined> {
+    const fields = [];
+    const values = [];
+    
+    Object.entries(trial).forEach(([key, value]) => {
+      if (value !== undefined) {
+        fields.push(`${key} = ?`);
+        values.push(value);
+      }
+    });
+    
+    if (fields.length === 0) return this.getTrial(id);
+    
+    values.push(id);
+    const stmt = this.db.prepare(`UPDATE trials SET ${fields.join(', ')} WHERE id = ?`);
+    stmt.run(...values);
+    
+    return this.getTrial(id);
+  }
+
+  async updateTrialStatus(id: string, status: TrialStatus): Promise<void> {
+    const now = Date.now();
+    const updates = ['status = ?'];
+    const values = [status];
+    
+    if (status === 'running') {
+      updates.push('started_at = ?');
+      values.push(now);
+    } else if (['completed', 'failed', 'cancelled'].includes(status)) {
+      updates.push('completed_at = ?');
+      values.push(now);
+    }
+    
+    values.push(id);
+    const stmt = this.db.prepare(`UPDATE trials SET ${updates.join(', ')} WHERE id = ?`);
+    stmt.run(...values);
+  }
+
+  async deleteTrial(id: string): Promise<boolean> {
+    const stmt = this.db.prepare('DELETE FROM trials WHERE id = ?');
+    const result = stmt.run(id);
+    return result.changes > 0;
+  }
+
+  // Conversations
+  async getConversation(id: string): Promise<Conversation | undefined> {
+    const stmt = this.db.prepare('SELECT * FROM conversations WHERE id = ?');
+    return stmt.get(id) as Conversation | undefined;
+  }
+
+  async getTrialConversations(trialId: string): Promise<Conversation[]> {
+    const stmt = this.db.prepare('SELECT * FROM conversations WHERE trial_id = ? ORDER BY step ASC');
+    return stmt.all(trialId) as Conversation[];
+  }
+
+  async createConversation(conversation: InsertConversation): Promise<Conversation> {
+    const id = nanoid();
+    const now = Date.now();
+    const stmt = this.db.prepare(`
+      INSERT INTO conversations (id, trial_id, step, sender, endpoint_id, message, response_time_ms, word_count, token_count, timestamp, has_error, error_message)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    
+    stmt.run(
+      id,
+      conversation.trialId,
+      conversation.step,
+      conversation.sender,
+      conversation.endpointId,
+      conversation.message,
+      conversation.responseTimeMs,
+      conversation.wordCount,
+      conversation.tokenCount,
+      now,
+      conversation.hasError ?? false,
+      conversation.errorMessage
+    );
+    return this.getConversation(id) as Promise<Conversation>;
+  }
+
+  // Evaluations
+  async getEvaluation(id: string): Promise<Evaluation | undefined> {
+    const stmt = this.db.prepare('SELECT * FROM evaluations WHERE id = ?');
+    return stmt.get(id) as Evaluation | undefined;
+  }
+
+  async getTrialEvaluations(trialId: string): Promise<Evaluation[]> {
+    const stmt = this.db.prepare('SELECT * FROM evaluations WHERE trial_id = ? ORDER BY timestamp ASC');
+    return stmt.all(trialId) as Evaluation[];
+  }
+
+  async createEvaluation(evaluation: InsertEvaluation): Promise<Evaluation> {
+    const id = nanoid();
+    const now = Date.now();
+    const stmt = this.db.prepare(`
+      INSERT INTO evaluations (
+        id, conversation_id, trial_id, evaluation_type, quality, accuracy, scope, coherence,
+        window_start, window_end, window_quality, context_retention, conversation_flow, consistency, topic_drift,
+        overall_quality, task_completion, conversation_success, key_strengths, key_weaknesses, summary,
+        issues, raw_response, evaluator_response_time_ms, timestamp
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    
+    stmt.run(
+      id,
+      evaluation.conversationId,
+      evaluation.trialId,
+      evaluation.evaluationType,
+      evaluation.quality,
+      evaluation.accuracy,
+      evaluation.scope,
+      evaluation.coherence,
+      evaluation.windowStart,
+      evaluation.windowEnd,
+      evaluation.windowQuality,
+      evaluation.contextRetention,
+      evaluation.conversationFlow,
+      evaluation.consistency,
+      evaluation.topicDrift,
+      evaluation.overallQuality,
+      evaluation.taskCompletion,
+      evaluation.conversationSuccess,
+      evaluation.keyStrengths,
+      evaluation.keyWeaknesses,
+      evaluation.summary,
+      evaluation.issues,
+      evaluation.rawResponse,
+      evaluation.evaluatorResponseTimeMs,
+      now
+    );
+    return this.getEvaluation(id) as Promise<Evaluation>;
+  }
+
+  // Performance Metrics
+  async getTrialMetrics(trialId: string): Promise<PerformanceMetric[]> {
+    const stmt = this.db.prepare('SELECT * FROM performance_metrics WHERE trial_id = ? ORDER BY timestamp ASC');
+    return stmt.all(trialId) as PerformanceMetric[];
+  }
+
+  async createMetric(metric: InsertPerformanceMetric): Promise<PerformanceMetric> {
+    const id = nanoid();
+    const now = Date.now();
+    const stmt = this.db.prepare(`
+      INSERT INTO performance_metrics (id, trial_id, endpoint_id, metric_name, metric_value, metric_unit, timestamp)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    
+    stmt.run(id, metric.trialId, metric.endpointId, metric.metricName, metric.metricValue, metric.metricUnit, now);
+    return { id, ...metric, timestamp: new Date(now) } as PerformanceMetric;
+  }
+}
+
+export const storage = new SqliteStorage();
