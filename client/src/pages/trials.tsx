@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CSVUpload } from "@/components/trial/CSVUpload";
 import { TrialControls } from "@/components/trial/TrialControls";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Play, Pause, Square, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Play, Pause, Square, Clock, CheckCircle, XCircle, Trash2 } from "lucide-react";
 import type { Trial, Endpoint, ConversationStep } from "@shared/schema";
 
 export default function Trials() {
@@ -53,6 +53,16 @@ export default function Trials() {
         maxTurns: 10,
         sequence: []
       });
+    }
+  });
+
+  const deleteTrialMutation = useMutation({
+    mutationFn: async (trialId: string) => {
+      const response = await apiRequest('DELETE', `/api/trials/${trialId}`);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
     }
   });
 
@@ -390,7 +400,18 @@ export default function Trials() {
                       </span>
                     )}
                   </div>
-                  <TrialControls trial={trial} />
+                  <div className="flex items-center space-x-2">
+                    <TrialControls trial={trial} />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => deleteTrialMutation.mutate(trial.id)}
+                      disabled={deleteTrialMutation.isPending || ['running', 'starting'].includes(trial.status)}
+                      className="text-red-600 hover:text-red-700"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </CardContent>
