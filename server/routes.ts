@@ -454,14 +454,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/trials', async (req, res) => {
     try {
+      console.log('Received trial data:', req.body);
       const trialData = insertTrialSchema.parse(req.body);
+      console.log('Parsed trial data:', trialData);
       const trial = await storage.createTrial({
         ...trialData,
         status: 'draft'
       });
       res.status(201).json(trial);
     } catch (error) {
-      res.status(400).json({ error: 'Invalid trial data' });
+      console.error('Trial creation error:', error);
+      if (error instanceof Error) {
+        res.status(400).json({ error: error.message });
+      } else {
+        res.status(400).json({ error: 'Invalid trial data' });
+      }
     }
   });
 

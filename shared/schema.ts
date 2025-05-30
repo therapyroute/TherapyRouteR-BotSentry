@@ -118,7 +118,8 @@ export const insertTrialSchema = createInsertSchema(trials).omit({
   successfulMessages: true,
   averageResponseTime: true,
   totalWords: true,
-  currentStep: true
+  currentStep: true,
+  currentTurn: true
 });
 
 export const insertConversationSchema = createInsertSchema(conversations).omit({
