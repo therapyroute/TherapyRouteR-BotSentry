@@ -50,11 +50,37 @@ class ConversationEngine {
         await this.executeSequentialConversation();
       }
 
+      // Calculate metrics from actual conversation data
+      const conversations = await storage.getTrialConversations(this.trialId);
+      const assistantResponses = conversations.filter(c => c.sender === 'assistant');
+      const totalMessages = conversations.length;
+      const successfulMessages = conversations.filter(c => !c.hasError).length;
+      
+      let averageResponseTime = null;
+      let totalWords = 0;
+      
+      if (assistantResponses.length > 0) {
+        const responseTimes = assistantResponses
+          .map(c => c.responseTimeMs)
+          .filter(rt => rt !== null && rt > 0);
+        
+        if (responseTimes.length > 0) {
+          averageResponseTime = responseTimes.reduce((sum, rt) => sum + rt, 0) / responseTimes.length;
+        }
+      }
+      
+      // Calculate total words from all conversations
+      totalWords = conversations.reduce((sum, c) => sum + (c.wordCount || 0), 0);
+
       // Trial completed successfully
       await storage.updateTrialStatus(this.trialId, 'completed');
       await storage.updateTrial(this.trialId, {
         completionRate: 1.0,
-        completedAt: Date.now()
+        completedAt: Date.now(),
+        totalMessages,
+        successfulMessages,
+        averageResponseTime,
+        totalWords
       });
 
       broadcast({
