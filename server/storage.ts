@@ -518,28 +518,46 @@ export class SqliteStorage implements IStorage {
   }
 
   async createConversation(conversation: InsertConversation): Promise<Conversation> {
-    const id = nanoid();
-    const now = Date.now();
-    const stmt = this.db.prepare(`
-      INSERT INTO conversations (id, trial_id, step, sender, endpoint_id, message, response_time_ms, word_count, token_count, timestamp, has_error, error_message)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    
-    stmt.run(
-      id,
-      conversation.trialId,
-      conversation.step,
-      conversation.sender,
-      conversation.endpointId,
-      conversation.message,
-      conversation.responseTimeMs ?? null,
-      conversation.wordCount ?? null,
-      conversation.tokenCount ?? null,
-      now,
-      conversation.hasError ? 1 : 0,
-      conversation.errorMessage ?? null
-    );
-    return this.getConversation(id) as Promise<Conversation>;
+    try {
+      const id = nanoid();
+      const now = Date.now();
+      console.log('Creating conversation with data:', {
+        id,
+        trialId: conversation.trialId,
+        step: conversation.step,
+        sender: conversation.sender,
+        endpointId: conversation.endpointId,
+        messageLength: conversation.message?.length || 0,
+        timestamp: now
+      });
+      
+      const stmt = this.db.prepare(`
+        INSERT INTO conversations (id, trial_id, step, sender, endpoint_id, message, response_time_ms, word_count, token_count, timestamp, has_error, error_message)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      
+      stmt.run(
+        id,
+        conversation.trialId,
+        conversation.step,
+        conversation.sender,
+        conversation.endpointId,
+        conversation.message,
+        conversation.responseTimeMs ?? null,
+        conversation.wordCount ?? null,
+        conversation.tokenCount ?? null,
+        now,
+        conversation.hasError ? 1 : 0,
+        conversation.errorMessage ?? null
+      );
+      
+      console.log('Conversation saved successfully with ID:', id);
+      return this.getConversation(id) as Promise<Conversation>;
+    } catch (error) {
+      console.error('Failed to create conversation:', error);
+      console.error('Conversation data:', conversation);
+      throw error;
+    }
   }
 
   // Evaluations
