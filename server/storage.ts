@@ -398,8 +398,8 @@ export class SqliteStorage implements IStorage {
     const id = nanoid();
     const now = Date.now();
     const stmt = this.db.prepare(`
-      INSERT INTO trials (id, name, description, primary_endpoint_id, evaluator_endpoint_id, mode, status, sequence_data, config_data, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO trials (id, name, description, primary_endpoint_id, evaluator_endpoint_id, mode, status, sequence_data, config_data, created_at, max_turns)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     stmt.run(
@@ -412,7 +412,8 @@ export class SqliteStorage implements IStorage {
       trial.status, 
       trial.sequenceData, 
       trial.configData, 
-      now
+      now,
+      trial.maxTurns || 10
     );
     return this.getTrial(id) as Promise<Trial>;
   }

@@ -110,6 +110,7 @@ export const insertEndpointSchema = createInsertSchema(endpoints).omit({
 
 export const insertTrialSchema = createInsertSchema(trials).omit({
   id: true,
+  status: true,
   createdAt: true,
   startedAt: true,
   completedAt: true,
