@@ -14,17 +14,19 @@ import { MobileTabBar } from "@/components/shared/MobileTabBar";
 
 function Router() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
       <AppHeader />
-      <main className="pb-16 md:pb-0">
-        <Switch>
-          <Route path="/" component={Dashboard} />
-          <Route path="/endpoints" component={Endpoints} />
-          <Route path="/trials" component={Trials} />
-          <Route path="/trials/:id" component={TrialDetails} />
-          <Route path="/compare" component={Compare} />
-          <Route component={NotFound} />
-        </Switch>
+      <main className="pb-20 md:pb-0 pt-2">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6">
+          <Switch>
+            <Route path="/" component={Dashboard} />
+            <Route path="/endpoints" component={Endpoints} />
+            <Route path="/trials" component={Trials} />
+            <Route path="/trials/:id" component={TrialDetails} />
+            <Route path="/compare" component={Compare} />
+            <Route component={NotFound} />
+          </Switch>
+        </div>
       </main>
       <MobileTabBar />
     </div>

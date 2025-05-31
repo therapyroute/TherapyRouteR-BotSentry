@@ -185,8 +185,13 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
                   
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center space-x-2 mb-1">
-                      <span className={`text-sm font-medium capitalize ${getSenderColor(conversation.sender)}`}>
-                        {conversation.sender}
+                      <span className={`text-sm font-semibold capitalize ${getSenderColor(conversation.sender)}`}>
+                        {conversation.sender === 'assistant' ? 
+                          `Response ${Math.ceil((conversation.step + 1) / 2)}` : 
+                          conversation.sender === 'user' ? 
+                          `User Message ${Math.ceil(conversation.step / 2) || 1}` : 
+                          conversation.sender
+                        }
                       </span>
                       <Badge variant="outline" className="text-xs">
                         Step {conversation.step}

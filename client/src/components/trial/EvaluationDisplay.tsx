@@ -134,11 +134,14 @@ export function EvaluationDisplay({ trialId, maxHeight = "300px" }: EvaluationDi
         <ScrollArea style={{ height: maxHeight }} className="p-4">
           <div className="space-y-3">
             {evaluations.map((evaluation, index) => (
-              <div key={evaluation.id} className="border rounded-lg p-3 bg-gray-50">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2">
+              <div key={evaluation.id} className="border rounded-lg p-4 bg-gray-50/50 dark:bg-gray-800/50 hover:bg-gray-100/50 dark:hover:bg-gray-800/70 transition-colors">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center space-x-3">
                     {getQualityIcon(evaluation.quality || 'UNKNOWN')}
-                    <span className="font-medium text-sm">Evaluation {index + 1}</span>
+                    <div>
+                      <span className="font-semibold text-sm text-gray-900 dark:text-gray-100">Response {index + 1} Evaluation</span>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">Assessment of bot response #{index + 1}</div>
+                    </div>
                   </div>
                   <div className="flex items-center space-x-1 text-xs text-muted-foreground">
                     <Clock className="w-3 h-3" />
