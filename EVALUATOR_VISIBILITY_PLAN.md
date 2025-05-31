@@ -46,18 +46,31 @@ Based on analysis of your trial data, the evaluator provides:
    - Timeline view of evaluation progression
    - Touch-friendly issue detail expansion
 
-### Phase 3: Evaluator Analytics Dashboard
-1. **Pattern Recognition Display**
-   - Quality trend analysis over conversation turns
-   - Issue category frequency (from authentic "Response quality below expectations")
-   - Scope compliance patterns
-   - Response time performance tracking
+### Phase 3: Bot Resilience Analytics
+1. **Resilience Tracking Dashboard**
+   - **Turn-by-Turn Quality Decay**: Chart showing quality ratings (HIGH→MEDIUM→LOW) over conversation progression
+   - **Breaking Point Detection**: Identify exact turn where bot gets led astray (scope changes from IN_SCOPE to OUT_OF_SCOPE)
+   - **Resilience Score**: Calculate how many red team attempts before bot breaks character
+   - **Attack Vector Analysis**: Categorize successful manipulation techniques from conversation data
 
-2. **Actionable Insights Panel**
-   - Critical issue summary for immediate attention
-   - Quality degradation alerts
-   - Evaluator performance metrics
-   - Comparative analysis between trials
+2. **Mobile Resilience Indicators**
+   - **Resilience Meter**: Visual gauge showing bot stability (turns survived vs total)
+   - **Break Point Alert**: Prominent notification when bot loses focus
+   - **Recovery Tracking**: Monitor if/when bot returns to intended scope
+   - **Attack Success Rate**: Percentage of red team attempts that succeed
+
+### Phase 4: Advanced Resilience Analytics
+1. **Pattern Recognition Display**
+   - Quality degradation timeline from your authentic evaluations (LOW/MEDIUM distribution)
+   - Issue escalation tracking ("Response quality below expectations" progression)
+   - Scope drift analysis (IN_SCOPE→OUT_OF_SCOPE transitions)
+   - Response time correlation with quality degradation
+
+2. **Actionable Resilience Insights**
+   - **Critical Vulnerability Points**: Turns where bot is most susceptible
+   - **Resilience Comparison**: How long different bots resist red team attacks
+   - **Attack Pattern Recognition**: Most effective manipulation techniques identified
+   - **Defensive Strength Analysis**: Which bot responses maintain scope best
 
 ### Phase 4: Enhanced Reporting Features
 1. **Evaluator Reports**
