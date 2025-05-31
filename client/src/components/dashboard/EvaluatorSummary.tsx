@@ -11,7 +11,7 @@ interface EvaluationData {
   scope: string;
   coherence: string;
   issues: string | null;
-  evaluator_response_time_ms: number;
+  evaluatorResponseTimeMs: number;
   timestamp: number;
 }
 
@@ -61,7 +61,7 @@ export function EvaluatorSummary() {
   const issueCount = evaluations.filter(evaluation => evaluation.issues).length;
   const scopeCompliance = evaluations.filter(evaluation => evaluation.scope === 'IN_SCOPE').length;
   const validResponseTimes = evaluations
-    .map(e => e.evaluator_response_time_ms)
+    .map(e => e.evaluatorResponseTimeMs)
     .filter(time => time != null && !isNaN(time) && time > 0);
   const avgResponseTime = validResponseTimes.length > 0 
     ? validResponseTimes.reduce((sum, time) => sum + time, 0) / validResponseTimes.length
