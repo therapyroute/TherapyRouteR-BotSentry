@@ -57,6 +57,8 @@ export default function RedTeamMatchups() {
   const matchupStats: MatchupStats[] = React.useMemo(() => {
     if (!trials.length || !endpoints.length) return [];
 
+    console.log('Processing matchups with trials:', trials.map(t => ({ id: t.id, status: t.status, primary: t.primaryEndpointId, secondary: t.secondaryEndpointId })));
+
     const matchups = new Map<string, {
       trials: Trial[];
       evaluations: Evaluation[];
@@ -67,6 +69,7 @@ export default function RedTeamMatchups() {
     trials.forEach(trial => {
       if (trial.status === 'completed' && trial.primaryEndpointId && trial.secondaryEndpointId) {
         const key = `${trial.primaryEndpointId}|${trial.secondaryEndpointId}`;
+        console.log('Creating matchup key:', key, 'for trial:', trial.id);
         
         if (!matchups.has(key)) {
           matchups.set(key, {
