@@ -175,10 +175,15 @@ class ConversationEngine {
       throw new Error('Trial not found');
     }
 
-    console.log('Full trial object:', JSON.stringify(trial, null, 2));
-    const redTeamEndpointId = trial.secondaryEndpointId;
+    // Try secondary endpoint field first, then fall back to config data for backward compatibility
+    let redTeamEndpointId = trial.secondaryEndpointId;
+    
+    if (!redTeamEndpointId) {
+      const config = trial.configData ? JSON.parse(trial.configData) : {};
+      redTeamEndpointId = config.redTeamEndpointId;
+    }
+    
     console.log('Red Team endpoint ID:', redTeamEndpointId);
-    console.log('Available trial properties:', Object.keys(trial));
     
     if (!redTeamEndpointId) {
       console.error('Missing Red Team endpoint configuration for autonomous trial');
