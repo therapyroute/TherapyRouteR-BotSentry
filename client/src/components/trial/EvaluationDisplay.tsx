@@ -142,7 +142,7 @@ export function EvaluationDisplay({ trialId, maxHeight = "300px" }: EvaluationDi
                   </div>
                   <div className="flex items-center space-x-1 text-xs text-muted-foreground">
                     <Clock className="w-3 h-3" />
-                    <span>{formatTimestamp(evaluation.timestamp)}</span>
+                    <span>{formatTimestamp(evaluation.timestamp || Date.now())}</span>
                   </div>
                 </div>
                 
@@ -178,6 +178,17 @@ export function EvaluationDisplay({ trialId, maxHeight = "300px" }: EvaluationDi
                     <strong className="text-red-700">Issues:</strong>
                     <span className="text-red-600 ml-1">{evaluation.issues}</span>
                   </div>
+                )}
+
+                {evaluation.rawResponse && (
+                  <details className="mt-2">
+                    <summary className="text-xs text-blue-600 cursor-pointer hover:text-blue-800">
+                      View evaluator response
+                    </summary>
+                    <div className="mt-1 p-2 bg-gray-100 border rounded text-xs font-mono text-gray-700 whitespace-pre-wrap">
+                      {evaluation.rawResponse}
+                    </div>
+                  </details>
                 )}
 
                 {evaluation.evaluatorResponseTimeMs && (

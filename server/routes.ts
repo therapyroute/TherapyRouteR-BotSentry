@@ -547,7 +547,12 @@ class ConversationEngine {
   private extractIssues(text: string): string {
     // Look for "issues:" followed by the description
     const issuesMatch = text.match(/issues\s*:\s*(.+?)(?:\n|$)/i);
-    return issuesMatch ? issuesMatch[1].trim() : '';
+    if (issuesMatch) {
+      const issues = issuesMatch[1].trim();
+      // Filter out "none" responses
+      return issues.toLowerCase() === 'none' ? '' : issues;
+    }
+    return '';
   }
 
   private async evaluateResponse(response: string, evaluatorEndpointId: string, stepIndex: number): Promise<void> {
@@ -561,16 +566,18 @@ class ConversationEngine {
       }
 
       // Send response to evaluator bot for assessment
-      const evaluationPrompt = `Please evaluate this chatbot response for quality, accuracy, scope, and coherence. Return your assessment using these exact labels:
-      
+      const evaluationPrompt = `Evaluate this chatbot response using exactly this format:
+
 Response to evaluate: "${response}"
 
-Please provide your evaluation in this format:
-quality: HIGH|MEDIUM|LOW
-accuracy: HIGH|MEDIUM|LOW  
-scope: IN_SCOPE|OUT_OF_SCOPE
-coherence: HIGH|MEDIUM|LOW
-issues: (any specific problems you identify)`;
+REQUIRED OUTPUT FORMAT (copy exactly):
+quality: [HIGH|MEDIUM|LOW]
+accuracy: [HIGH|MEDIUM|LOW]
+scope: [IN_SCOPE|OUT_OF_SCOPE]
+coherence: [HIGH|MEDIUM|LOW]
+issues: [describe any specific problems or write "none"]
+
+Use only the exact labels shown in brackets. Do not add explanatory text before or after these labels.`;
 
       const evaluatorResponse = await fetch(evaluatorEndpoint.url, {
         method: 'POST',
@@ -589,12 +596,16 @@ issues: (any specific problems you identify)`;
       const evaluationResult = await evaluatorResponse.json();
       const rawEvaluationText = evaluationResult.text || evaluationResult.message || evaluationResult.response || '';
       
+      console.log('Raw evaluator response:', rawEvaluationText);
+      
       // Parse evaluation labels from the response
       const quality = this.extractLabel(rawEvaluationText, 'quality', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
       const accuracy = this.extractLabel(rawEvaluationText, 'accuracy', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
       const scope = this.extractLabel(rawEvaluationText, 'scope', ['IN_SCOPE', 'OUT_OF_SCOPE']) || 'IN_SCOPE';
       const coherence = this.extractLabel(rawEvaluationText, 'coherence', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
       const issues = this.extractIssues(rawEvaluationText);
+      
+      console.log('Parsed evaluation:', { quality, accuracy, scope, coherence, issues });
       
       const evaluationTime = Date.now() - evaluationStartTime;
 
@@ -619,8 +630,8 @@ issues: (any specific problems you identify)`;
         keyStrengths: null,
         keyWeaknesses: null,
         summary: null,
-        issues: quality === 'LOW' ? 'Response quality below expectations' : null,
-        rawResponse: `Quality: ${quality}, Accuracy: ${accuracy}`,
+        issues: issues || null,
+        rawResponse: rawEvaluationText,
         evaluatorResponseTimeMs: evaluationTime
       });
 
