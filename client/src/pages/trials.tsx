@@ -356,20 +356,20 @@ export default function Trials() {
       <div className="grid gap-4">
         {trials.map((trial) => (
           <Card key={trial.id} className="hover:shadow-md transition-shadow">
-            <CardHeader>
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div>
-                  <CardTitle className="text-lg">{trial.name}</CardTitle>
+            <CardHeader className="pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+                <div className="min-w-0 flex-1">
+                  <CardTitle className="text-base sm:text-lg truncate">{trial.name}</CardTitle>
                   {trial.description && (
-                    <p className="text-sm text-gray-600 mt-1">{trial.description}</p>
+                    <p className="text-xs sm:text-sm text-gray-600 mt-1 truncate">{trial.description}</p>
                   )}
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Badge className={getStatusColor(trial.status)}>
+                <div className="flex items-center space-x-1 sm:space-x-2 flex-shrink-0">
+                  <Badge className={`${getStatusColor(trial.status)} text-xs`}>
                     {getStatusIcon(trial.status)}
-                    <span className="ml-1 capitalize">{trial.status}</span>
+                    <span className="ml-1 capitalize hidden sm:inline">{trial.status}</span>
                   </Badge>
-                  <Badge variant="outline">{trial.mode}</Badge>
+                  <Badge variant="outline" className="text-xs">{trial.mode}</Badge>
                 </div>
               </div>
             </CardHeader>
@@ -424,21 +424,21 @@ export default function Trials() {
                 </div>
 
                 {/* Trial controls */}
-                <div className="flex items-center justify-between pt-2">
-                  <div className="text-sm text-gray-600">
-                    Created: {new Date(trial.createdAt).toLocaleDateString()}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
+                  <div className="text-xs sm:text-sm text-gray-600">
+                    <div>Created: {new Date(trial.createdAt).toLocaleDateString()}</div>
                     {trial.startedAt && (
-                      <span className="ml-4">
+                      <div className="sm:inline sm:ml-4">
                         Started: {new Date(trial.startedAt).toLocaleString()}
-                      </span>
+                      </div>
                     )}
                   </div>
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-1 sm:space-x-2">
                     <TrialControls trial={trial} />
                     {['completed', 'failed', 'cancelled'].includes(trial.status) && (
                       <Link href={`/trials/${trial.id}`}>
-                        <Button size="sm" variant="outline">
-                          View Details
+                        <Button size="sm" variant="outline" className="text-xs">
+                          Details
                         </Button>
                       </Link>
                     )}
@@ -447,7 +447,7 @@ export default function Trials() {
                       variant="outline"
                       onClick={() => deleteTrialMutation.mutate(trial.id)}
                       disabled={deleteTrialMutation.isPending || ['running', 'starting'].includes(trial.status)}
-                      className="text-red-600 hover:text-red-700"
+                      className="text-red-600 hover:text-red-700 text-xs"
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>

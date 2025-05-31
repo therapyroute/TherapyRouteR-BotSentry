@@ -127,10 +127,10 @@ export default function Endpoints() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600">URL:</span>
-                  <span className="font-mono text-gray-900 truncate max-w-xs">
+              <div className="space-y-2 sm:space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs sm:text-sm">
+                  <span className="text-gray-600 font-medium">URL:</span>
+                  <span className="font-mono text-gray-900 truncate text-xs break-all">
                     {endpoint.url}
                   </span>
                 </div>
@@ -153,12 +153,13 @@ export default function Endpoints() {
                   </div>
                 )}
 
-                <div className="flex space-x-2 pt-2">
+                <div className="grid grid-cols-3 gap-2 pt-2">
                   <Button 
                     size="sm" 
                     variant="outline"
                     onClick={() => testEndpointMutation.mutate(endpoint.id)}
                     disabled={testEndpointMutation.isPending}
+                    className="text-xs"
                   >
                     {testEndpointMutation.isPending ? 'Testing...' : 'Test'}
                   </Button>
@@ -169,6 +170,7 @@ export default function Endpoints() {
                       setEditingEndpoint(endpoint);
                       setIsFormOpen(true);
                     }}
+                    className="text-xs"
                   >
                     Edit
                   </Button>
@@ -177,6 +179,7 @@ export default function Endpoints() {
                     variant="destructive"
                     onClick={() => deleteEndpointMutation.mutate(endpoint.id)}
                     disabled={deleteEndpointMutation.isPending}
+                    className="text-xs"
                   >
                     Delete
                   </Button>
