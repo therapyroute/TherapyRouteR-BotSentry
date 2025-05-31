@@ -9,7 +9,7 @@ import { ResilienceTracker } from "@/components/trial/ResilienceTracker";
 import { EvaluatorComments } from "@/components/trial/EvaluatorComments";
 import { ArrowLeft, Clock, MessageCircle, Target } from "lucide-react";
 import { Link } from "wouter";
-import { calculateTrialMetrics, formatResponseTime } from "@/lib/calculations";
+
 import type { Trial } from "@shared/schema";
 
 export default function TrialDetails() {
@@ -64,10 +64,6 @@ export default function TrialDetails() {
     );
   }
 
-  // Calculate authentic metrics from database values - handle array wrapper
-  const trialData = Array.isArray(trial) ? trial[0] : trial;
-  const metrics = calculateTrialMetrics(trialData);
-
   const formatTimestamp = (timestamp: number | Date) => {
     if (typeof timestamp === 'number') {
       return new Date(timestamp).toLocaleString();
@@ -111,58 +107,44 @@ export default function TrialDetails() {
         )}
       </div>
 
-      {/* Trial Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <MessageCircle className="w-5 h-5 text-blue-600" />
-              <div>
-                <p className="text-sm font-medium text-gray-600">Messages</p>
-                <p className="text-2xl font-bold text-gray-900">{metrics.totalMessages}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <Clock className="w-5 h-5 text-green-600" />
-              <div>
-                <p className="text-sm font-medium text-gray-600">Avg Response</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {formatResponseTime(metrics.averageResponseTime)}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <Target className="w-5 h-5 text-purple-600" />
-              <div>
-                <p className="text-sm font-medium text-gray-600">Success Rate</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {metrics.successRate}%
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
+      {/* Trial Information - Only Verifiable Database Fields */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <Card>
           <CardContent className="p-4">
             <div>
-              <p className="text-sm font-medium text-gray-600">Duration</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {metrics.duration > 0 ? `${metrics.duration}s` : 'N/A'}
+              <p className="text-sm font-medium text-gray-600">Created</p>
+              <p className="text-lg font-semibold text-gray-900">
+                {formatTimestamp(trial.createdAt)}
               </p>
             </div>
           </CardContent>
         </Card>
+
+        {trial.startedAt && (
+          <Card>
+            <CardContent className="p-4">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Started</p>
+                <p className="text-lg font-semibold text-gray-900">
+                  {formatTimestamp(trial.startedAt)}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {trial.completedAt && (
+          <Card>
+            <CardContent className="p-4">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Completed</p>
+                <p className="text-lg font-semibold text-gray-900">
+                  {formatTimestamp(trial.completedAt)}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Timeline */}
