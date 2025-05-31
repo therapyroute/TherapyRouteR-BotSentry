@@ -27,8 +27,14 @@ export function SystemHealthSection() {
     if (!endpoint.isActive) return "bg-gray-400";
     if (endpoint.lastTested) {
       const timeSinceTest = Date.now() - new Date(endpoint.lastTested).getTime();
-      if (timeSinceTest < 5 * 60 * 1000) return "bg-green-500"; // < 5 min
-      if (timeSinceTest < 30 * 60 * 1000) return "bg-yellow-500"; // < 30 min
+      const withinTimeWindow = timeSinceTest < 24 * 60 * 60 * 1000; // 24 hours
+      const hasGoodPerformance = !endpoint.averageResponseTime || endpoint.averageResponseTime < 30000; // Under 30 seconds
+      
+      if (withinTimeWindow && hasGoodPerformance) {
+        if (timeSinceTest < 1 * 60 * 60 * 1000) return "bg-green-500"; // < 1 hour - excellent
+        if (timeSinceTest < 6 * 60 * 60 * 1000) return "bg-yellow-500"; // < 6 hours - good  
+        return "bg-blue-500"; // < 24 hours - acceptable
+      }
     }
     return "bg-red-500";
   };
