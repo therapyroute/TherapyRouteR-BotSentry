@@ -939,6 +939,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug endpoint to investigate database contents
+  app.get('/api/debug/database-content', async (req, res) => {
+    try {
+      const trials = await storage.getAllTrials();
+      const endpoints = await storage.getAllEndpoints();
+      
+      // Get counts and unique identifiers
+      const trialsCount = trials.length;
+      const uniqueTrialIds = [...new Set(trials.map(t => t.id))];
+      
+      const debugInfo = {
+        database_path: '/home/runner/workspace/data/ai-endpoint-tester.db',
+        table_counts: {
+          trials: trialsCount,
+          endpoints: endpoints.length
+        },
+        unique_trial_ids: uniqueTrialIds,
+        all_trial_details: trials.map(t => ({
+          id: t.id.slice(-8),
+          full_id: t.id,
+          name: t.name,
+          status: t.status,
+          created_at: new Date(t.createdAt).toISOString(),
+          primary_endpoint: t.primaryEndpointId?.slice(-8) || 'none',
+          evaluator_endpoint: t.evaluatorEndpointId?.slice(-8) || 'none'
+        })),
+        integrity_check: {
+          has_duplicates: trialsCount !== uniqueTrialIds.length,
+          missing_names: trials.filter(t => !t.name).length,
+          only_one_trial: trialsCount === 1
+        }
+      };
+      
+      res.json(debugInfo);
+    } catch (error) {
+      console.error('Database debug error:', error);
+      res.status(500).json({ error: 'Database debug failed', details: error });
+    }
+  });
+
   app.get('/api/trials/active', async (req, res) => {
     try {
       const trials = await storage.getActiveTrials();
