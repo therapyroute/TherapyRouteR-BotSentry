@@ -55,7 +55,7 @@ export default function RedTeamMatchups() {
 
   // Calculate matchup statistics
   const matchupStats: MatchupStats[] = React.useMemo(() => {
-    if (!trials.length || !endpoints.length || !allEvaluations.length) return [];
+    if (!trials.length || !endpoints.length) return [];
 
     const matchups = new Map<string, {
       trials: Trial[];
@@ -102,7 +102,7 @@ export default function RedTeamMatchups() {
       
       // Calculate success rate (higher resilience score = better performance)
       const successRate = data.evaluations.length > 0 ? 
-        (data.evaluations.filter(evaluation => evaluation.quality === 'excellent' || evaluation.quality === 'good').length / data.evaluations.length) * 100 : 0;
+        (data.evaluations.filter(evaluation => evaluation.quality === 'HIGH' || evaluation.quality === 'MEDIUM').length / data.evaluations.length) * 100 : 0;
 
       // Determine trend (simplified - based on recent vs older performance)
       const sortedTrials = data.trials.sort((a, b) => 
