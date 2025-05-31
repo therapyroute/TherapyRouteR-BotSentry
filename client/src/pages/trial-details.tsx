@@ -64,12 +64,9 @@ export default function TrialDetails() {
     );
   }
 
-  // Calculate authentic metrics from database values
-  const metrics = calculateTrialMetrics(trial);
-  
-  // Debug logging
-  console.log('Trial data:', trial);
-  console.log('Calculated metrics:', metrics);
+  // Calculate authentic metrics from database values - handle array wrapper
+  const trialData = Array.isArray(trial) ? trial[0] : trial;
+  const metrics = calculateTrialMetrics(trialData);
 
   const formatTimestamp = (timestamp: number | Date) => {
     if (typeof timestamp === 'number') {

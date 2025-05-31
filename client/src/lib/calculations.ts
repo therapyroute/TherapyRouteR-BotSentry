@@ -64,24 +64,16 @@ export function calculateTrialMetrics(trial: any): TrialMetrics {
   const averageResponseTime = trial.averageResponseTime || trial.average_response_time || 0;
   const totalWords = trial.totalWords || trial.total_words || 0;
 
-  // Debug logging
-  console.log('Field extraction debug:', {
-    startedAt, completedAt, successfulMessages, totalMessages, averageResponseTime, totalWords,
-    trialKeys: Object.keys(trial)
-  });
-
   const duration = calculateTrialDuration(startedAt, completedAt);
   const successRate = calculateSuccessRate(successfulMessages, totalMessages);
-  
-  console.log('Calculation results:', { duration, successRate, totalMessages, successfulMessages });
 
   return {
-    duration: duration,
+    duration,
     completionRate: calculateCompletionRate(successfulMessages, totalMessages),
-    averageResponseTime: averageResponseTime,
-    successRate: successRate,
-    totalWords: totalWords,
-    totalMessages: totalMessages
+    averageResponseTime,
+    successRate,
+    totalWords,
+    totalMessages
   };
 }
 
