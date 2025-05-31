@@ -516,11 +516,13 @@ export class SqliteStorage implements IStorage {
       ...result,
       trialId: result.trial_id,
       endpointId: result.endpoint_id,
+      message: result.message,
       responseTimeMs: result.response_time_ms,
       wordCount: result.word_count,
       tokenCount: result.token_count,
       hasError: result.has_error === 1,
-      errorMessage: result.error_message
+      errorMessage: result.error_message,
+      timestamp: result.timestamp
     })) as Conversation[];
   }
 
