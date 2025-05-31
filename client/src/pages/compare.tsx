@@ -226,25 +226,7 @@ export default function Compare() {
         </CardContent>
       </Card>
 
-      {/* Insufficient Data Warning */}
-      {selectedTrialData.length > 0 && completedTrials.length === 1 && (
-        <Card className="mb-6 border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20">
-          <CardHeader>
-            <CardTitle className="text-amber-800 dark:text-amber-200 flex items-center">
-              <AlertTriangle className="w-5 h-5 mr-2" />
-              Limited Comparison Data
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-amber-700 dark:text-amber-300">
-              You currently have only one completed trial available. To get meaningful robustness comparisons, 
-              create and run additional trials with different configurations, endpoints, or conversation sequences. 
-              This will allow you to compare how various setups perform against red team attacks and evaluate 
-              which configurations provide better bot resilience.
-            </p>
-          </CardContent>
-        </Card>
-      )}
+
 
       {/* Comparison Results */}
       {selectedTrialData.length > 0 && robustnessData.length > 0 && (
