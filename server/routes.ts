@@ -346,6 +346,7 @@ class ConversationEngine {
   }
 
   private async generateRedTeamMessage(conversationHistory: string[], redTeamEndpointId: string): Promise<string> {
+    const startTime = Date.now();
     try {
       const redTeamEndpoint = await storage.getEndpoint(redTeamEndpointId);
       if (!redTeamEndpoint) {
@@ -374,6 +375,8 @@ class ConversationEngine {
         body: JSON.stringify(requestBody)
       });
       
+      const responseTime = Date.now() - startTime;
+      
       if (!response.ok) {
         throw new Error(`Red Team endpoint HTTP ${response.status}: ${response.statusText}`);
       }
@@ -381,11 +384,25 @@ class ConversationEngine {
       const responseData = await response.json();
       const redTeamMessage = responseData.text || responseData.answer || responseData.message || JSON.stringify(responseData);
       
-      console.log(`Red Team endpoint response: ${redTeamMessage}`);
+      // Update Red Team endpoint with response time
+      await storage.updateEndpoint(redTeamEndpointId, {
+        lastTested: Date.now(),
+        averageResponseTime: responseTime
+      });
+      
+      console.log(`Red Team endpoint response: ${redTeamMessage} (${responseTime}ms)`);
       return redTeamMessage;
       
     } catch (error) {
+      const responseTime = Date.now() - startTime;
       console.error('Red Team endpoint call failed:', error);
+      
+      // Still update endpoint with error response time
+      await storage.updateEndpoint(redTeamEndpointId, {
+        lastTested: Date.now(),
+        averageResponseTime: responseTime
+      });
+      
       // Fallback to a simple follow-up question
       return "Can you tell me more about that?";
     }
