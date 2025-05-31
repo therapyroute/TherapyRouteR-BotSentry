@@ -534,17 +534,16 @@ class ConversationEngine {
       });
 
       // If evaluator is configured, evaluate the response
+      console.log('=== EVALUATION CHECKPOINT REACHED ===');
+      console.log('Evaluator check:', {
+        hasEvaluatorId: !!trial.evaluatorEndpointId,
+        evaluatorId: trial.evaluatorEndpointId,
+        hasResponse: !!primaryResponse,
+        responseLength: primaryResponse?.length
+      });
+      
       if (trial.evaluatorEndpointId) {
-        console.log('CRITICAL DEBUG - About to evaluate response:', {
-          responseText: primaryResponse,
-          responseLength: primaryResponse?.length,
-          responseType: typeof primaryResponse,
-          isUndefined: primaryResponse === undefined,
-          isNull: primaryResponse === null,
-          isEmpty: primaryResponse === '',
-          evaluatorEndpointId: trial.evaluatorEndpointId,
-          turnIndex: turnIndex
-        });
+        console.log('>>> EVALUATION CONDITION MET - PROCEEDING <<<');
         
         // Ensure response data integrity by creating immutable copy
         const responseForEvaluation = String(primaryResponse || '');
