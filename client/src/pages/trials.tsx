@@ -412,6 +412,15 @@ export default function Trials() {
                   </div>
                   <div className="flex items-center space-x-2">
                     <TrialControls trial={trial} />
+                    {['completed', 'failed', 'cancelled'].includes(trial.status) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => window.open(`/trial-details/${trial.id}`, '_blank')}
+                      >
+                        View Details
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
