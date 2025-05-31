@@ -11,6 +11,54 @@ interface ConversationDisplayProps {
   maxHeight?: string;
 }
 
+// Enhanced markdown and HTML rendering function
+function renderMarkdownAndHtml(text: string): string {
+  if (!text) return '';
+  
+  let html = text;
+  
+  // Convert markdown elements to HTML
+  // Headers (must be processed before other formatting)
+  html = html.replace(/^### (.*$)/gm, '<h3 class="text-lg font-semibold mb-2">$1</h3>');
+  html = html.replace(/^## (.*$)/gm, '<h2 class="text-xl font-semibold mb-2">$1</h2>');
+  html = html.replace(/^# (.*$)/gm, '<h1 class="text-2xl font-bold mb-2">$1</h1>');
+  
+  // Links [text](url)
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline">$1</a>');
+  
+  // Images ![alt](url)
+  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="max-w-full h-auto rounded-lg border my-2" loading="lazy" />');
+  
+  // Bold and italic (preserve existing functionality)
+  html = html.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  
+  // Code blocks ```
+  html = html.replace(/```([^`]+)```/g, '<pre class="bg-gray-100 p-2 rounded border text-xs font-mono overflow-x-auto my-2"><code>$1</code></pre>');
+  
+  // Inline code `
+  html = html.replace(/`([^`]+)`/g, '<code class="bg-gray-100 px-1 rounded text-xs font-mono">$1</code>');
+  
+  // Simple list handling
+  html = html.replace(/^\s*[-*+]\s+(.+$)/gm, '<li class="ml-4">• $1</li>');
+  html = html.replace(/^\s*(\d+)\.\s+(.+$)/gm, '<li class="ml-4">$1. $2</li>');
+  
+  // Blockquotes
+  html = html.replace(/^>\s+(.+$)/gm, '<blockquote class="border-l-4 border-gray-300 pl-4 italic text-gray-700 my-2">$1</blockquote>');
+  
+  // Horizontal rules
+  html = html.replace(/^---+$/gm, '<hr class="border-gray-300 my-4" />');
+  
+  // Line breaks (preserve existing functionality)
+  html = html.replace(/\n/g, '<br>');
+  
+  // Clean up multiple consecutive breaks
+  html = html.replace(/(<br\s*\/?>){3,}/g, '<br><br>');
+  
+  return html;
+}
+
 export function ConversationDisplay({ trialId, maxHeight = "300px" }: ConversationDisplayProps) {
   const { data: conversations = [], isLoading } = useQuery<Conversation[]>({
     queryKey: [`/api/trials/${trialId}/conversations`],
@@ -153,13 +201,9 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
                     
                     <div className={getMessageBubbleClass(conversation.sender)}>
                       <div 
-                        className="text-sm whitespace-pre-wrap prose prose-sm max-w-none"
+                        className="text-sm whitespace-pre-wrap prose prose-sm max-w-none prose-headings:my-2 prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0"
                         dangerouslySetInnerHTML={{ 
-                          __html: conversation.message
-                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                            .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                            .replace(/^\s*(\d+)\.\s+/gm, '<br>$1. ')
-                            .replace(/\n/g, '<br>')
+                          __html: renderMarkdownAndHtml(conversation.message)
                         }}
                       />
                       
