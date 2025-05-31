@@ -154,7 +154,7 @@ export default function TrialDetails() {
               <p className="text-sm font-medium text-gray-600">Duration</p>
               <p className="text-2xl font-bold text-gray-900">
                 {trial.startedAt && trial.completedAt ? 
-                  `${Math.round((Number(trial.completedAt) - Number(trial.startedAt)) / 1000)}s` : 'N/A'}
+                  `${Math.round((trial.completedAt - trial.startedAt) / 1000)}s` : 'N/A'}
               </p>
             </div>
           </CardContent>
