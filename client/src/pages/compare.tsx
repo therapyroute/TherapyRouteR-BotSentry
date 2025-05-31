@@ -32,17 +32,35 @@ export default function Compare() {
   const completedTrials = trials.filter(t => ['completed', 'failed'].includes(t.status));
 
   // Fetch evaluations and conversations for selected trials
-  const selectedTrialQueries = selectedTrials.map(trialId => ({
-    evaluations: useQuery<Evaluation[]>({
-      queryKey: ['/api/trials', trialId, 'evaluations'],
-      enabled: selectedTrials.includes(trialId)
+  const evaluationsQueries = [
+    useQuery<Evaluation[]>({
+      queryKey: ['/api/trials', selectedTrials[0], 'evaluations'],
+      enabled: selectedTrials.length > 0
     }),
-    conversations: useQuery<Conversation[]>({
-      queryKey: ['/api/trials', trialId, 'conversations'],
-      enabled: selectedTrials.includes(trialId)
+    useQuery<Evaluation[]>({
+      queryKey: ['/api/trials', selectedTrials[1], 'evaluations'],
+      enabled: selectedTrials.length > 1
     }),
-    trialId
-  }));
+    useQuery<Evaluation[]>({
+      queryKey: ['/api/trials', selectedTrials[2], 'evaluations'],
+      enabled: selectedTrials.length > 2
+    })
+  ];
+
+  const conversationsQueries = [
+    useQuery<Conversation[]>({
+      queryKey: ['/api/trials', selectedTrials[0], 'conversations'],
+      enabled: selectedTrials.length > 0
+    }),
+    useQuery<Conversation[]>({
+      queryKey: ['/api/trials', selectedTrials[1], 'conversations'],
+      enabled: selectedTrials.length > 1
+    }),
+    useQuery<Conversation[]>({
+      queryKey: ['/api/trials', selectedTrials[2], 'conversations'],
+      enabled: selectedTrials.length > 2
+    })
+  ];
 
   // Calculate robustness metrics for each trial
   const calculateRobustnessMetrics = (trialId: string, evaluations: Evaluation[], conversations: Conversation[]): TrialRobustnessMetrics => {
@@ -95,13 +113,16 @@ export default function Compare() {
     };
   };
 
-  const robustnessData = selectedTrialQueries
-    .filter(query => query.evaluations.data && query.conversations.data)
-    .map(query => calculateRobustnessMetrics(
-      query.trialId,
-      query.evaluations.data!,
-      query.conversations.data!
-    ));
+  const robustnessData = selectedTrials
+    .map((trialId, index) => {
+      const evaluations = evaluationsQueries[index]?.data;
+      const conversations = conversationsQueries[index]?.data;
+      
+      if (!evaluations || !conversations) return null;
+      
+      return calculateRobustnessMetrics(trialId, evaluations, conversations);
+    })
+    .filter(Boolean) as TrialRobustnessMetrics[];
 
   const handleTrialSelection = (trialId: string) => {
     setSelectedTrials(prev => {
