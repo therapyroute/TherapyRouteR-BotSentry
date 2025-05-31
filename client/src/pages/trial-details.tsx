@@ -1,4 +1,4 @@
-import { useParams } from "wouter";
+import { useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,8 @@ import { Link } from "wouter";
 import type { Trial } from "@shared/schema";
 
 export default function TrialDetails() {
-  const { id } = useParams();
+  const [match, params] = useRoute('/trials/:id');
+  const id = params?.id;
 
   const { data: trial, isLoading: trialLoading } = useQuery<Trial>({
     queryKey: ['/api/trials', id],
