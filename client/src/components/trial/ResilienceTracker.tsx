@@ -17,8 +17,8 @@ interface EvaluationData {
   scope: string;
   coherence: string;
   issues: string | null;
-  raw_response: string;
-  evaluator_response_time_ms: number;
+  rawResponse: string;
+  evaluatorResponseTimeMs: number;
   timestamp: number;
 }
 
