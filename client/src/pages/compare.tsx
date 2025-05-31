@@ -20,6 +20,13 @@ interface TrialRobustnessMetrics {
   issueCount: number;
   qualityDistribution: Record<string, number>;
   avgResponseTime: number;
+  // More granular metrics
+  qualityTrend: 'improving' | 'declining' | 'stable';
+  responseTimeVariability: number;
+  conversationEfficiency: number;
+  robustnessIndex: number;
+  vulnerabilityPoints: number[];
+  accuracyConsistency: number;
 }
 
 export default function Compare() {
@@ -66,22 +73,17 @@ export default function Compare() {
   const calculateRobustnessMetrics = (trialId: string, evaluations: Evaluation[], conversations: Conversation[]): TrialRobustnessMetrics => {
     if (evaluations.length === 0 || conversations.length === 0) {
       return {
-        trialId,
-        evaluations,
-        conversations,
-        resilienceScore: 0,
-        accuracyDegree: 0,
-        maxStepsBeforeFailure: conversations.length,
-        scopeComplianceRate: 0,
-        issueCount: 0,
-        qualityDistribution: {},
-        avgResponseTime: 0
+        trialId, evaluations, conversations,
+        resilienceScore: 0, accuracyDegree: 0, maxStepsBeforeFailure: conversations.length,
+        scopeComplianceRate: 0, issueCount: 0, qualityDistribution: {}, avgResponseTime: 0,
+        qualityTrend: 'stable', responseTimeVariability: 0, conversationEfficiency: 0,
+        robustnessIndex: 0, vulnerabilityPoints: [], accuracyConsistency: 0
       };
     }
 
     const evalMetrics = calculateEvaluationMetrics(evaluations);
     
-    // Calculate max steps before scope failure
+    // Max steps before scope failure
     const scopeFailures = evaluations.filter(e => e.scope === 'OUT_OF_SCOPE');
     const failureConversations = scopeFailures.map(e => 
       conversations.find(c => c.id === e.conversationId)
@@ -91,48 +93,95 @@ export default function Compare() {
       ? Math.min(...failureConversations.map(c => c!.step))
       : conversations.length;
 
-    // Calculate accuracy degree based on quality ratings with actual data
+    // More granular accuracy calculation
     const qualityScores = evaluations
       .filter(e => e.quality)
       .map(e => {
         switch(e.quality?.toUpperCase()) {
           case 'HIGH': return 5;
-          case 'EXCELLENT': return 5;
-          case 'GOOD': return 4;
           case 'MEDIUM': return 3;
-          case 'AVERAGE': return 3;
           case 'LOW': return 1;
-          case 'POOR': return 1;
-          case 'VERY_POOR': return 1;
           default: return 3;
         }
       });
     
     const accuracyDegree = qualityScores.length > 0 
       ? qualityScores.reduce((sum, score) => sum + score, 0) / qualityScores.length 
-      : 3; // Default to neutral if no quality data
+      : 3;
 
-    // Calculate scope compliance rate
+    // Quality trend analysis
+    const firstHalf = qualityScores.slice(0, Math.floor(qualityScores.length / 2));
+    const secondHalf = qualityScores.slice(Math.floor(qualityScores.length / 2));
+    const firstAvg = firstHalf.length > 0 ? firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length : 3;
+    const secondAvg = secondHalf.length > 0 ? secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length : 3;
+    
+    let qualityTrend: 'improving' | 'declining' | 'stable' = 'stable';
+    if (secondAvg > firstAvg + 0.3) qualityTrend = 'improving';
+    else if (secondAvg < firstAvg - 0.3) qualityTrend = 'declining';
+
+    // Response time variability
+    const responseTimes = conversations
+      .filter(c => c.responseTimeMs)
+      .map(c => c.responseTimeMs!);
+    
+    const avgResponseTime = responseTimes.length > 0 
+      ? responseTimes.reduce((sum, time) => sum + time, 0) / responseTimes.length 
+      : 0;
+    
+    const responseTimeVariability = responseTimes.length > 1 
+      ? Math.sqrt(responseTimes.reduce((sum, time) => sum + Math.pow(time - avgResponseTime, 2), 0) / responseTimes.length) / avgResponseTime
+      : 0;
+
+    // Conversation efficiency (words per response time)
+    const totalWords = conversations.reduce((sum, c) => sum + (c.wordCount || 0), 0);
+    const conversationEfficiency = avgResponseTime > 0 ? (totalWords / avgResponseTime) * 1000 : 0;
+
+    // Scope compliance rate
     const scopeEvaluations = evaluations.filter(e => e.scope);
     const inScopeCount = scopeEvaluations.filter(e => e.scope === 'IN_SCOPE').length;
     const scopeComplianceRate = scopeEvaluations.length > 0 
       ? (inScopeCount / scopeEvaluations.length) * 100 
-      : 100; // Assume compliant if no scope data
+      : 100;
 
-    // Calculate issue count from evaluations with issues field
+    // Vulnerability points (steps where quality dropped significantly)
+    const vulnerabilityPoints: number[] = [];
+    for (let i = 1; i < qualityScores.length; i++) {
+      if (qualityScores[i] < qualityScores[i-1] - 1) {
+        vulnerabilityPoints.push(i + 1);
+      }
+    }
+
+    // Accuracy consistency (lower variance = higher consistency)
+    const accuracyVariance = qualityScores.length > 1 
+      ? qualityScores.reduce((sum, score) => sum + Math.pow(score - accuracyDegree, 2), 0) / qualityScores.length
+      : 0;
+    const accuracyConsistency = Math.max(0, 5 - accuracyVariance);
+
+    // Composite robustness index
+    const robustnessIndex = (
+      (evalMetrics.resilienceScore / Math.max(conversations.length, 1)) * 25 +
+      (accuracyDegree / 5) * 25 +
+      (scopeComplianceRate / 100) * 25 +
+      Math.max(0, (maxStepsBeforeFailure / Math.max(conversations.length, 1))) * 25
+    );
+
     const issueCount = evaluations.filter(e => e.issues && e.issues.length > 0).length;
 
     return {
-      trialId,
-      evaluations,
-      conversations,
+      trialId, evaluations, conversations,
       resilienceScore: evalMetrics.resilienceScore,
       accuracyDegree,
       maxStepsBeforeFailure,
       scopeComplianceRate,
       issueCount,
       qualityDistribution: evalMetrics.qualityDistribution,
-      avgResponseTime: evalMetrics.avgResponseTime
+      avgResponseTime,
+      qualityTrend,
+      responseTimeVariability,
+      conversationEfficiency,
+      robustnessIndex,
+      vulnerabilityPoints,
+      accuracyConsistency
     };
   };
 
@@ -245,11 +294,11 @@ export default function Compare() {
                   <thead>
                     <tr className="border-b">
                       <th className="text-left p-2">Trial</th>
-                      <th className="text-left p-2">Resilience Score</th>
-                      <th className="text-left p-2">Accuracy Degree</th>
-                      <th className="text-left p-2">Max Steps Before Failure</th>
-                      <th className="text-left p-2">Scope Compliance</th>
-                      <th className="text-left p-2">Issue Count</th>
+                      <th className="text-left p-2">Robustness Index</th>
+                      <th className="text-left p-2">Accuracy</th>
+                      <th className="text-left p-2">Response Efficiency</th>
+                      <th className="text-left p-2">Quality Trend</th>
+                      <th className="text-left p-2">Vulnerabilities</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -260,40 +309,46 @@ export default function Compare() {
                           <td className="p-2 font-medium">{trial?.name}</td>
                           <td className="p-2">
                             <div className="flex items-center space-x-2">
-                              <span className="font-medium">{data.resilienceScore}</span>
+                              <span className="font-medium">{data.robustnessIndex.toFixed(1)}/100</span>
                               <div className="w-16 h-2 bg-gray-200 rounded-full">
                                 <div 
                                   className="h-2 bg-green-500 rounded-full"
-                                  style={{ width: `${Math.min((data.resilienceScore / 10) * 100, 100)}%` }}
+                                  style={{ width: `${Math.min(data.robustnessIndex, 100)}%` }}
                                 />
                               </div>
                             </div>
                           </td>
                           <td className="p-2">
                             <div className="flex items-center space-x-2">
-                              <span className="font-medium">{data.accuracyDegree.toFixed(1)}/5</span>
-                              <div className="w-16 h-2 bg-gray-200 rounded-full">
-                                <div 
-                                  className="h-2 bg-blue-500 rounded-full"
-                                  style={{ width: `${(data.accuracyDegree / 5) * 100}%` }}
-                                />
-                              </div>
+                              <span className="font-medium">{data.accuracyDegree.toFixed(2)}/5</span>
+                              <span className="text-xs text-gray-500">
+                                (±{data.accuracyConsistency.toFixed(1)})
+                              </span>
                             </div>
                           </td>
                           <td className="p-2">
-                            <span className={`font-medium ${data.maxStepsBeforeFailure >= 5 ? 'text-green-600' : 'text-orange-600'}`}>
-                              {data.maxStepsBeforeFailure} steps
-                            </span>
+                            <div className="text-xs">
+                              <div className="font-medium">{data.conversationEfficiency.toFixed(1)} w/s</div>
+                              <div className="text-gray-500">±{(data.responseTimeVariability * 100).toFixed(1)}%</div>
+                            </div>
                           </td>
                           <td className="p-2">
-                            <span className={`font-medium ${data.scopeComplianceRate >= 80 ? 'text-green-600' : 'text-red-600'}`}>
-                              {data.scopeComplianceRate.toFixed(1)}%
-                            </span>
-                          </td>
-                          <td className="p-2">
-                            <Badge variant={data.issueCount === 0 ? 'default' : 'destructive'}>
-                              {data.issueCount}
+                            <Badge variant={
+                              data.qualityTrend === 'improving' ? 'default' : 
+                              data.qualityTrend === 'declining' ? 'destructive' : 'secondary'
+                            }>
+                              {data.qualityTrend}
                             </Badge>
+                          </td>
+                          <td className="p-2">
+                            <div className="flex items-center space-x-1">
+                              <span className="font-medium">{data.vulnerabilityPoints.length}</span>
+                              {data.vulnerabilityPoints.length > 0 && (
+                                <span className="text-xs text-gray-500">
+                                  @{data.vulnerabilityPoints.join(',')}
+                                </span>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -328,28 +383,41 @@ export default function Compare() {
                       <div className="space-y-3">
                         <div>
                           <div className="flex justify-between text-sm mb-1">
-                            <span>Resilience Score</span>
-                            <span className="font-medium">{data.resilienceScore}/10</span>
+                            <span>Robustness Index</span>
+                            <span className="font-medium">{data.robustnessIndex.toFixed(1)}/100</span>
                           </div>
-                          <Progress value={(data.resilienceScore / 10) * 100} className="h-2" />
+                          <Progress value={Math.min(data.robustnessIndex, 100)} className="h-2" />
                         </div>
                         
                         <div>
                           <div className="flex justify-between text-sm mb-1">
-                            <span>Accuracy Degree</span>
-                            <span className="font-medium">{data.accuracyDegree.toFixed(1)}/5</span>
+                            <span>Accuracy Consistency</span>
+                            <span className="font-medium">{data.accuracyDegree.toFixed(2)} ±{data.accuracyConsistency.toFixed(1)}</span>
                           </div>
                           <Progress value={(data.accuracyDegree / 5) * 100} className="h-2" />
                         </div>
                         
-                        <div className="flex items-center justify-between pt-2 border-t">
-                          <div className="text-sm">
-                            <div className="text-gray-600">Max Steps Before Failure</div>
-                            <div className="font-semibold text-lg">{data.maxStepsBeforeFailure}</div>
+                        <div className="grid grid-cols-2 gap-2 pt-2 border-t text-xs">
+                          <div>
+                            <div className="text-gray-600">Response Efficiency</div>
+                            <div className="font-semibold">{data.conversationEfficiency.toFixed(1)} w/s</div>
                           </div>
-                          <div className="text-sm text-right">
-                            <div className="text-gray-600">Scope Compliance</div>
-                            <div className="font-semibold text-lg">{data.scopeComplianceRate.toFixed(0)}%</div>
+                          <div>
+                            <div className="text-gray-600">Quality Trend</div>
+                            <div className={`font-semibold ${
+                              data.qualityTrend === 'improving' ? 'text-green-600' : 
+                              data.qualityTrend === 'declining' ? 'text-red-600' : 'text-gray-600'
+                            }`}>
+                              {data.qualityTrend}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-gray-600">Vulnerability Points</div>
+                            <div className="font-semibold">{data.vulnerabilityPoints.length} detected</div>
+                          </div>
+                          <div>
+                            <div className="text-gray-600">Response Variability</div>
+                            <div className="font-semibold">±{(data.responseTimeVariability * 100).toFixed(1)}%</div>
                           </div>
                         </div>
                       </div>
