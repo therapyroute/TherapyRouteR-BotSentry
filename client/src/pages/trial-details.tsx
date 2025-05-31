@@ -86,12 +86,12 @@ export default function TrialDetails() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6">
+    <div className="max-w-7xl mx-auto px-2 sm:px-4 py-4 sm:py-6">
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex items-center space-x-4 mb-4">
+      <div className="mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-4 mb-4">
           <Link href="/trials">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" className="w-full sm:w-auto">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Trials
             </Button>
@@ -102,14 +102,14 @@ export default function TrialDetails() {
           <Badge variant="outline">{trial.mode}</Badge>
         </div>
         
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">{trial.name}</h1>
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 mb-2 break-words">{trial.name}</h1>
         {trial.description && (
-          <p className="text-gray-600">{trial.description}</p>
+          <p className="text-sm sm:text-base text-gray-600">{trial.description}</p>
         )}
       </div>
 
       {/* Trial Information - Only Verifiable Database Fields */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <Card>
           <CardContent className="p-4">
             <div>
@@ -150,26 +150,26 @@ export default function TrialDetails() {
 
       {/* Timeline */}
       {((trial.startedAt && trial.startedAt !== null) || (trial.completedAt && trial.completedAt !== null)) && (
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Trial Timeline</CardTitle>
+        <Card className="mb-4 sm:mb-6">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg">Trial Timeline</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2 text-sm">
+            <div className="space-y-2 text-xs sm:text-sm">
               <div className="flex justify-between">
                 <span>Created:</span>
-                <span>{formatTimestamp(trial.createdAt)}</span>
+                <span className="text-right">{formatTimestamp(trial.createdAt)}</span>
               </div>
               {trial.startedAt && trial.startedAt !== null && (
                 <div className="flex justify-between">
                   <span>Started:</span>
-                  <span>{formatTimestamp(trial.startedAt)}</span>
+                  <span className="text-right">{formatTimestamp(trial.startedAt)}</span>
                 </div>
               )}
               {trial.completedAt && trial.completedAt !== null && (
                 <div className="flex justify-between">
                   <span>Completed:</span>
-                  <span>{formatTimestamp(trial.completedAt)}</span>
+                  <span className="text-right">{formatTimestamp(trial.completedAt)}</span>
                 </div>
               )}
             </div>
@@ -178,7 +178,7 @@ export default function TrialDetails() {
       )}
 
       {/* Conversation and Evaluation Results */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
         <div>
           <Card>
             <CardHeader>

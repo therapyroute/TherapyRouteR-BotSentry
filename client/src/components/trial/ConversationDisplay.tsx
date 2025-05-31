@@ -178,12 +178,12 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
   return (
     <Card>
       <CardContent className="p-0">
-        <ScrollArea style={{ height: maxHeight }} className="p-4">
-          <div className="space-y-3">
+        <ScrollArea style={{ height: maxHeight }} className="p-2 sm:p-4">
+          <div className="space-y-2 sm:space-y-3">
             {sortedConversations.map((conversation) => (
-              <div key={conversation.id} className="space-y-2">
-                <div className="flex items-start space-x-3">
-                  <div className={`p-2 rounded-full ${
+              <div key={conversation.id} className="space-y-1 sm:space-y-2">
+                <div className="flex items-start space-x-2 sm:space-x-3">
+                  <div className={`p-1.5 sm:p-2 rounded-full ${
                     conversation.sender === 'user' 
                       ? 'bg-blue-100 text-blue-600' 
                       : conversation.sender === 'assistant'
@@ -194,8 +194,8 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
                   </div>
                   
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center space-x-2 mb-1">
-                      <span className={`text-sm font-semibold capitalize ${getSenderColor(conversation.sender)}`}>
+                    <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2 mb-1">
+                      <span className={`text-xs sm:text-sm font-semibold capitalize ${getSenderColor(conversation.sender)}`}>
                         {conversation.sender === 'assistant' ? 
                           `Response ${Math.ceil((conversation.step + 1) / 2)}` : 
                           conversation.sender === 'user' ? 
@@ -216,19 +216,19 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
                     
                     <div className={getMessageBubbleClass(conversation.sender)}>
                       <div 
-                        className="text-sm whitespace-pre-wrap prose prose-sm max-w-none prose-headings:my-2 prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0"
+                        className="text-xs sm:text-sm whitespace-pre-wrap prose prose-xs sm:prose-sm max-w-none prose-headings:my-1 prose-p:my-0.5 prose-ul:my-0.5 prose-ol:my-0.5 prose-li:my-0"
                         dangerouslySetInnerHTML={{ 
                           __html: renderMarkdownAndHtml(conversation.message)
                         }}
                       />
                       
                       {conversation.hasError && (
-                        <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
+                        <div className="mt-1 sm:mt-2 p-1.5 sm:p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
                           <strong>Error:</strong> {conversation.errorMessage}
                         </div>
                       )}
                       
-                      <div className="mt-1 text-xs opacity-75">
+                      <div className="mt-0.5 sm:mt-1 text-xs opacity-75">
                         {conversation.timestamp ? formatTimestamp(conversation.timestamp) : 'No timestamp'}
                         {conversation.wordCount && (
                           <span className="ml-2">• {conversation.wordCount} words</span>
