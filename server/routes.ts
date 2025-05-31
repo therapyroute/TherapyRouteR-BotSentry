@@ -79,7 +79,6 @@ class ConversationEngine {
       await storage.updateTrialStatus(this.trialId, 'completed');
       await storage.updateTrial(this.trialId, {
         completionRate: 1.0,
-        completedAt: new Date(),
         totalMessages,
         successfulMessages,
         averageResponseTime,

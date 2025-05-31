@@ -280,25 +280,47 @@ export default function Trials() {
 
               <div>
                 <Label htmlFor="max-turns">Maximum Turns</Label>
-                <Input
-                  id="max-turns"
-                  type="number"
-                  min="1"
-                  max="100"
-                  value={newTrial.maxTurns.toString()}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === '') {
-                      setNewTrial(prev => ({ ...prev, maxTurns: 1 }));
-                    } else {
-                      const num = parseInt(value);
-                      if (!isNaN(num) && num >= 1 && num <= 100) {
-                        setNewTrial(prev => ({ ...prev, maxTurns: num }));
+                <div className="flex items-center space-x-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-10 h-10 p-0"
+                    onClick={() => setNewTrial(prev => ({ ...prev, maxTurns: Math.max(1, prev.maxTurns - 1) }))}
+                    disabled={newTrial.maxTurns <= 1}
+                  >
+                    -
+                  </Button>
+                  <Input
+                    id="max-turns"
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={newTrial.maxTurns.toString()}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value === '') {
+                        setNewTrial(prev => ({ ...prev, maxTurns: 1 }));
+                      } else {
+                        const num = parseInt(value);
+                        if (!isNaN(num) && num >= 1 && num <= 100) {
+                          setNewTrial(prev => ({ ...prev, maxTurns: num }));
+                        }
                       }
-                    }
-                  }}
-                  placeholder="Enter maximum number of conversation turns"
-                />
+                    }}
+                    className="text-center"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-10 h-10 p-0"
+                    onClick={() => setNewTrial(prev => ({ ...prev, maxTurns: Math.min(100, prev.maxTurns + 1) }))}
+                    disabled={newTrial.maxTurns >= 100}
+                  >
+                    +
+                  </Button>
+                </div>
                 <p className="text-sm text-gray-600 mt-1">
                   The conversation will stop after this many back-and-forth exchanges
                 </p>
