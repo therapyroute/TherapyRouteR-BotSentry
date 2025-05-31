@@ -277,26 +277,38 @@ export default function Compare() {
 
 
 
-      {/* Debug: Evaluation Data Analysis */}
+      {/* Debug: Raw Data Analysis */}
       {selectedTrialData.length > 0 && robustnessData.length > 0 && (
-        <Card className="mb-6 bg-gray-50 dark:bg-gray-900">
+        <Card className="mb-6 bg-yellow-50 dark:bg-yellow-900/20">
           <CardHeader>
-            <CardTitle className="text-sm">Evaluation Data Analysis</CardTitle>
+            <CardTitle className="text-sm text-yellow-800 dark:text-yellow-200">Raw Data Inspection</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2 text-xs">
+            <div className="space-y-3 text-xs">
               {robustnessData.map(data => {
                 const trial = selectedTrialData.find(t => t.id === data.trialId);
                 const qualityValues = data.evaluations.map(e => e.quality).filter(Boolean);
                 const scopeValues = data.evaluations.map(e => e.scope).filter(Boolean);
-                const responseTimesCount = data.conversations.filter(c => c.responseTimeMs).length;
+                const issueValues = data.evaluations.map(e => e.issues).filter(Boolean);
+                const responseTimes = data.conversations.filter(c => c.responseTimeMs).map(c => c.responseTimeMs);
+                const firstFewResponses = responseTimes.slice(0, 3);
                 
                 return (
-                  <div key={data.trialId} className="border rounded p-2">
-                    <div className="font-medium">{trial?.name}</div>
-                    <div>Evaluations: {data.evaluations.length}, Quality samples: {qualityValues.slice(0,3).join(', ')}</div>
-                    <div>Scope samples: {scopeValues.slice(0,3).join(', ')}, Response times: {responseTimesCount}/{data.conversations.length}</div>
-                    <div>Calculated: Index={data.robustnessIndex.toFixed(1)}, Efficiency={data.conversationEfficiency.toFixed(1)}, Trend={data.qualityTrend}</div>
+                  <div key={data.trialId} className="border rounded p-3 bg-white dark:bg-gray-800">
+                    <div className="font-bold text-blue-600 dark:text-blue-400">{trial?.name} (ID: {data.trialId.slice(-8)})</div>
+                    <div className="mt-1">
+                      <div><strong>Raw Evaluations:</strong> {data.evaluations.length} total</div>
+                      <div><strong>Quality values:</strong> [{qualityValues.join(', ')}]</div>
+                      <div><strong>Scope values:</strong> [{scopeValues.join(', ')}]</div>
+                      <div><strong>Issues found:</strong> {issueValues.length} ({issueValues.slice(0,2).join('; ')})</div>
+                      <div><strong>Response times:</strong> [{firstFewResponses.join(', ')}]ms</div>
+                      <div className="mt-1 p-1 bg-gray-100 dark:bg-gray-700 rounded">
+                        <strong>Calculated metrics:</strong> Index={data.robustnessIndex.toFixed(2)}, 
+                        Efficiency={data.conversationEfficiency.toFixed(2)}, 
+                        Variability={data.responseTimeVariability.toFixed(3)}, 
+                        Trend={data.qualityTrend}
+                      </div>
+                    </div>
                   </div>
                 );
               })}
