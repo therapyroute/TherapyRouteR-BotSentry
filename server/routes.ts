@@ -241,6 +241,12 @@ class ConversationEngine {
       conversationHistory.push(`User: ${userMessage}`);
       conversationHistory.push(`Assistant: ${primaryResponse}`);
 
+      // Check if this was the last turn
+      if (turn + 1 >= this.maxTurns) {
+        console.log(`Autonomous trial ${this.trialId} completed after ${turn + 1} turns`);
+        break;
+      }
+
       // Add delay between turns
       await new Promise(resolve => setTimeout(resolve, 1000));
     }
@@ -969,18 +975,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const { reason = 'manual' } = req.body;
       
-      const abortController = activeTrials.get(id);
-      if (!abortController) {
-        return res.status(400).json({ error: 'Trial is not running' });
+      // Check if trial exists and is in a stoppable state
+      const trial = await storage.getTrial(id);
+      if (!trial) {
+        return res.status(404).json({ error: 'Trial not found' });
       }
 
-      await storage.updateTrialStatus(id, 'stopping');
-      abortController.abort();
+      if (!['running', 'paused', 'starting'].includes(trial.status)) {
+        return res.status(400).json({ error: `Cannot stop trial with status: ${trial.status}` });
+      }
+
+      // Abort if trial is active
+      const abortController = activeTrials.get(id);
+      if (abortController) {
+        abortController.abort();
+        activeTrials.delete(id);
+      }
       
       const finalStatus = reason === 'emergency' ? 'cancelled' : 'cancelled';
       await storage.updateTrialStatus(id, finalStatus);
-      
-      activeTrials.delete(id);
       
       broadcast({
         type: 'trial_stopped',
