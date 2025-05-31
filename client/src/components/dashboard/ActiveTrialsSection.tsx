@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TrialControls } from "@/components/trial/TrialControls";
 import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
+import { EvaluationDisplay } from "@/components/trial/EvaluationDisplay";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { Plus, Play, Pause } from "lucide-react";
 import { Link } from "wouter";
@@ -143,7 +144,12 @@ export function ActiveTrialsSection() {
                 </div>
 
                 {/* Real-time Conversation Display */}
-                <ConversationDisplay trialId={trial.id} />
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <ConversationDisplay trialId={trial.id} />
+                  {trial.evaluatorEndpointId && (
+                    <EvaluationDisplay trialId={trial.id} />
+                  )}
+                </div>
 
                 {/* Real-time Metrics */}
                 <div className="mt-4 grid grid-cols-3 gap-4 text-center">

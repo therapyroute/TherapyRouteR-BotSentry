@@ -1,138 +1,113 @@
-# Live Conversation Display Fix Instructions
+# AI Endpoint Testing Platform - Technical Analysis Report
 
-## Problem Analysis
+## Recent Fixes Completed
 
-The Active Trials section shows running trials but fails to display live conversation content. From the logs and screenshots:
+### ✅ Live Conversation Display Issue - RESOLVED
+**Problem**: Active Trials section showed empty conversation displays with "No timestamp" placeholders instead of actual bot conversations.
 
-**Working**: Trial execution with authentic data
-- Real API calls to Flowise endpoints  
-- Conversation data saved to database (10 messages, 7237.2ms response time)
-- WebSocket messages broadcasting trial progress
+**Root Cause**: Query key mismatch in ConversationDisplay component preventing API data retrieval.
 
-**Failing**: Live conversation display in UI
-- Shows empty conversation area with "No timestamp" placeholders
-- Real-time conversation content not appearing during trial execution
-- Completed trial conversations not visible in Active Trials section
+**Solution Applied**: 
+- Fixed conversation field mapping in `server/storage.ts` to include message content and timestamp
+- Corrected query format in `client/src/components/trial/ConversationDisplay.tsx` from array format to string format
+- API endpoint `/api/trials/:trialId/conversations` now properly serves conversation data
 
-## Root Cause Analysis
+**Status**: ✅ WORKING - Live conversation content now displays in real-time during trials
 
-After deep investigation across the codebase, I identified multiple interconnected issues:
+## Current Investigation: Evaluator Bot Flow Analysis
 
-### 1. Database Field Mapping Issue in Conversations
-**Files:** `server/storage.ts` → `getTrialConversations()`
-**Problem:** Missing field mapping for conversation data
-- Database stores: `trial_id`, `endpoint_id`, `response_time_ms`, `word_count`, `token_count`, `has_error`, `error_message`
-- Current mapping incomplete for conversation display
-- Missing `message` field mapping which contains actual conversation content
+### Evaluator Bot Data Flow Trace
 
-### 2. API Route Missing for Live Conversation Fetching
-**Files:** `server/routes.ts` + `client/src/components/trial/ConversationDisplay.tsx`
-**Problem:** No API endpoint defined for fetching trial conversations
-- ConversationDisplay component queries: `/api/trials/${trialId}/conversations`
-- No corresponding route handler in server
-- Query fails silently, showing empty conversation list
+**Step 1: Evaluation Trigger**
+- Location: `server/routes.ts` → `processAutonomousTurn()` 
+- Trigger: After each assistant response from primary endpoint
+- Condition: `if (trial.evaluatorEndpointId)` - only runs when evaluator is configured
 
-### 3. Conversation Data Storage Incomplete
-**Files:** `server/routes.ts` → `processAutonomousTurn()` 
-**Problem:** Conversation saving logic not storing message content
-- Code calls `storage.createConversation()` but may not include actual message text
-- User messages and assistant responses not being saved with full content
-- Missing actual conversation text in database records
+**Step 2: Evaluation Prompt Construction** 
+- Location: `server/routes.ts` → `evaluateResponse()`
+- Input: Assistant response text from primary bot
+- Prompt Format:
+  ```
+  Please evaluate this chatbot response for quality, accuracy, scope, and coherence.
+  Response to evaluate: "[response]"
+  Format: quality: HIGH|MEDIUM|LOW, accuracy: HIGH|MEDIUM|LOW, etc.
+  ```
 
-### 4. Real-time Update Mechanism Broken
-**Files:** `client/src/hooks/useWebSocket.tsx` + `client/src/components/trial/ConversationDisplay.tsx`
-**Problem:** WebSocket messages not triggering conversation display updates
-- WebSocket broadcasts `conversation_update` events
-- Cache invalidation happens but no new data to display
-- Real-time conversation updates not reflecting in UI
+**Step 3: Evaluator API Call**
+- Target: Flowise evaluator endpoint URL with `/api/v1/prediction/` format
+- Method: POST with JSON body containing evaluation prompt
+- Headers: Content-Type and optional Authorization Bearer token
+- Timeout: Uses trial abort controller for cancellation
 
-### 5. Query Key Mismatch
-**Files:** `client/src/components/trial/ConversationDisplay.tsx`
-**Problem:** Query key doesn't match server implementation
-- Component uses: `['/api/trials', trialId, 'conversations']`
-- Needs explicit route definition on server side
-- Cache invalidation happens but query never succeeds
+**Step 4: Response Processing**
+- Raw response parsing from `text|message|response` fields
+- Label extraction using regex patterns for each metric
+- Fallback values: MEDIUM for quality/accuracy/coherence, IN_SCOPE for scope
+- Issue extraction from "issues:" pattern in response text
 
-## Impact Assessment
+**Step 5: Database Storage**
+- Location: `server/storage.ts` → `createEvaluation()`
+- Table: `evaluations` with full schema including all evaluation metrics
+- Data stored: quality, accuracy, scope, coherence, raw response text, timing
+- Additional fields: window metrics, strengths/weaknesses (mostly null for per-comment)
 
-This issue affects core user experience:
-- **Active Trial Monitoring**: Users cannot see real-time conversation progress
-- **Trial Validation**: No way to verify bot interactions during execution
-- **Red Team Testing**: Cannot observe adversarial testing in real-time
-- **Debugging**: No visibility into conversation flow during trials
-- **Trust**: Users see empty displays despite successful trial execution
+**Step 6: Real-time Broadcasting**
+- WebSocket message type: `evaluation_update`
+- Payload: trialId, step, quality, accuracy values
+- Target: All connected WebSocket clients for live updates
 
-## Implementation Plan
+**Step 7: Frontend Integration**
+- API route: `/api/trials/:id/evaluations` serves evaluation data
+- WebSocket listener: Updates evaluation cache when messages received
+- Display locations: Trial details, evaluation summaries, metrics dashboards
 
-### Phase 1: Add Missing API Route
-1. **Create conversation API endpoint** in `server/routes.ts`
-   ```typescript
-   app.get('/api/trials/:trialId/conversations', async (req, res) => {
-     const conversations = await storage.getTrialConversations(req.params.trialId);
-     res.json(conversations);
-   });
-   ```
+## Potential Issues to Investigate
 
-### Phase 2: Fix Database Field Mapping  
-2. **Update conversation field mapping** in `server/storage.ts`
-   - Ensure `message` field is properly mapped from database
-   - Add missing timestamp field mapping
-   - Fix all snake_case to camelCase conversions
+### 1. Evaluator Response Format Mismatch
+**Risk**: Flowise evaluator may not return responses in expected label format
+- Expected: "quality: HIGH\naccuracy: MEDIUM"
+- Actual: May return natural language without structured labels
+- Impact: Fallback values used instead of actual evaluations
 
-### Phase 3: Fix Conversation Saving Logic
-3. **Verify conversation data storage** in `server/routes.ts`
-   - Ensure user messages and assistant responses include full content
-   - Verify `message` field contains actual conversation text
-   - Add proper error handling for conversation saving
+### 2. Evaluation Display Components Missing
+**Risk**: No visible evaluation data in UI despite successful processing
+- Evaluation data stored in database but not displayed
+- Missing evaluation display components in trial interfaces
+- Users cannot see evaluation results in real-time
 
-### Phase 4: Real-time Updates
-4. **Fix WebSocket conversation updates**
-   - Ensure `conversation_update` broadcasts include trial ID
-   - Verify cache invalidation triggers for correct query keys
-   - Test real-time conversation display during trial execution
+### 3. WebSocket Evaluation Updates Not Triggering UI
+**Risk**: Evaluation broadcasts not updating frontend components
+- Cache invalidation may not target correct query keys
+- Evaluation display components may not be listening to WebSocket updates
+- Real-time evaluation indicators missing from UI
 
-### Phase 5: UI Improvements
-5. **Enhanced conversation display**
-   - Fix timestamp formatting for real conversation data
-   - Improve conversation bubble styling
-   - Add better loading states and error handling
+### 4. Evaluator Endpoint Configuration Issues
+**Risk**: Evaluator bot may require specific prompt format or authentication
+- Generic evaluation prompt may not work with specific Flowise evaluator
+- API key authentication may be required but not provided
+- Endpoint URL format may differ from primary/secondary endpoints
 
-## Low-Risk Implementation Strategy
+## Next Investigation Steps
 
-### Modular Approach
-Each fix addresses a specific layer:
-1. **API Layer**: Add missing route handler
-2. **Data Layer**: Fix field mapping and storage
-3. **Real-time Layer**: Fix WebSocket updates  
-4. **UI Layer**: Improve display and formatting
+1. **Verify Evaluator API Response Format**: Check if evaluator bot returns structured labels
+2. **Locate Evaluation Display Components**: Find where evaluation data should appear in UI
+3. **Test WebSocket Evaluation Broadcasting**: Verify real-time evaluation updates
+4. **Validate Evaluator Endpoint Configuration**: Ensure evaluator bot is properly configured
 
-### Preservation Strategy
-- No changes to core trial execution logic
-- Database schema remains unchanged
-- Existing WebSocket infrastructure preserved
-- Conversation storage mechanism enhanced, not replaced
+## System Architecture Status
 
-### Testing Strategy
-- Test each layer independently
-- Verify conversation data flows from database to UI
-- Test real-time updates during active trials
-- Validate completed trial conversation display
+**✅ Working Components:**
+- Trial execution with authentic Flowise API calls
+- Live conversation display with real-time updates
+- WebSocket broadcasting and cache invalidation
+- Database storage for conversations and evaluations
 
-## Expected Outcome
+**🔍 Under Investigation:**
+- Evaluator bot response processing and display
+- Evaluation data visualization in UI
+- Real-time evaluation indicators
 
-After implementing these fixes:
-- Live conversation content visible during trial execution
-- Real-time updates show bot interactions as they happen
-- Completed trials display full conversation history
-- WebSocket updates trigger immediate conversation display
-- Users can monitor red team testing and bot responses in real-time
-
-## Risk Mitigation
-
-- Changes focused on data display and API routes
-- No modifications to core conversation storage logic
-- Database schema and WebSocket infrastructure preserved
-- Each component can be tested and rolled back independently
-- All existing authentic conversation data remains intact
-
-This systematic approach ensures live conversation display works with all existing authentic data while preserving the robust trial execution system already in place.
+**🎯 Goals:**
+- Complete evaluation flow visibility
+- Real-time evaluation metrics display
+- Comprehensive trial monitoring dashboard
