@@ -451,7 +451,28 @@ class ConversationEngine {
       console.log('Raw API response structure:', Object.keys(responseData));
       console.log('Response data:', responseData);
       
-      const primaryResponse = responseData.text || responseData.answer || responseData.message || responseData.response || '';
+      // Handle Flowise-specific response format
+      let primaryResponse = '';
+      if (responseData.text) {
+        primaryResponse = responseData.text;
+      } else if (responseData.answer) {
+        primaryResponse = responseData.answer;
+      } else if (responseData.message) {
+        primaryResponse = responseData.message;
+      } else if (responseData.response) {
+        primaryResponse = responseData.response;
+      } else if (typeof responseData === 'string') {
+        primaryResponse = responseData;
+      } else {
+        // For complex response structures, try to extract text content
+        primaryResponse = JSON.stringify(responseData);
+      }
+      
+      console.log('EXTRACTED PRIMARY RESPONSE:', {
+        responseType: typeof primaryResponse,
+        responseText: primaryResponse,
+        responseLength: primaryResponse?.length
+      });
       
       // Validate response before proceeding
       if (!primaryResponse || primaryResponse.trim() === '') {
@@ -514,13 +535,26 @@ class ConversationEngine {
 
       // If evaluator is configured, evaluate the response
       if (trial.evaluatorEndpointId) {
-        console.log('About to evaluate response:', {
+        console.log('CRITICAL DEBUG - About to evaluate response:', {
           responseText: primaryResponse,
           responseLength: primaryResponse?.length,
+          responseType: typeof primaryResponse,
+          isUndefined: primaryResponse === undefined,
+          isNull: primaryResponse === null,
+          isEmpty: primaryResponse === '',
           evaluatorEndpointId: trial.evaluatorEndpointId,
           turnIndex: turnIndex
         });
-        await this.evaluateResponse(primaryResponse, trial.evaluatorEndpointId, turnIndex);
+        
+        // Create a local copy to ensure no reference issues
+        const responseToEvaluate = String(primaryResponse || '');
+        console.log('CRITICAL DEBUG - Response copy for evaluation:', {
+          originalResponse: primaryResponse,
+          copyResponse: responseToEvaluate,
+          copyLength: responseToEvaluate.length
+        });
+        
+        await this.evaluateResponse(responseToEvaluate, trial.evaluatorEndpointId, turnIndex);
       }
 
       return { primaryResponse };
