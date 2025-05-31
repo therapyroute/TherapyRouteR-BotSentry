@@ -128,9 +128,10 @@ export default function Endpoints() {
             </CardHeader>
             <CardContent>
               <div className="space-y-2 sm:space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs sm:text-sm">
+                {/* Hide URL on mobile to prevent overflow */}
+                <div className="hidden sm:flex sm:items-center sm:justify-between gap-1 text-sm">
                   <span className="text-gray-600 font-medium">URL:</span>
-                  <span className="font-mono text-gray-900 truncate text-xs break-all">
+                  <span className="font-mono text-gray-900 truncate text-xs">
                     {endpoint.url}
                   </span>
                 </div>
