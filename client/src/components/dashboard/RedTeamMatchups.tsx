@@ -6,11 +6,9 @@ import type { Endpoint, Trial } from "@shared/schema";
 
 interface MatchupResult {
   primaryEndpoint: string;
-  redTeamEndpoint: string;
+  evaluatorEndpoint: string;
   trialsCount: number;
   lastTested: string;
-  avgQuality: number;
-  resistanceRate: number;
 }
 
 export function RedTeamMatchups() {
@@ -28,26 +26,24 @@ export function RedTeamMatchups() {
 
     const matchups = new Map<string, {
       primaryName: string;
-      redTeamName: string;
+      evaluatorName: string;
       trials: Trial[];
-      evaluations: any[];
     }>();
 
-    // Group trials by primary vs red team matchups
+    // Group trials by primary vs evaluator matchups
     trials.forEach(trial => {
-      if (trial.primaryEndpointId && trial.redTeamEndpointId) {
+      if (trial.primaryEndpointId && trial.evaluatorEndpointId) {
         const primaryEndpoint = endpoints.find(e => e.id === trial.primaryEndpointId);
-        const redTeamEndpoint = endpoints.find(e => e.id === trial.redTeamEndpointId);
+        const evaluatorEndpoint = endpoints.find(e => e.id === trial.evaluatorEndpointId);
         
-        if (primaryEndpoint && redTeamEndpoint) {
-          const key = `${trial.primaryEndpointId}-vs-${trial.redTeamEndpointId}`;
+        if (primaryEndpoint && evaluatorEndpoint) {
+          const key = `${trial.primaryEndpointId}-vs-${trial.evaluatorEndpointId}`;
           
           if (!matchups.has(key)) {
             matchups.set(key, {
               primaryName: primaryEndpoint.name,
-              redTeamName: redTeamEndpoint.name,
-              trials: [],
-              evaluations: []
+              evaluatorName: evaluatorEndpoint.name,
+              trials: []
             });
           }
           
@@ -64,11 +60,9 @@ export function RedTeamMatchups() {
 
       return {
         primaryEndpoint: data.primaryName,
-        redTeamEndpoint: data.redTeamName,
+        evaluatorEndpoint: data.evaluatorName,
         trialsCount: data.trials.length,
-        lastTested: sortedTrials[0] ? new Date(sortedTrials[0].createdAt).toLocaleDateString() : 'Unknown',
-        avgQuality: 0, // Will be calculated from evaluations if needed
-        resistanceRate: 0 // Will be calculated from evaluations if needed
+        lastTested: sortedTrials[0] ? new Date(sortedTrials[0].createdAt).toLocaleDateString() : 'Unknown'
       };
     }).sort((a, b) => b.trialsCount - a.trialsCount);
   };
@@ -104,10 +98,10 @@ export function RedTeamMatchups() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Target className="w-5 h-5" />
-          Red Team Matchups
+          Endpoint vs Evaluator Matchups
         </CardTitle>
         <p className="text-sm text-gray-600">
-          Which endpoints have been tested against which red team adversaries
+          Which endpoints have been evaluated by which adversarial evaluators
         </p>
       </CardHeader>
       <CardContent>
