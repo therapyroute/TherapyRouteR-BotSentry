@@ -64,7 +64,8 @@ export default function TrialDetails() {
     );
   }
 
-  const formatTimestamp = (timestamp: number | Date) => {
+  const formatTimestamp = (timestamp: number | Date | null | undefined) => {
+    if (!timestamp) return 'N/A';
     if (typeof timestamp === 'number') {
       return new Date(timestamp).toLocaleString();
     }
@@ -120,7 +121,7 @@ export default function TrialDetails() {
           </CardContent>
         </Card>
 
-        {trial.startedAt && (
+        {trial.startedAt && trial.startedAt !== null && (
           <Card>
             <CardContent className="p-4">
               <div>
@@ -133,7 +134,7 @@ export default function TrialDetails() {
           </Card>
         )}
 
-        {trial.completedAt && (
+        {trial.completedAt && trial.completedAt !== null && (
           <Card>
             <CardContent className="p-4">
               <div>
@@ -148,7 +149,7 @@ export default function TrialDetails() {
       </div>
 
       {/* Timeline */}
-      {(trial.startedAt || trial.completedAt) && (
+      {((trial.startedAt && trial.startedAt !== null) || (trial.completedAt && trial.completedAt !== null)) && (
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Trial Timeline</CardTitle>
@@ -159,13 +160,13 @@ export default function TrialDetails() {
                 <span>Created:</span>
                 <span>{formatTimestamp(trial.createdAt)}</span>
               </div>
-              {trial.startedAt && (
+              {trial.startedAt && trial.startedAt !== null && (
                 <div className="flex justify-between">
                   <span>Started:</span>
                   <span>{formatTimestamp(trial.startedAt)}</span>
                 </div>
               )}
-              {trial.completedAt && (
+              {trial.completedAt && trial.completedAt !== null && (
                 <div className="flex justify-between">
                   <span>Completed:</span>
                   <span>{formatTimestamp(trial.completedAt)}</span>
