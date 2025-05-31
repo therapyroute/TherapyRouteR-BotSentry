@@ -607,6 +607,17 @@ class ConversationEngine {
   }
 
   private async evaluateResponse(response: string, evaluatorEndpointId: string, stepIndex: number): Promise<void> {
+    console.log('***** EVALUATION FUNCTION CALLED *****');
+    console.log('***** RESPONSE PARAMETER:', {
+      type: typeof response,
+      value: response,
+      length: response?.length,
+      isUndefined: response === undefined,
+      isNull: response === null,
+      isEmpty: response === '',
+      stringified: JSON.stringify(response)
+    });
+    
     try {
       const evaluationStartTime = Date.now();
       
