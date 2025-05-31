@@ -137,7 +137,7 @@ export function EvaluationDisplay({ trialId, maxHeight = "300px" }: EvaluationDi
               <div key={evaluation.id} className="border rounded-lg p-3 bg-gray-50">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center space-x-2">
-                    {getQualityIcon(evaluation.quality)}
+                    {getQualityIcon(evaluation.quality || 'UNKNOWN')}
                     <span className="font-medium text-sm">Evaluation {index + 1}</span>
                   </div>
                   <div className="flex items-center space-x-1 text-xs text-muted-foreground">
@@ -173,7 +173,7 @@ export function EvaluationDisplay({ trialId, maxHeight = "300px" }: EvaluationDi
                   </div>
                 </div>
 
-                {evaluation.issues && (
+                {evaluation.issues && evaluation.issues.trim() !== '' && (
                   <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs">
                     <strong className="text-red-700">Issues:</strong>
                     <span className="text-red-600 ml-1">{evaluation.issues}</span>

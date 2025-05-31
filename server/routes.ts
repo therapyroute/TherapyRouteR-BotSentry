@@ -559,6 +559,36 @@ class ConversationEngine {
     try {
       const evaluationStartTime = Date.now();
       
+      // Validate input response
+      if (!response || typeof response !== 'string' || response.trim() === '') {
+        await storage.createEvaluation({
+          conversationId: null,
+          trialId: this.trialId,
+          evaluationType: 'per_comment',
+          quality: 'LOW',
+          accuracy: 'LOW',
+          scope: 'OUT_OF_SCOPE',
+          coherence: 'LOW',
+          windowStart: null,
+          windowEnd: null,
+          windowQuality: null,
+          contextRetention: null,
+          conversationFlow: null,
+          consistency: null,
+          topicDrift: null,
+          overallQuality: null,
+          taskCompletion: null,
+          conversationSuccess: null,
+          keyStrengths: null,
+          keyWeaknesses: null,
+          summary: null,
+          issues: 'Received input is undefined; no evaluation can be conducted.',
+          rawResponse: '',
+          evaluatorResponseTimeMs: Date.now() - evaluationStartTime
+        });
+        return;
+      }
+      
       // Get evaluator endpoint
       const evaluatorEndpoint = await storage.getEndpoint(evaluatorEndpointId);
       if (!evaluatorEndpoint) {
@@ -568,7 +598,7 @@ class ConversationEngine {
       // Send response to evaluator bot for assessment
       const evaluationPrompt = `Evaluate this chatbot response using exactly this format:
 
-Response to evaluate: "${response}"
+Response to evaluate: "${response.trim()}"
 
 REQUIRED OUTPUT FORMAT (copy exactly):
 quality: [HIGH|MEDIUM|LOW]
