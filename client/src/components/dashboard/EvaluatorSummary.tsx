@@ -33,7 +33,7 @@ export function EvaluatorSummary() {
   // Get evaluations for the most recent completed trial
   const latestTrial = completedTrials[0];
   const { data: evaluations = [] } = useQuery<EvaluationData[]>({
-    queryKey: ['/api/trials', latestTrial?.id, 'evaluations'],
+    queryKey: [`/api/trials/${latestTrial?.id}/evaluations`],
     enabled: !!latestTrial?.id,
     refetchInterval: 10000
   });
