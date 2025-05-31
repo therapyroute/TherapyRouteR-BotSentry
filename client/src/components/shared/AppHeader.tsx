@@ -113,12 +113,7 @@ export function AppHeader() {
         </div>
       </div>
 
-      {/* Mobile Navigation Bar (below header) */}
-      <div className="md:hidden bg-surface border-b border-border px-4 py-2 overflow-x-auto">
-        <div className="flex space-x-2 min-w-max">
-          <NavItems />
-        </div>
-      </div>
+
     </header>
   );
 }

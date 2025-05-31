@@ -6,13 +6,16 @@ import { Button } from "@/components/ui/button";
 import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
 import { EvaluationDisplay } from "@/components/trial/EvaluationDisplay";
 import { ResilienceTracker } from "@/components/trial/ResilienceTracker";
+import { EvaluatorComments } from "@/components/trial/EvaluatorComments";
 import { ArrowLeft, Clock, MessageCircle, Target } from "lucide-react";
 import { Link } from "wouter";
 import type { Trial } from "@shared/schema";
 
 export default function TrialDetails() {
-  const params = useParams();
+  const params = useParams<{ id: string }>();
   const id = params.id;
+  
+  console.log('TrialDetails - params:', params, 'id:', id);
 
   const { data: trial, isLoading: trialLoading } = useQuery<Trial>({
     queryKey: ['/api/trials', id],
@@ -137,7 +140,7 @@ export default function TrialDetails() {
               <p className="text-sm font-medium text-gray-600">Duration</p>
               <p className="text-2xl font-bold text-gray-900">
                 {trial.startedAt && trial.completedAt ? 
-                  `${Math.round((trial.completedAt - trial.startedAt) / 1000)}s` : 'N/A'}
+                  `${Math.round((Number(trial.completedAt) - Number(trial.startedAt)) / 1000)}s` : 'N/A'}
               </p>
             </div>
           </CardContent>
@@ -198,6 +201,9 @@ export default function TrialDetails() {
         </div>
       </div>
 
+      {/* Detailed Evaluator Comments */}
+      <EvaluatorComments trialId={trial.id} />
+      
       {/* Bot Resilience Analysis */}
       {trial.evaluatorEndpointId && (
         <ResilienceTracker trialId={trial.id} />
