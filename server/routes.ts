@@ -576,8 +576,20 @@ class ConversationEngine {
     try {
       const evaluationStartTime = Date.now();
       
+      console.log('EVALUATION DEBUG - Function entry:', {
+        responseType: typeof response,
+        responseValue: response,
+        responseLength: response?.length,
+        isUndefined: response === undefined,
+        isNull: response === null,
+        isEmpty: response === '',
+        evaluatorEndpointId,
+        stepIndex
+      });
+      
       // Validate input response
       if (!response || typeof response !== 'string' || response.trim() === '') {
+        console.log('EVALUATION DEBUG - Response validation failed, creating error evaluation');
         await storage.createEvaluation({
           conversationId: null,
           trialId: this.trialId,
