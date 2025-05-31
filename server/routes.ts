@@ -546,15 +546,22 @@ class ConversationEngine {
           turnIndex: turnIndex
         });
         
-        // Create a local copy to ensure no reference issues
-        const responseToEvaluate = String(primaryResponse || '');
-        console.log('CRITICAL DEBUG - Response copy for evaluation:', {
-          originalResponse: primaryResponse,
-          copyResponse: responseToEvaluate,
-          copyLength: responseToEvaluate.length
-        });
+        // Ensure response data integrity by creating immutable copy
+        const responseForEvaluation = String(primaryResponse || '');
         
-        await this.evaluateResponse(responseToEvaluate, trial.evaluatorEndpointId, turnIndex);
+        // Critical fix: Pass the actual response data directly
+        if (responseForEvaluation && responseForEvaluation.trim() !== '') {
+          console.log('EVALUATION TRIGGER - Sending to evaluator:', {
+            responseLength: responseForEvaluation.length,
+            responsePreview: responseForEvaluation.substring(0, 50) + '...'
+          });
+          await this.evaluateResponse(responseForEvaluation, trial.evaluatorEndpointId, turnIndex);
+        } else {
+          console.error('EVALUATION SKIPPED - Empty response detected:', {
+            originalResponse: primaryResponse,
+            processedResponse: responseForEvaluation
+          });
+        }
       }
 
       return { primaryResponse };
