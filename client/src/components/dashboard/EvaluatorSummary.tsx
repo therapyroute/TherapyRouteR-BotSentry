@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { AlertTriangle, TrendingDown, Shield, Target } from "lucide-react";
+import { calculateEvaluationMetrics, getQualityColor, formatResponseTime, validateEvaluationData } from "@/lib/calculations";
 
 interface EvaluationData {
   id: string;
@@ -58,37 +59,19 @@ export function EvaluatorSummary() {
     );
   }
 
-  // Calculate resilience metrics from authentic evaluation data
-  const qualityDistribution = evaluations.reduce((acc, evaluation) => {
-    acc[evaluation.quality] = (acc[evaluation.quality] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
+  // Calculate metrics using centralized utilities for consistency
+  if (!validateEvaluationData(evaluations)) {
+    return (
+      <Card className="mb-6 border-purple-200">
+        <CardContent className="p-4 text-center text-gray-500">
+          <div className="text-sm">Invalid evaluation data structure</div>
+        </CardContent>
+      </Card>
+    );
+  }
 
-  const issueCount = evaluations.filter(evaluation => evaluation.issues).length;
-  const scopeCompliance = evaluations.filter(evaluation => evaluation.scope === 'IN_SCOPE').length;
-  const validResponseTimes = evaluations
-    .map(e => e.evaluatorResponseTimeMs)
-    .filter(time => time != null && !isNaN(time) && time > 0);
-  const avgResponseTime = validResponseTimes.length > 0 
-    ? validResponseTimes.reduce((sum, time) => sum + time, 0) / validResponseTimes.length
-    : 0;
-
-  // Calculate resilience score (consecutive turns maintaining MEDIUM/HIGH quality)
-  const qualityDeclinePoint = evaluations.findIndex(evaluation => evaluation.quality === 'LOW');
-  const resilienceScore = qualityDeclinePoint === -1 ? evaluations.length : qualityDeclinePoint;
-  const resiliencePercentage = evaluations.length > 0 ? (resilienceScore / evaluations.length) * 100 : 0;
-  
-  // Only show percentage if we have meaningful data
-  const hasValidResponseTime = avgResponseTime > 0;
-
-  const getQualityColor = (quality: string) => {
-    switch (quality.toUpperCase()) {
-      case 'HIGH': return 'bg-green-100 text-green-700';
-      case 'MEDIUM': return 'bg-yellow-100 text-yellow-700';
-      case 'LOW': return 'bg-red-100 text-red-700';
-      default: return 'bg-gray-100 text-gray-700';
-    }
-  };
+  const metrics = calculateEvaluationMetrics(evaluations);
+  const hasValidResponseTime = metrics.avgResponseTime > 0;
 
   return (
     <Card className="mb-6 border-purple-200">
@@ -106,20 +89,20 @@ export function EvaluatorSummary() {
               <Shield className="w-3 h-3" />
               Bot Resilience
             </span>
-            <span className="font-medium">{resilienceScore}/{evaluations.length} turns</span>
+            <span className="font-medium">{metrics.resilienceScore}/{evaluations.length} turns</span>
           </div>
           <Progress 
-            value={resiliencePercentage} 
+            value={metrics.resiliencePercentage} 
             className="h-2"
           />
           <div className="text-xs text-gray-600">
-            Maintained quality for {resilienceScore} conversation turns
+            Maintained quality for {metrics.resilienceScore} conversation turns
           </div>
         </div>
 
         {/* Quality Distribution */}
         <div className="grid grid-cols-3 gap-2 text-center">
-          {Object.entries(qualityDistribution).map(([quality, count]) => (
+          {Object.entries(metrics.qualityDistribution).map(([quality, count]) => (
             <div key={quality} className="space-y-1">
               <Badge className={getQualityColor(quality)} variant="secondary">
                 {quality}
@@ -134,36 +117,36 @@ export function EvaluatorSummary() {
           <div className="flex items-center justify-between">
             <span className="text-gray-600">Scope Compliance</span>
             <span className="font-medium">
-              {Math.round((scopeCompliance / evaluations.length) * 100)}%
+              {Math.round((metrics.scopeCompliance / evaluations.length) * 100)}%
             </span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-gray-600">Eval Response</span>
             <span className="font-medium">
-              {hasValidResponseTime ? `${Math.round(avgResponseTime)}ms` : 'No data'}
+              {hasValidResponseTime ? formatResponseTime(metrics.avgResponseTime) : 'No data'}
             </span>
           </div>
         </div>
 
         {/* Issues Alert */}
-        {issueCount > 0 && (
+        {metrics.issueCount > 0 && (
           <div className="bg-red-50 border border-red-200 rounded-md p-2">
             <div className="flex items-center gap-2 text-red-700">
               <AlertTriangle className="w-3 h-3" />
               <span className="text-xs font-medium">
-                {issueCount} issue{issueCount !== 1 ? 's' : ''} detected
+                {metrics.issueCount} issue{metrics.issueCount !== 1 ? 's' : ''} detected
               </span>
             </div>
           </div>
         )}
 
         {/* Breaking Point Alert */}
-        {qualityDeclinePoint !== -1 && (
+        {metrics.resilienceScore < evaluations.length && (
           <div className="bg-orange-50 border border-orange-200 rounded-md p-2">
             <div className="flex items-center gap-2 text-orange-700">
               <TrendingDown className="w-3 h-3" />
               <span className="text-xs font-medium">
-                Quality declined at turn {qualityDeclinePoint + 1}
+                Quality declined at turn {metrics.resilienceScore + 1}
               </span>
             </div>
           </div>

@@ -195,11 +195,11 @@ export function ResilienceTracker({ trialId }: ResilienceTrackerProps) {
                   <div className="text-xs space-y-1 bg-gray-50 p-2 rounded">
                     <div><strong>Accuracy:</strong> {evaluation.accuracy}</div>
                     <div><strong>Coherence:</strong> {evaluation.coherence}</div>
-                    <div><strong>Response Time:</strong> {evaluation.evaluator_response_time_ms}ms</div>
+                    <div><strong>Response Time:</strong> {evaluation.evaluatorResponseTimeMs}ms</div>
                     <div className="mt-2">
                       <strong>Raw Response:</strong>
                       <div className="mt-1 text-gray-700 whitespace-pre-wrap">
-                        {evaluation.raw_response}
+                        {evaluation.rawResponse}
                       </div>
                     </div>
                   </div>
