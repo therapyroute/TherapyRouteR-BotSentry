@@ -175,14 +175,9 @@ class ConversationEngine {
       throw new Error('Trial not found');
     }
 
-    // Try secondary endpoint field first, then fall back to config data for backward compatibility
-    let redTeamEndpointId = trial.secondaryEndpointId;
-    
-    if (!redTeamEndpointId) {
-      const config = trial.configData ? JSON.parse(trial.configData) : {};
-      redTeamEndpointId = config.redTeamEndpointId;
-    }
-    
+    // Use secondary endpoint field if available, otherwise fall back to config for compatibility
+    const config = trial.configData ? JSON.parse(trial.configData) : {};
+    const redTeamEndpointId = trial.secondaryEndpointId || config.redTeamEndpointId;
     console.log('Red Team endpoint ID:', redTeamEndpointId);
     
     if (!redTeamEndpointId) {
