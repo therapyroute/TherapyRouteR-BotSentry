@@ -1153,11 +1153,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allEndpoints = await storage.getAllEndpoints();
       const allTrials = await storage.getAllTrials();
       
-      // Calculate healthy endpoints based on recent testing
+      // Calculate healthy endpoints based on recent testing and performance
       const healthyEndpoints = allEndpoints.filter(e => {
         if (!e.isActive || !e.lastTested) return false;
         const timeSinceTest = Date.now() - new Date(e.lastTested).getTime();
-        return timeSinceTest < 30 * 60 * 1000; // Healthy if tested within 30 minutes
+        // Healthy if tested within 24 hours and has reasonable response time
+        const withinTimeWindow = timeSinceTest < 24 * 60 * 60 * 1000; // 24 hours
+        const hasGoodPerformance = !e.averageResponseTime || e.averageResponseTime < 30000; // Under 30 seconds
+        return withinTimeWindow && hasGoodPerformance;
       });
       
       // Calculate average response time from completed trials with real data

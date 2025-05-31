@@ -51,7 +51,10 @@ export function SystemHealthSection() {
   const healthyEndpoints = activeEndpoints.filter(e => {
     if (!e.lastTested) return false;
     const timeSinceTest = Date.now() - new Date(e.lastTested).getTime();
-    return timeSinceTest < 30 * 60 * 1000; // Healthy if tested within 30 minutes
+    // Healthy if tested within 24 hours and has reasonable response time
+    const withinTimeWindow = timeSinceTest < 24 * 60 * 60 * 1000; // 24 hours
+    const hasGoodPerformance = !e.averageResponseTime || e.averageResponseTime < 30000; // Under 30 seconds
+    return withinTimeWindow && hasGoodPerformance;
   });
 
   const avgResponseTime = activeEndpoints.reduce((sum, e) => 
