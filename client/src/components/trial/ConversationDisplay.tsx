@@ -13,7 +13,7 @@ interface ConversationDisplayProps {
 
 export function ConversationDisplay({ trialId, maxHeight = "300px" }: ConversationDisplayProps) {
   const { data: conversations = [], isLoading } = useQuery<Conversation[]>({
-    queryKey: ['/api/trials', trialId, 'conversations'],
+    queryKey: [`/api/trials/${trialId}/conversations`],
     refetchInterval: 2000 // Refresh every 2 seconds for real-time updates
   });
 
