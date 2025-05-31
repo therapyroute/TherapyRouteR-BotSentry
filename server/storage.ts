@@ -77,11 +77,12 @@ export class SqliteStorage implements IStorage {
       // Table might not exist yet, ignore error and create tables normally
     }
 
-    // Check if max_turns and current_turn columns exist and add them if missing
+    // Check if max_turns, current_turn, and secondary_endpoint_id columns exist and add them if missing
     try {
       const trialsTableInfo = this.db.prepare("PRAGMA table_info(trials)").all();
       const hasMaxTurns = trialsTableInfo.some((col: any) => col.name === 'max_turns');
       const hasCurrentTurn = trialsTableInfo.some((col: any) => col.name === 'current_turn');
+      const hasSecondaryEndpoint = trialsTableInfo.some((col: any) => col.name === 'secondary_endpoint_id');
       
       if (!hasMaxTurns) {
         console.log('Adding max_turns column to trials table...');
@@ -93,6 +94,12 @@ export class SqliteStorage implements IStorage {
         console.log('Adding current_turn column to trials table...');
         this.db.exec(`ALTER TABLE trials ADD COLUMN current_turn INTEGER DEFAULT 0`);
         console.log('current_turn column added successfully');
+      }
+
+      if (!hasSecondaryEndpoint) {
+        console.log('Adding secondary_endpoint_id column to trials table...');
+        this.db.exec(`ALTER TABLE trials ADD COLUMN secondary_endpoint_id TEXT REFERENCES endpoints(id)`);
+        console.log('secondary_endpoint_id column added successfully');
       }
 
       // Check if autonomous mode is supported in the CHECK constraint
