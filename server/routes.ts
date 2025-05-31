@@ -947,7 +947,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Get counts and unique identifiers
       const trialsCount = trials.length;
-      const uniqueTrialIds = [...new Set(trials.map(t => t.id))];
+      const trialIdSet = new Set(trials.map(t => t.id));
+      const uniqueTrialIds: string[] = [];
+      trialIdSet.forEach(id => uniqueTrialIds.push(id));
       
       const debugInfo = {
         database_path: '/home/runner/workspace/data/ai-endpoint-tester.db',

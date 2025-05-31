@@ -485,7 +485,7 @@ export class SqliteStorage implements IStorage {
   async updateTrialStatus(id: string, status: TrialStatus): Promise<void> {
     const now = Date.now();
     const updates = ['status = ?'];
-    const values = [status];
+    const values: any[] = [status];
     
     if (status === 'running') {
       updates.push('started_at = ?');
