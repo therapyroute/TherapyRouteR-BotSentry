@@ -63,7 +63,12 @@ export function EvaluatorSummary() {
 
   const issueCount = evaluations.filter(evaluation => evaluation.issues).length;
   const scopeCompliance = evaluations.filter(evaluation => evaluation.scope === 'IN_SCOPE').length;
-  const avgResponseTime = evaluations.reduce((sum, evaluation) => sum + evaluation.evaluator_response_time_ms, 0) / evaluations.length;
+  const validResponseTimes = evaluations
+    .map(e => e.evaluator_response_time_ms)
+    .filter(time => time != null && !isNaN(time) && time > 0);
+  const avgResponseTime = validResponseTimes.length > 0 
+    ? validResponseTimes.reduce((sum, time) => sum + time, 0) / validResponseTimes.length
+    : 0;
 
   // Calculate resilience score (how long bot stayed resilient)
   const qualityDeclinePoint = evaluations.findIndex(evaluation => evaluation.quality === 'LOW');

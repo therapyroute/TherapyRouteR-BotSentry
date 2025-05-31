@@ -21,7 +21,7 @@ function Router() {
           <Route path="/" component={Dashboard} />
           <Route path="/endpoints" component={Endpoints} />
           <Route path="/trials" component={Trials} />
-          <Route path="/trial-details/:id" component={TrialDetails} />
+          <Route path="/trials/:id" component={TrialDetails} />
           <Route path="/compare" component={Compare} />
           <Route component={NotFound} />
         </Switch>
