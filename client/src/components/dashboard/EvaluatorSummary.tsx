@@ -30,9 +30,6 @@ export function EvaluatorSummary() {
 
   const completedTrials = trials.filter(t => t.status === 'completed');
   
-  // Debug logging
-  console.log('EvaluatorSummary - Trials:', trials.length, 'Completed:', completedTrials.length);
-  
   // Get evaluations for the most recent completed trial
   const latestTrial = completedTrials[0];
   const { data: evaluations = [] } = useQuery<EvaluationData[]>({
@@ -70,10 +67,13 @@ export function EvaluatorSummary() {
     ? validResponseTimes.reduce((sum, time) => sum + time, 0) / validResponseTimes.length
     : 0;
 
-  // Calculate resilience score (how long bot stayed resilient)
+  // Calculate resilience score (consecutive turns maintaining MEDIUM/HIGH quality)
   const qualityDeclinePoint = evaluations.findIndex(evaluation => evaluation.quality === 'LOW');
   const resilienceScore = qualityDeclinePoint === -1 ? evaluations.length : qualityDeclinePoint;
-  const resiliencePercentage = (resilienceScore / evaluations.length) * 100;
+  const resiliencePercentage = evaluations.length > 0 ? (resilienceScore / evaluations.length) * 100 : 0;
+  
+  // Only show percentage if we have meaningful data
+  const hasValidResponseTime = avgResponseTime > 0;
 
   const getQualityColor = (quality: string) => {
     switch (quality.toUpperCase()) {
@@ -133,7 +133,9 @@ export function EvaluatorSummary() {
           </div>
           <div className="flex items-center justify-between">
             <span className="text-gray-600">Eval Response</span>
-            <span className="font-medium">{Math.round(avgResponseTime)}ms</span>
+            <span className="font-medium">
+              {hasValidResponseTime ? `${Math.round(avgResponseTime)}ms` : 'No data'}
+            </span>
           </div>
         </div>
 

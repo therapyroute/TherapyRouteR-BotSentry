@@ -12,6 +12,7 @@ import { CSVUpload } from "@/components/trial/CSVUpload";
 import { TrialControls } from "@/components/trial/TrialControls";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Plus, Play, Pause, Square, Clock, CheckCircle, XCircle, Trash2 } from "lucide-react";
+import { Link } from "wouter";
 import type { Trial, Endpoint, ConversationStep } from "@shared/schema";
 
 export default function Trials() {
@@ -413,13 +414,11 @@ export default function Trials() {
                   <div className="flex items-center space-x-2">
                     <TrialControls trial={trial} />
                     {['completed', 'failed', 'cancelled'].includes(trial.status) && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => window.open(`/trial-details/${trial.id}`, '_blank')}
-                      >
-                        View Details
-                      </Button>
+                      <Link href={`/trials/${trial.id}`}>
+                        <Button size="sm" variant="outline">
+                          View Details
+                        </Button>
+                      </Link>
                     )}
                     <Button
                       size="sm"
