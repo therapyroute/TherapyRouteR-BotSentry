@@ -24,9 +24,14 @@ export interface EvaluationMetrics {
 /**
  * Calculate trial duration in seconds
  */
-export function calculateTrialDuration(startedAt: number | null, completedAt: number | null): number {
+export function calculateTrialDuration(startedAt: number | Date | null, completedAt: number | Date | null): number {
   if (!startedAt || !completedAt) return 0;
-  return Math.round((completedAt - startedAt) / 1000);
+  
+  // Convert to timestamps if they're Date objects
+  const startTime = startedAt instanceof Date ? startedAt.getTime() : startedAt;
+  const endTime = completedAt instanceof Date ? completedAt.getTime() : completedAt;
+  
+  return Math.round((endTime - startTime) / 1000);
 }
 
 /**

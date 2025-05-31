@@ -351,7 +351,11 @@ export class SqliteStorage implements IStorage {
       console.log('Raw trial data from database:', result);
       // Map snake_case database fields to camelCase TypeScript fields
       return {
-        ...result,
+        id: result.id,
+        name: result.name,
+        description: result.description,
+        mode: result.mode,
+        status: result.status,
         sequenceData: result.sequence_data,
         configData: result.config_data,
         createdAt: result.created_at,
@@ -376,7 +380,11 @@ export class SqliteStorage implements IStorage {
     const stmt = this.db.prepare('SELECT * FROM trials ORDER BY created_at DESC');
     const results = stmt.all() as any[];
     return results.map(result => ({
-      ...result,
+      id: result.id,
+      name: result.name,
+      description: result.description,
+      mode: result.mode,
+      status: result.status,
       sequenceData: result.sequence_data,
       configData: result.config_data,
       createdAt: result.created_at,
@@ -399,7 +407,11 @@ export class SqliteStorage implements IStorage {
     const stmt = this.db.prepare("SELECT * FROM trials WHERE status IN ('running', 'paused', 'starting') ORDER BY created_at DESC");
     const results = stmt.all() as any[];
     return results.map(result => ({
-      ...result,
+      id: result.id,
+      name: result.name,
+      description: result.description,
+      mode: result.mode,
+      status: result.status,
       sequenceData: result.sequence_data,
       configData: result.config_data,
       createdAt: result.created_at,
