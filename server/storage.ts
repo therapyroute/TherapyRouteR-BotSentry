@@ -524,7 +524,20 @@ export class SqliteStorage implements IStorage {
   // Conversations
   async getConversation(id: string): Promise<Conversation | undefined> {
     const stmt = this.db.prepare('SELECT * FROM conversations WHERE id = ?');
-    return stmt.get(id) as Conversation | undefined;
+    const result = stmt.get(id) as any;
+    if (result) {
+      return {
+        ...result,
+        trialId: result.trial_id,
+        endpointId: result.endpoint_id,
+        responseTimeMs: result.response_time_ms,
+        wordCount: result.word_count,
+        tokenCount: result.token_count,
+        hasError: result.has_error === 1,
+        errorMessage: result.error_message
+      } as Conversation;
+    }
+    return undefined;
   }
 
   async getTrialConversations(trialId: string): Promise<Conversation[]> {
@@ -684,7 +697,15 @@ export class SqliteStorage implements IStorage {
   // Performance Metrics
   async getTrialMetrics(trialId: string): Promise<PerformanceMetric[]> {
     const stmt = this.db.prepare('SELECT * FROM performance_metrics WHERE trial_id = ? ORDER BY timestamp ASC');
-    return stmt.all(trialId) as PerformanceMetric[];
+    const results = stmt.all(trialId) as any[];
+    return results.map(result => ({
+      ...result,
+      trialId: result.trial_id,
+      endpointId: result.endpoint_id,
+      metricName: result.metric_name,
+      metricValue: result.metric_value,
+      metricUnit: result.metric_unit
+    })) as PerformanceMetric[];
   }
 
   async createMetric(metric: InsertPerformanceMetric): Promise<PerformanceMetric> {
