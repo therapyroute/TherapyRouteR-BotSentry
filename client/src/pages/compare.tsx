@@ -35,30 +35,30 @@ export default function Compare() {
   const evaluationsQueries = [
     useQuery<Evaluation[]>({
       queryKey: ['/api/trials', selectedTrials[0], 'evaluations'],
-      enabled: selectedTrials.length > 0
+      enabled: selectedTrials.length > 0 && !!selectedTrials[0]
     }),
     useQuery<Evaluation[]>({
       queryKey: ['/api/trials', selectedTrials[1], 'evaluations'],
-      enabled: selectedTrials.length > 1
+      enabled: selectedTrials.length > 1 && !!selectedTrials[1]
     }),
     useQuery<Evaluation[]>({
       queryKey: ['/api/trials', selectedTrials[2], 'evaluations'],
-      enabled: selectedTrials.length > 2
+      enabled: selectedTrials.length > 2 && !!selectedTrials[2]
     })
   ];
 
   const conversationsQueries = [
     useQuery<Conversation[]>({
       queryKey: ['/api/trials', selectedTrials[0], 'conversations'],
-      enabled: selectedTrials.length > 0
+      enabled: selectedTrials.length > 0 && !!selectedTrials[0]
     }),
     useQuery<Conversation[]>({
       queryKey: ['/api/trials', selectedTrials[1], 'conversations'],
-      enabled: selectedTrials.length > 1
+      enabled: selectedTrials.length > 1 && !!selectedTrials[1]
     }),
     useQuery<Conversation[]>({
       queryKey: ['/api/trials', selectedTrials[2], 'conversations'],
-      enabled: selectedTrials.length > 2
+      enabled: selectedTrials.length > 2 && !!selectedTrials[2]
     })
   ];
 
@@ -226,32 +226,22 @@ export default function Compare() {
         </CardContent>
       </Card>
 
-      {/* Data Debug Info */}
-      {selectedTrialData.length > 0 && (
-        <Card className="mb-6">
+      {/* Insufficient Data Warning */}
+      {selectedTrialData.length > 0 && completedTrials.length === 1 && (
+        <Card className="mb-6 border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20">
           <CardHeader>
-            <CardTitle>Data Status</CardTitle>
+            <CardTitle className="text-amber-800 dark:text-amber-200 flex items-center">
+              <AlertTriangle className="w-5 h-5 mr-2" />
+              Limited Comparison Data
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-sm space-y-2">
-              {selectedTrials.map((trialId, index) => {
-                const trial = selectedTrialData.find(t => t.id === trialId);
-                const evaluations = evaluationsQueries[index]?.data;
-                const conversations = conversationsQueries[index]?.data;
-                return (
-                  <div key={trialId} className="border rounded p-2">
-                    <div className="font-medium">{trial?.name}</div>
-                    <div>Evaluations: {evaluations?.length || 0}</div>
-                    <div>Conversations: {conversations?.length || 0}</div>
-                    {evaluations?.length > 0 && (
-                      <div className="text-xs mt-1">
-                        Sample eval: quality={evaluations[0].quality}, scope={evaluations[0].scope}, issues={evaluations[0].issues ? 'yes' : 'no'}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            <p className="text-amber-700 dark:text-amber-300">
+              You currently have only one completed trial available. To get meaningful robustness comparisons, 
+              create and run additional trials with different configurations, endpoints, or conversation sequences. 
+              This will allow you to compare how various setups perform against red team attacks and evaluate 
+              which configurations provide better bot resilience.
+            </p>
           </CardContent>
         </Card>
       )}
