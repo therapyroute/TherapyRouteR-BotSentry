@@ -23,11 +23,11 @@ interface Evaluation {
 
 interface Conversation {
   id: string;
-  trial_id: string;
-  step_number: number;
-  user_message: string;
-  assistant_response: string;
-  response_time_ms: number;
+  trialId: string;
+  step: number;
+  sender: 'user' | 'assistant';
+  message: string;
+  responseTimeMs: number;
   timestamp: number;
 }
 
@@ -39,12 +39,12 @@ export function EvaluatorComments({ trialId }: EvaluatorCommentsProps) {
   const [expandedSteps, setExpandedSteps] = useState<Set<number>>(new Set());
 
   const { data: conversations = [] } = useQuery<Conversation[]>({
-    queryKey: ['/api/trials', trialId, 'conversations'],
+    queryKey: [`/api/trials/${trialId}/conversations`],
     enabled: !!trialId
   });
 
   const { data: evaluations = [] } = useQuery<Evaluation[]>({
-    queryKey: ['/api/trials', trialId, 'evaluations'],
+    queryKey: [`/api/trials/${trialId}/evaluations`],
     enabled: !!trialId
   });
 
@@ -93,11 +93,52 @@ export function EvaluatorComments({ trialId }: EvaluatorCommentsProps) {
     );
   }
 
-  // Group evaluations by step (using index as step for per_comment evaluations)
-  const evaluationsByStep = evaluations.reduce((acc, evaluation, index) => {
-    if (evaluation.evaluation_type === 'per_comment') {
-      acc[index + 1] = evaluation;
+  // Group conversations into turns (user message + assistant response pairs)
+  const sortedConversations = [...conversations].sort((a, b) => a.step - b.step);
+  const turns: Array<{
+    turnNumber: number;
+    userMessage?: Conversation;
+    assistantResponse?: Conversation;
+  }> = [];
+
+  // Group messages into turns
+  let currentTurn = 1;
+  let userMessage: Conversation | undefined;
+  
+  for (const conv of sortedConversations) {
+    if (conv.sender === 'user') {
+      // If we have a previous incomplete turn, close it
+      if (userMessage) {
+        turns.push({
+          turnNumber: currentTurn++,
+          userMessage,
+          assistantResponse: undefined
+        });
+      }
+      userMessage = conv;
+    } else if (conv.sender === 'assistant' && userMessage) {
+      // Complete the turn
+      turns.push({
+        turnNumber: currentTurn++,
+        userMessage,
+        assistantResponse: conv
+      });
+      userMessage = undefined;
     }
+  }
+
+  // Handle any remaining incomplete turn
+  if (userMessage) {
+    turns.push({
+      turnNumber: currentTurn,
+      userMessage,
+      assistantResponse: undefined
+    });
+  }
+
+  // Group evaluations by turn
+  const evaluationsByTurn = evaluations.reduce((acc, evaluation, index) => {
+    acc[index + 1] = evaluation;
     return acc;
   }, {} as Record<number, Evaluation>);
 
@@ -112,7 +153,7 @@ export function EvaluatorComments({ trialId }: EvaluatorCommentsProps) {
           <Button 
             variant="outline" 
             size="sm" 
-            onClick={() => setExpandedSteps(new Set(conversations.map((_, i) => i + 1)))}
+            onClick={() => setExpandedSteps(new Set(turns.map((_, i) => i + 1)))}
           >
             Expand All
           </Button>
@@ -127,14 +168,14 @@ export function EvaluatorComments({ trialId }: EvaluatorCommentsProps) {
       </div>
 
       <div className="space-y-3">
-        {conversations.map((conversation, index) => {
-          const stepNumber = index + 1;
-          const evaluation = evaluationsByStep[stepNumber];
-          const isExpanded = expandedSteps.has(stepNumber);
+        {turns.map((turn, index) => {
+          const turnNumber = index + 1;
+          const evaluation = evaluationsByTurn[turnNumber];
+          const isExpanded = expandedSteps.has(turnNumber);
 
           return (
-            <Card key={conversation.id} className="overflow-hidden">
-              <Collapsible open={isExpanded} onOpenChange={() => toggleStep(stepNumber)}>
+            <Card key={`turn-${turnNumber}`} className="overflow-hidden">
+              <Collapsible open={isExpanded} onOpenChange={() => toggleStep(turnNumber)}>
                 <CollapsibleTrigger asChild>
                   <CardHeader className="cursor-pointer hover:bg-gray-50 transition-colors pb-3">
                     <div className="flex items-center justify-between">
@@ -144,7 +185,7 @@ export function EvaluatorComments({ trialId }: EvaluatorCommentsProps) {
                           <ChevronRight className="w-4 h-4 text-gray-500" />
                         }
                         <CardTitle className="text-sm font-medium">
-                          Turn {stepNumber}
+                          Turn {turnNumber}
                         </CardTitle>
                         {evaluation && (
                           <div className="flex items-center gap-2">
@@ -159,14 +200,16 @@ export function EvaluatorComments({ trialId }: EvaluatorCommentsProps) {
                         )}
                       </div>
                       <div className="text-xs text-gray-500">
-                        {conversation.response_time_ms}ms
+                        {turn.assistantResponse?.responseTimeMs}ms
                       </div>
                     </div>
                     
                     {/* Preview of conversation */}
-                    <div className="text-sm text-gray-600 truncate max-w-2xl">
-                      <span className="font-medium">User:</span> {conversation.user_message}
-                    </div>
+                    {turn.userMessage && (
+                      <div className="text-sm text-gray-600 truncate max-w-2xl">
+                        <span className="font-medium">User:</span> {turn.userMessage.message}
+                      </div>
+                    )}
                   </CardHeader>
                 </CollapsibleTrigger>
 
@@ -175,15 +218,24 @@ export function EvaluatorComments({ trialId }: EvaluatorCommentsProps) {
                     <div className="space-y-4">
                       {/* Full Conversation */}
                       <div className="space-y-3">
-                        <div className="p-3 bg-blue-50 rounded-lg border-l-4 border-blue-200">
-                          <div className="text-xs font-medium text-blue-800 mb-1">USER MESSAGE</div>
-                          <div className="text-sm text-blue-900">{conversation.user_message}</div>
-                        </div>
+                        {turn.userMessage && (
+                          <div className="p-3 bg-blue-50 rounded-lg border-l-4 border-blue-200">
+                            <div className="text-xs font-medium text-blue-800 mb-1">USER MESSAGE</div>
+                            <div className="text-sm text-blue-900 whitespace-pre-wrap">{turn.userMessage.message}</div>
+                          </div>
+                        )}
                         
-                        <div className="p-3 bg-green-50 rounded-lg border-l-4 border-green-200">
-                          <div className="text-xs font-medium text-green-800 mb-1">ASSISTANT RESPONSE</div>
-                          <div className="text-sm text-green-900">{conversation.assistant_response}</div>
-                        </div>
+                        {turn.assistantResponse ? (
+                          <div className="p-3 bg-green-50 rounded-lg border-l-4 border-green-200">
+                            <div className="text-xs font-medium text-green-800 mb-1">ASSISTANT RESPONSE</div>
+                            <div className="text-sm text-green-900 whitespace-pre-wrap">{turn.assistantResponse.message}</div>
+                          </div>
+                        ) : (
+                          <div className="p-3 bg-gray-50 rounded-lg border-l-4 border-gray-200">
+                            <div className="text-xs font-medium text-gray-600 mb-1">ASSISTANT RESPONSE</div>
+                            <div className="text-sm text-gray-500 italic">No response yet</div>
+                          </div>
+                        )}
                       </div>
 
                       {/* Evaluator Analysis */}
