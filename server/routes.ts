@@ -1190,12 +1190,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ? (successfulTrials.length / completedTrials.length) * 100
         : 100; // Default to 100% if no completed trials yet
       
+      // Calculate total responses and words from authentic trial data
+      const totalResponses = allTrials.reduce((sum, t) => sum + (t.totalMessages || 0), 0);
+      const totalWords = allTrials.reduce((sum, t) => sum + (t.totalWords || 0), 0);
+      
       const stats = {
         activeTrials: activeTrials.length,
         totalEndpoints: allEndpoints.length,
         healthyEndpoints: healthyEndpoints.length,
         avgResponseTime: Math.round(avgResponseTime),
-        successRate: Math.round(successRate * 10) / 10 // Round to 1 decimal place
+        successRate: Math.round(successRate * 10) / 10, // Round to 1 decimal place
+        totalResponses,
+        totalWords
       };
 
       res.json(stats);

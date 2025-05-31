@@ -62,6 +62,8 @@ export interface DashboardStats {
   healthyEndpoints: number;
   avgResponseTime: number;
   successRate: number;
+  totalResponses: number;
+  totalWords: number;
 }
 
 // Trial control state

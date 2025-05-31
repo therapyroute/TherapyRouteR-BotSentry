@@ -16,6 +16,19 @@ export function ActiveTrialsSection() {
     refetchInterval: 5000 // Refresh every 5 seconds
   });
 
+  const { data: stats } = useQuery<{
+    activeTrials: number;
+    totalEndpoints: number;
+    healthyEndpoints: number;
+    avgResponseTime: number;
+    successRate: number;
+    totalResponses: number;
+    totalWords: number;
+  }>({
+    queryKey: ['/api/dashboard/stats'],
+    refetchInterval: 5000
+  });
+
   // Listen for real-time updates
   useWebSocket();
 
@@ -49,13 +62,36 @@ export function ActiveTrialsSection() {
       </div>
 
       {activeTrials.length === 0 ? (
-        <Card className="text-center py-12">
+        <Card className="text-center py-8">
           <CardContent>
             <Play className="w-12 h-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">No active trials</h3>
             <p className="text-gray-600 mb-4">
               Start a new trial to begin testing your endpoints
             </p>
+            
+            {/* Overall System Metrics */}
+            <div className="grid grid-cols-3 gap-4 text-center mb-6">
+              <div className="bg-blue-50 rounded-md p-3">
+                <div className="text-lg font-semibold text-primary">
+                  {stats?.totalResponses || 0}
+                </div>
+                <div className="text-xs text-gray-600">Responses</div>
+              </div>
+              <div className="bg-green-50 rounded-md p-3">
+                <div className="text-lg font-semibold text-green-600">
+                  {stats?.totalWords || 0}
+                </div>
+                <div className="text-xs text-gray-600">Total Words</div>
+              </div>
+              <div className="bg-yellow-50 rounded-md p-3">
+                <div className="text-lg font-semibold text-yellow-600">
+                  {stats?.successRate || 0}%
+                </div>
+                <div className="text-xs text-gray-600">Success Rate</div>
+              </div>
+            </div>
+            
             <Link href="/trials">
               <Button>
                 <Plus className="w-4 h-4 mr-2" />
