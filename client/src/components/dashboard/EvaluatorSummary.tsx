@@ -39,7 +39,13 @@ export function EvaluatorSummary() {
   });
 
   if (!latestTrial) {
-    return null;
+    return (
+      <Card className="mb-6 border-purple-200">
+        <CardContent className="p-4 text-center text-gray-500">
+          <div className="text-sm">No completed trials found for evaluation analysis</div>
+        </CardContent>
+      </Card>
+    );
   }
 
   if (evaluations.length === 0) {
