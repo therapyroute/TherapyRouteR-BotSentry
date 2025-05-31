@@ -14,6 +14,10 @@ export function TrialControls({ trial }: TrialControlsProps) {
   const currentControlState = controlState(trial.status as any);
 
   const getProgressPercentage = () => {
+    if (trial.mode === 'autonomous') {
+      const maxTurns = trial.configData ? JSON.parse(trial.configData).maxTurns || 10 : 10;
+      return ((trial.currentTurn || 0) / maxTurns) * 100;
+    }
     if (!trial.sequenceData) return 0;
     const sequence = JSON.parse(trial.sequenceData);
     return ((trial.currentStep || 0) / sequence.length) * 100;
@@ -167,11 +171,15 @@ export function TrialControls({ trial }: TrialControlsProps) {
       {getStatusBadge()}
 
       {/* Progress Indicator for Active Trials */}
-      {['running', 'paused', 'starting'].includes(trial.status) && trial.sequenceData && (
+      {['running', 'paused', 'starting'].includes(trial.status) && (
         <div className="flex-1 max-w-xs">
           <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
             <span>
-              Step {trial.currentStep || 0} of {JSON.parse(trial.sequenceData).length}
+              {trial.mode === 'autonomous' ? (
+                `Turn ${trial.currentTurn || 0} of ${trial.configData ? JSON.parse(trial.configData).maxTurns || 10 : 10}`
+              ) : (
+                `Step ${trial.currentStep || 0} of ${trial.sequenceData ? JSON.parse(trial.sequenceData).length : 0}`
+              )}
             </span>
             <span>{Math.round(getProgressPercentage())}%</span>
           </div>
