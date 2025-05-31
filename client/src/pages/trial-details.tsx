@@ -9,6 +9,7 @@ import { ResilienceTracker } from "@/components/trial/ResilienceTracker";
 import { EvaluatorComments } from "@/components/trial/EvaluatorComments";
 import { ArrowLeft, Clock, MessageCircle, Target } from "lucide-react";
 import { Link } from "wouter";
+import { calculateTrialMetrics, formatResponseTime } from "@/lib/calculations";
 import type { Trial } from "@shared/schema";
 
 export default function TrialDetails() {
@@ -63,6 +64,9 @@ export default function TrialDetails() {
     );
   }
 
+  // Calculate authentic metrics from database values
+  const metrics = calculateTrialMetrics(trial);
+
   const formatTimestamp = (timestamp: number | Date) => {
     if (typeof timestamp === 'number') {
       return new Date(timestamp).toLocaleString();
@@ -114,7 +118,7 @@ export default function TrialDetails() {
               <MessageCircle className="w-5 h-5 text-blue-600" />
               <div>
                 <p className="text-sm font-medium text-gray-600">Messages</p>
-                <p className="text-2xl font-bold text-gray-900">{trial.totalMessages || 0}</p>
+                <p className="text-2xl font-bold text-gray-900">{metrics.totalMessages}</p>
               </div>
             </div>
           </CardContent>
@@ -127,7 +131,7 @@ export default function TrialDetails() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Avg Response</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {trial.averageResponseTime ? `${Math.round(trial.averageResponseTime)}ms` : 'N/A'}
+                  {formatResponseTime(metrics.averageResponseTime)}
                 </p>
               </div>
             </div>
@@ -141,7 +145,7 @@ export default function TrialDetails() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Success Rate</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {trial.totalMessages ? Math.round(((trial.successfulMessages || 0) / trial.totalMessages) * 100) : 0}%
+                  {metrics.successRate}%
                 </p>
               </div>
             </div>
@@ -153,8 +157,7 @@ export default function TrialDetails() {
             <div>
               <p className="text-sm font-medium text-gray-600">Duration</p>
               <p className="text-2xl font-bold text-gray-900">
-                {trial.startedAt && trial.completedAt ? 
-                  `${Math.round((Number(trial.completedAt) - Number(trial.startedAt)) / 1000)}s` : 'N/A'}
+                {metrics.duration > 0 ? `${metrics.duration}s` : 'N/A'}
               </p>
             </div>
           </CardContent>
