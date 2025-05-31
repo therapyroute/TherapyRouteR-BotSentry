@@ -492,7 +492,12 @@ export class SqliteStorage implements IStorage {
       if (value !== undefined) {
         const dbFieldName = fieldMapping[key] || key;
         fields.push(`${dbFieldName} = ?`);
-        values.push(value);
+        // Ensure only primitive values are passed to SQLite
+        if (typeof value === 'object' && value !== null) {
+          values.push(JSON.stringify(value));
+        } else {
+          values.push(value);
+        }
       }
     });
     
