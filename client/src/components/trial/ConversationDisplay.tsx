@@ -152,7 +152,9 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
                     </div>
                     
                     <div className={getMessageBubbleClass(conversation.sender)}>
-                      <p className="text-sm">{conversation.message}</p>
+                      <div className="text-sm whitespace-pre-wrap">
+                        {conversation.message}
+                      </div>
                       
                       {conversation.hasError && (
                         <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
