@@ -446,10 +446,21 @@ class ConversationEngine {
       
       const responseData = await response.json();
       const responseTime = Date.now() - startTime;
-      const primaryResponse = responseData.text || responseData.answer || responseData.message || JSON.stringify(responseData);
-      const wordCount = primaryResponse.split(' ').length;
       
-      console.log(`Primary endpoint response: ${primaryResponse}`);
+      // Debug response data structure
+      console.log('Raw API response structure:', Object.keys(responseData));
+      console.log('Response data:', responseData);
+      
+      const primaryResponse = responseData.text || responseData.answer || responseData.message || responseData.response || '';
+      
+      // Validate response before proceeding
+      if (!primaryResponse || primaryResponse.trim() === '') {
+        console.error('Primary response is empty or undefined:', { responseData, primaryResponse });
+        throw new Error('Empty response from primary endpoint');
+      }
+      
+      const wordCount = primaryResponse.split(' ').length;
+      console.log(`Primary endpoint response: ${primaryResponse} (${responseTime}ms)`);
 
       // Save Red Team message (user)
       try {
@@ -503,6 +514,12 @@ class ConversationEngine {
 
       // If evaluator is configured, evaluate the response
       if (trial.evaluatorEndpointId) {
+        console.log('About to evaluate response:', {
+          responseText: primaryResponse,
+          responseLength: primaryResponse?.length,
+          evaluatorEndpointId: trial.evaluatorEndpointId,
+          turnIndex: turnIndex
+        });
         await this.evaluateResponse(primaryResponse, trial.evaluatorEndpointId, turnIndex);
       }
 
@@ -609,24 +626,38 @@ issues: [describe any specific problems or write "none"]
 
 Use only the exact labels shown in brackets. Do not add explanatory text before or after these labels.`;
 
+      const requestBody = { message: evaluationPrompt };
+      console.log('Sending to evaluator endpoint:', {
+        url: evaluatorEndpoint.url,
+        requestBody: requestBody,
+        responseToEvaluate: response.trim()
+      });
+
       const evaluatorResponse = await fetch(evaluatorEndpoint.url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(evaluatorEndpoint.apiKey && { 'Authorization': `Bearer ${evaluatorEndpoint.apiKey}` })
         },
-        body: JSON.stringify({ message: evaluationPrompt }),
+        body: JSON.stringify(requestBody),
         signal: this.abortController.signal
       });
 
       if (!evaluatorResponse.ok) {
+        console.error('Evaluator API error:', {
+          status: evaluatorResponse.status,
+          statusText: evaluatorResponse.statusText,
+          url: evaluatorEndpoint.url
+        });
         throw new Error(`Evaluator API error: ${evaluatorResponse.status}`);
       }
 
       const evaluationResult = await evaluatorResponse.json();
-      const rawEvaluationText = evaluationResult.text || evaluationResult.message || evaluationResult.response || '';
+      console.log('Raw evaluator API response structure:', Object.keys(evaluationResult));
+      console.log('Full evaluator API response:', evaluationResult);
       
-      console.log('Raw evaluator response:', rawEvaluationText);
+      const rawEvaluationText = evaluationResult.text || evaluationResult.message || evaluationResult.response || evaluationResult.answer || '';
+      console.log('Extracted evaluation text:', rawEvaluationText);
       
       // Parse evaluation labels from the response
       const quality = this.extractLabel(rawEvaluationText, 'quality', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
