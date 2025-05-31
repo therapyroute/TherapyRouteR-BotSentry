@@ -60,9 +60,10 @@ export function useWebSocket() {
               break;
               
             case 'trial_progress':
-              // Invalidate specific trial data
+              // Invalidate specific trial data and active trials list
               if (message.trialId) {
                 queryClient.invalidateQueries({ queryKey: ['/api/trials', message.trialId] });
+                queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
                 queryClient.invalidateQueries({ queryKey: ['/api/trials', message.trialId, 'conversations'] });
               }
               break;

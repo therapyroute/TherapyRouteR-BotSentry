@@ -152,9 +152,16 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
                     </div>
                     
                     <div className={getMessageBubbleClass(conversation.sender)}>
-                      <div className="text-sm whitespace-pre-wrap">
-                        {conversation.message}
-                      </div>
+                      <div 
+                        className="text-sm whitespace-pre-wrap prose prose-sm max-w-none"
+                        dangerouslySetInnerHTML={{ 
+                          __html: conversation.message
+                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                            .replace(/^\s*(\d+)\.\s+/gm, '<br>$1. ')
+                            .replace(/\n/g, '<br>')
+                        }}
+                      />
                       
                       {conversation.hasError && (
                         <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
