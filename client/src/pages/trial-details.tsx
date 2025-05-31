@@ -12,10 +12,24 @@ import { Link } from "wouter";
 import type { Trial } from "@shared/schema";
 
 export default function TrialDetails() {
-  const params = useParams<{ id: string }>();
+  const params = useParams();
   const id = params.id;
   
   console.log('TrialDetails - params:', params, 'id:', id);
+  
+  if (!id) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="text-center py-12">
+          <h2 className="text-lg font-medium text-gray-900 mb-2">Trial Not Found</h2>
+          <p className="text-gray-600 mb-4">The requested trial could not be located.</p>
+          <Link href="/trials">
+            <Button>Return to Trials</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const { data: trial, isLoading: trialLoading } = useQuery<Trial>({
     queryKey: ['/api/trials', id],
