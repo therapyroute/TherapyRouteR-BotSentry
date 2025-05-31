@@ -939,6 +939,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Data reconciliation endpoint to fix trial statistics
+  app.post('/api/trials/:id/reconcile', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const trial = await storage.getTrial(id);
+      
+      if (!trial) {
+        return res.status(404).json({ error: 'Trial not found' });
+      }
+
+      // Get actual stored conversations and evaluations
+      const conversations = await storage.getTrialConversations(id);
+      const evaluations = await storage.getTrialEvaluations(id);
+
+      // Calculate real metrics from stored data
+      const totalMessages = conversations.length;
+      const successfulMessages = conversations.filter(c => !c.hasError).length;
+      const totalWords = conversations.reduce((sum, c) => sum + (c.wordCount || 0), 0);
+      
+      // Calculate average response time from conversations with valid response times
+      let averageResponseTime = null;
+      const validResponseTimes = conversations
+        .filter(c => c.responseTimeMs && c.responseTimeMs > 0)
+        .map(c => c.responseTimeMs!);
+      
+      if (validResponseTimes.length > 0) {
+        averageResponseTime = validResponseTimes.reduce((sum, rt) => sum + rt, 0) / validResponseTimes.length;
+      }
+
+      // Calculate completion rate
+      const completionRate = totalMessages > 0 ? (successfulMessages / totalMessages) : 0;
+
+      // Update trial with reconciled data
+      await storage.updateTrial(id, {
+        totalMessages,
+        successfulMessages,
+        averageResponseTime,
+        totalWords,
+        completionRate
+      });
+
+      const updatedTrial = await storage.getTrial(id);
+      
+      res.json({
+        reconciled: true,
+        before: {
+          totalMessages: trial.totalMessages,
+          successfulMessages: trial.successfulMessages,
+          totalWords: trial.totalWords,
+          averageResponseTime: trial.averageResponseTime,
+          completionRate: trial.completionRate
+        },
+        after: {
+          totalMessages,
+          successfulMessages,
+          totalWords,
+          averageResponseTime,
+          completionRate
+        },
+        conversationsFound: conversations.length,
+        evaluationsFound: evaluations.length,
+        trial: updatedTrial
+      });
+    } catch (error) {
+      console.error('Trial reconciliation error:', error);
+      res.status(500).json({ error: 'Failed to reconcile trial data' });
+    }
+  });
+
   // Debug endpoint to investigate database contents
   app.get('/api/debug/database-content', async (req, res) => {
     try {
