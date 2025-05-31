@@ -154,7 +154,7 @@ export default function TrialDetails() {
               <p className="text-sm font-medium text-gray-600">Duration</p>
               <p className="text-2xl font-bold text-gray-900">
                 {trial.startedAt && trial.completedAt ? 
-                  `${Math.round((trial.completedAt - trial.startedAt) / 1000)}s` : 'N/A'}
+                  `${Math.round((Number(trial.completedAt) - Number(trial.startedAt)) / 1000)}s` : 'N/A'}
               </p>
             </div>
           </CardContent>
@@ -198,7 +198,7 @@ export default function TrialDetails() {
               <CardTitle>Conversation History</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <ConversationDisplay trialId={trial.id} />
+              <ConversationDisplay trialId={id} />
             </CardContent>
           </Card>
         </div>
@@ -209,18 +209,18 @@ export default function TrialDetails() {
               <CardTitle>Evaluation Results</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <EvaluationDisplay trialId={trial.id} />
+              <EvaluationDisplay trialId={id} />
             </CardContent>
           </Card>
         </div>
       </div>
 
       {/* Detailed Evaluator Comments */}
-      <EvaluatorComments trialId={trial.id} />
+      <EvaluatorComments trialId={id} />
       
       {/* Bot Resilience Analysis */}
       {trial.evaluatorEndpointId && (
-        <ResilienceTracker trialId={trial.id} />
+        <ResilienceTracker trialId={id} />
       )}
     </div>
   );
