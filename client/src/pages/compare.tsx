@@ -36,7 +36,11 @@ export default function Compare() {
     queryKey: ['/api/trials']
   });
 
-  const completedTrials = trials.filter(t => ['completed', 'failed'].includes(t.status));
+  // Include running trials that have evaluation data for meaningful comparison
+  const comparableTrials = trials.filter(t => 
+    ['completed', 'failed', 'running'].includes(t.status) && 
+    t.evaluatorEndpointId // Only trials with evaluator configured
+  );
 
   // Fetch evaluations and conversations for selected trials
   const evaluationsQueries = [
@@ -242,7 +246,7 @@ export default function Compare() {
               Select up to 3 completed trials to compare their performance metrics.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {completedTrials.map(trial => (
+              {comparableTrials.map(trial => (
                 <div
                   key={trial.id}
                   className={`p-3 border rounded-lg cursor-pointer transition-colors ${
@@ -266,9 +270,9 @@ export default function Compare() {
                 </div>
               ))}
             </div>
-            {completedTrials.length === 0 && (
+            {comparableTrials.length === 0 && (
               <p className="text-center py-8 text-gray-500">
-                No completed trials available for comparison
+                No trials with evaluation data available for comparison
               </p>
             )}
           </div>
@@ -674,13 +678,13 @@ export default function Compare() {
         </div>
       )}
 
-      {selectedTrials.length === 0 && completedTrials.length > 0 && (
+      {selectedTrials.length === 0 && comparableTrials.length > 0 && (
         <Card className="text-center py-12">
           <CardContent>
             <BarChart3 className="w-12 h-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">Select trials to compare</h3>
             <p className="text-gray-600">
-              Choose up to 3 completed trials to analyze their performance metrics
+              Choose up to 3 trials with evaluation data to analyze their performance metrics
             </p>
           </CardContent>
         </Card>
