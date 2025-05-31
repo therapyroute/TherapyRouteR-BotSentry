@@ -280,7 +280,9 @@ export class SqliteStorage implements IStorage {
         apiKey: result.api_key,
         isActive: result.is_active === 1,
         starterMessage: result.starter_message,
-        createdAt: result.created_at
+        createdAt: result.created_at,
+        lastTested: result.last_tested,
+        averageResponseTime: result.average_response_time
       } as Endpoint;
     }
     return undefined;
@@ -294,7 +296,9 @@ export class SqliteStorage implements IStorage {
       apiKey: result.api_key,
       isActive: result.is_active === 1,
       starterMessage: result.starter_message,
-      createdAt: result.created_at
+      createdAt: result.created_at,
+      lastTested: result.last_tested,
+      averageResponseTime: result.average_response_time
     })) as Endpoint[];
   }
 

@@ -55,6 +55,8 @@ export function useWebSocket() {
               queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
               queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
               queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+              // Invalidate endpoints to show updated test results
+              queryClient.invalidateQueries({ queryKey: ['/api/endpoints'] });
               break;
               
             case 'trial_progress':
