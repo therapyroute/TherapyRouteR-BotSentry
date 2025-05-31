@@ -152,15 +152,15 @@ export default function Trials() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-4 sm:py-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 sm:mb-6 space-y-2 sm:space-y-0">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Trials</h1>
-          <p className="text-gray-600">Manage and monitor your testing trials</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Trials</h1>
+          <p className="text-sm sm:text-base text-gray-600">Manage and monitor your testing trials</p>
         </div>
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary/90">
+            <Button className="bg-primary hover:bg-primary/90 w-full sm:w-auto">
               <Plus className="w-4 h-4 mr-2" />
               New Trial
             </Button>

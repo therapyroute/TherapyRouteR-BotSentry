@@ -69,15 +69,15 @@ export default function Endpoints() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-4 sm:py-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 sm:mb-6 space-y-2 sm:space-y-0">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Endpoints</h1>
-          <p className="text-gray-600">Manage your Flowise endpoints</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Endpoints</h1>
+          <p className="text-sm sm:text-base text-gray-600">Manage your Flowise endpoints</p>
         </div>
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary/90">
+            <Button className="bg-primary hover:bg-primary/90 w-full sm:w-auto">
               <Plus className="w-4 h-4 mr-2" />
               Add Endpoint
             </Button>
@@ -102,25 +102,25 @@ export default function Endpoints() {
       <div className="grid gap-4">
         {endpoints.map((endpoint) => (
           <Card key={endpoint.id} className="hover:shadow-md transition-shadow">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="p-2 bg-blue-50 rounded-full">
-                    <Server className="w-5 h-5 text-primary" />
+            <CardHeader className="pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0">
+                <div className="flex items-center space-x-2 sm:space-x-3">
+                  <div className="p-1.5 sm:p-2 bg-blue-50 rounded-full">
+                    <Server className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
                   </div>
-                  <div>
-                    <CardTitle className="text-lg">{endpoint.name}</CardTitle>
-                    <p className="text-sm text-gray-600">{endpoint.description}</p>
+                  <div className="min-w-0 flex-1">
+                    <CardTitle className="text-base sm:text-lg truncate">{endpoint.name}</CardTitle>
+                    <p className="text-xs sm:text-sm text-gray-600 truncate">{endpoint.description}</p>
                   </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Badge variant="outline" className={getStatusColor(endpoint)}>
+                <div className="flex items-center space-x-1 sm:space-x-2">
+                  <Badge variant="outline" className={`${getStatusColor(endpoint)} text-xs`}>
                     {getStatusIcon(endpoint)}
-                    <span className="ml-1">
+                    <span className="ml-1 hidden sm:inline">
                       {endpoint.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </Badge>
-                  <Badge variant="secondary">
+                  <Badge variant="secondary" className="text-xs">
                     {endpoint.type}
                   </Badge>
                 </div>
