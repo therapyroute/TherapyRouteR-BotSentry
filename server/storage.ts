@@ -377,6 +377,7 @@ export class SqliteStorage implements IStorage {
         maxTurns: result.max_turns,
         currentTurn: result.current_turn,
         primaryEndpointId: result.primary_endpoint_id,
+        secondaryEndpointId: result.secondary_endpoint_id,
         evaluatorEndpointId: result.evaluator_endpoint_id
       } as Trial;
     }
@@ -406,6 +407,7 @@ export class SqliteStorage implements IStorage {
       maxTurns: result.max_turns,
       currentTurn: result.current_turn,
       primaryEndpointId: result.primary_endpoint_id,
+      secondaryEndpointId: result.secondary_endpoint_id,
       evaluatorEndpointId: result.evaluator_endpoint_id
     })) as Trial[];
   }
@@ -433,6 +435,7 @@ export class SqliteStorage implements IStorage {
       maxTurns: result.max_turns,
       currentTurn: result.current_turn,
       primaryEndpointId: result.primary_endpoint_id,
+      secondaryEndpointId: result.secondary_endpoint_id,
       evaluatorEndpointId: result.evaluator_endpoint_id
     })) as Trial[];
   }
