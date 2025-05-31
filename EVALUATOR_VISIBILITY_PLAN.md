@@ -2,55 +2,62 @@
 
 ## Current State Analysis
 
-### Existing Evaluator Components
-1. **EvaluationDisplay.tsx** - Shows evaluator responses in trial details
-2. **Dashboard metrics** - Includes evaluator endpoint health
-3. **Trial execution** - Evaluator runs during autonomous trials
+### Authentic Evaluator Data Structure
+Based on analysis of your trial data, the evaluator provides:
+- **Quality Ratings**: LOW/MEDIUM/HIGH assessments
+- **Accuracy Scores**: MEDIUM/HIGH evaluations
+- **Scope Analysis**: IN_SCOPE/OUT_OF_SCOPE determinations  
+- **Coherence Ratings**: LOW/MEDIUM/HIGH coherence scores
+- **Issue Detection**: Specific problems identified ("Response quality below expectations")
+- **Performance Metrics**: Real response times (1964ms, 1921ms, 6164ms)
+- **Raw Responses**: Complete evaluator output for transparency
 
 ### Current Issues Identified
-1. **Mobile Visibility**: Evaluator data may not be prominently displayed on mobile
-2. **Data Utilization**: Evaluator insights not effectively highlighted in UI
-3. **Reporting**: No dedicated evaluator analysis section
+1. **Mobile Visibility**: Rich evaluator data not prominently displayed on mobile interface
+2. **Data Utilization**: Quality/accuracy/scope insights buried in raw responses
+3. **Pattern Recognition**: No trend analysis of evaluator assessments over time
+4. **Issue Tracking**: Detected problems not highlighted for actionable insights
 
 ## Comprehensive Enhancement Plan
 
-### Phase 1: Evaluator Data Analysis & Reporting
-1. **Dashboard Evaluator Section**
-   - Add dedicated evaluator metrics panel
-   - Show evaluation quality trends over time
-   - Display evaluator response patterns
-   - Mobile-first responsive design
+### Phase 1: Mobile-First Evaluator Summary Cards
+1. **Evaluation Overview Panel** (Mobile Priority)
+   - Quality distribution chart (LOW: 2, MEDIUM: 8 evaluations from authentic data)
+   - Accuracy summary (MEDIUM/HIGH breakdown)
+   - Scope compliance rate (IN_SCOPE vs OUT_OF_SCOPE)
+   - Issue alert badges for detected problems
 
-2. **Evaluator Performance Metrics**
-   - Average evaluation response time
-   - Evaluation quality distribution
-   - Issue detection rate
-   - Evaluator endpoint utilization
+2. **Real-time Evaluation Indicators**
+   - Color-coded quality badges (RED: LOW, YELLOW: MEDIUM, GREEN: HIGH)
+   - Response time performance (1964ms avg from actual data)
+   - Issue count with expandable details
+   - Touch-optimized interaction design
 
-### Phase 2: Mobile-First UI Improvements
-1. **Mobile Evaluator Card**
-   - Prominent evaluator section in trial details
-   - Collapsible/expandable evaluator responses
-   - Touch-friendly evaluation navigation
-   - Summary badges for quick insights
+### Phase 2: Enhanced Evaluation Display
+1. **Structured Evaluation Cards**
+   - Parse quality/accuracy/scope into visual indicators
+   - Highlight detected issues prominently
+   - Show coherence ratings with progress bars
+   - Expandable raw response view for transparency
 
-2. **Responsive Design Enhancements**
-   - Stack evaluator data vertically on mobile
-   - Larger touch targets for evaluation interaction
-   - Optimized text sizing for mobile readability
+2. **Mobile Evaluation Navigation**
+   - Swipe between individual evaluations
+   - Quick filter by quality level (LOW/MEDIUM/HIGH)
+   - Timeline view of evaluation progression
+   - Touch-friendly issue detail expansion
 
-### Phase 3: Evaluator Data Utilization
-1. **Evaluation Summary Component**
-   - Extract key insights from evaluator responses
-   - Show evaluation labels (quality, accuracy, scope)
-   - Highlight critical issues detected
-   - Mobile-optimized summary cards
+### Phase 3: Evaluator Analytics Dashboard
+1. **Pattern Recognition Display**
+   - Quality trend analysis over conversation turns
+   - Issue category frequency (from authentic "Response quality below expectations")
+   - Scope compliance patterns
+   - Response time performance tracking
 
-2. **Evaluation Analytics**
-   - Evaluator usage statistics
-   - Quality trend analysis
-   - Issue categorization reporting
-   - Comparative evaluation metrics
+2. **Actionable Insights Panel**
+   - Critical issue summary for immediate attention
+   - Quality degradation alerts
+   - Evaluator performance metrics
+   - Comparative analysis between trials
 
 ### Phase 4: Enhanced Reporting Features
 1. **Evaluator Reports**
