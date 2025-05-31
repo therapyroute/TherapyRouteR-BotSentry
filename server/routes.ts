@@ -545,21 +545,13 @@ class ConversationEngine {
       if (trial.evaluatorEndpointId) {
         console.log('>>> EVALUATION CONDITION MET - PROCEEDING <<<');
         
-        // Ensure response data integrity by creating immutable copy
-        const responseForEvaluation = String(primaryResponse || '');
-        
-        // Critical fix: Pass the actual response data directly
-        if (responseForEvaluation && responseForEvaluation.trim() !== '') {
-          console.log('EVALUATION TRIGGER - Sending to evaluator:', {
-            responseLength: responseForEvaluation.length,
-            responsePreview: responseForEvaluation.substring(0, 50) + '...'
-          });
-          await this.evaluateResponse(responseForEvaluation, trial.evaluatorEndpointId, turnIndex);
-        } else {
-          console.error('EVALUATION SKIPPED - Empty response detected:', {
-            originalResponse: primaryResponse,
-            processedResponse: responseForEvaluation
-          });
+        // Direct evaluation call with validated data
+        try {
+          console.log('>>> CALLING EVALUATION FUNCTION <<<');
+          await this.evaluateResponse(primaryResponse, trial.evaluatorEndpointId, turnIndex);
+          console.log('>>> EVALUATION COMPLETED <<<');
+        } catch (evaluationError) {
+          console.error('Evaluation failed:', evaluationError);
         }
       }
 
@@ -612,73 +604,39 @@ class ConversationEngine {
     return '';
   }
 
-  private async evaluateResponse(response: string, evaluatorEndpointId: string, stepIndex: number): Promise<void> {
-    console.log('***** EVALUATION FUNCTION CALLED *****');
-    console.log('***** RESPONSE PARAMETER:', {
-      type: typeof response,
-      value: response,
-      length: response?.length,
-      isUndefined: response === undefined,
-      isNull: response === null,
-      isEmpty: response === '',
-      stringified: JSON.stringify(response)
-    });
+  /**
+   * Evaluate chatbot response using configured evaluator endpoint
+   * Single responsibility: Send response to evaluator and process results
+   */
+  private async evaluateResponse(responseText: string, evaluatorEndpointId: string, stepIndex: number): Promise<void> {
+    const startTime = Date.now();
     
+    console.log('=== EVALUATION STARTED ===');
+    console.log('Response text:', responseText.substring(0, 100) + '...');
+    console.log('Evaluator ID:', evaluatorEndpointId);
+    
+    // Validate inputs
+    if (!responseText?.trim()) {
+      console.error('Invalid response text for evaluation');
+      return;
+    }
+    
+    if (!evaluatorEndpointId) {
+      console.error('No evaluator endpoint ID provided');
+      return;
+    }
+
     try {
-      const evaluationStartTime = Date.now();
-      
-      console.log('EVALUATION DEBUG - Function entry:', {
-        responseType: typeof response,
-        responseValue: response,
-        responseLength: response?.length,
-        isUndefined: response === undefined,
-        isNull: response === null,
-        isEmpty: response === '',
-        evaluatorEndpointId,
-        stepIndex
-      });
-      
-      // Validate input response
-      if (!response || typeof response !== 'string' || response.trim() === '') {
-        console.log('EVALUATION DEBUG - Response validation failed, creating error evaluation');
-        await storage.createEvaluation({
-          conversationId: null,
-          trialId: this.trialId,
-          evaluationType: 'per_comment',
-          quality: 'LOW',
-          accuracy: 'LOW',
-          scope: 'OUT_OF_SCOPE',
-          coherence: 'LOW',
-          windowStart: null,
-          windowEnd: null,
-          windowQuality: null,
-          contextRetention: null,
-          conversationFlow: null,
-          consistency: null,
-          topicDrift: null,
-          overallQuality: null,
-          taskCompletion: null,
-          conversationSuccess: null,
-          keyStrengths: null,
-          keyWeaknesses: null,
-          summary: null,
-          issues: 'Received input is undefined; no evaluation can be conducted.',
-          rawResponse: '',
-          evaluatorResponseTimeMs: Date.now() - evaluationStartTime
-        });
-        return;
-      }
-      
       // Get evaluator endpoint
       const evaluatorEndpoint = await storage.getEndpoint(evaluatorEndpointId);
       if (!evaluatorEndpoint) {
         throw new Error('Evaluator endpoint not found');
       }
 
-      // Send response to evaluator bot for assessment
+      // Create evaluation prompt for Flowise endpoint
       const evaluationPrompt = `Evaluate this chatbot response using exactly this format:
 
-Response to evaluate: "${response.trim()}"
+Response to evaluate: "${responseText.trim()}"
 
 REQUIRED OUTPUT FORMAT (copy exactly):
 quality: [HIGH|MEDIUM|LOW]
@@ -690,10 +648,10 @@ issues: [describe any specific problems or write "none"]
 Use only the exact labels shown in brackets. Do not add explanatory text before or after these labels.`;
 
       const requestBody = { message: evaluationPrompt };
-      console.log('Sending to evaluator endpoint:', {
+      console.log('Sending evaluation request:', {
         url: evaluatorEndpoint.url,
-        requestBody: requestBody,
-        responseToEvaluate: response.trim()
+        responseLength: responseText.length,
+        responsePreview: responseText.substring(0, 50) + '...'
       });
 
       const evaluatorResponse = await fetch(evaluatorEndpoint.url, {
