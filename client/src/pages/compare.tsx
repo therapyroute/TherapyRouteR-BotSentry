@@ -64,9 +64,24 @@ export default function Compare() {
 
   // Calculate robustness metrics for each trial
   const calculateRobustnessMetrics = (trialId: string, evaluations: Evaluation[], conversations: Conversation[]): TrialRobustnessMetrics => {
+    if (evaluations.length === 0 || conversations.length === 0) {
+      return {
+        trialId,
+        evaluations,
+        conversations,
+        resilienceScore: 0,
+        accuracyDegree: 0,
+        maxStepsBeforeFailure: conversations.length,
+        scopeComplianceRate: 0,
+        issueCount: 0,
+        qualityDistribution: {},
+        avgResponseTime: 0
+      };
+    }
+
     const evalMetrics = calculateEvaluationMetrics(evaluations);
     
-    // Calculate max steps before scope failure (using scope field)
+    // Calculate max steps before scope failure
     const scopeFailures = evaluations.filter(e => e.scope === 'OUT_OF_SCOPE');
     const failureConversations = scopeFailures.map(e => 
       conversations.find(c => c.id === e.conversationId)
@@ -76,28 +91,36 @@ export default function Compare() {
       ? Math.min(...failureConversations.map(c => c!.step))
       : conversations.length;
 
-    // Calculate accuracy degree based on quality ratings
+    // Calculate accuracy degree based on quality ratings with actual data
     const qualityScores = evaluations
       .filter(e => e.quality)
       .map(e => {
         switch(e.quality?.toUpperCase()) {
           case 'HIGH': return 5;
+          case 'EXCELLENT': return 5;
+          case 'GOOD': return 4;
           case 'MEDIUM': return 3;
+          case 'AVERAGE': return 3;
           case 'LOW': return 1;
+          case 'POOR': return 1;
+          case 'VERY_POOR': return 1;
           default: return 3;
         }
       });
     
     const accuracyDegree = qualityScores.length > 0 
       ? qualityScores.reduce((sum, score) => sum + score, 0) / qualityScores.length 
-      : 0;
+      : 3; // Default to neutral if no quality data
 
     // Calculate scope compliance rate
     const scopeEvaluations = evaluations.filter(e => e.scope);
     const inScopeCount = scopeEvaluations.filter(e => e.scope === 'IN_SCOPE').length;
     const scopeComplianceRate = scopeEvaluations.length > 0 
       ? (inScopeCount / scopeEvaluations.length) * 100 
-      : 0;
+      : 100; // Assume compliant if no scope data
+
+    // Calculate issue count from evaluations with issues field
+    const issueCount = evaluations.filter(e => e.issues && e.issues.length > 0).length;
 
     return {
       trialId,
@@ -107,7 +130,7 @@ export default function Compare() {
       accuracyDegree,
       maxStepsBeforeFailure,
       scopeComplianceRate,
-      issueCount: evalMetrics.issueCount,
+      issueCount,
       qualityDistribution: evalMetrics.qualityDistribution,
       avgResponseTime: evalMetrics.avgResponseTime
     };
@@ -202,6 +225,36 @@ export default function Compare() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Data Debug Info */}
+      {selectedTrialData.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Data Status</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-sm space-y-2">
+              {selectedTrials.map((trialId, index) => {
+                const trial = selectedTrialData.find(t => t.id === trialId);
+                const evaluations = evaluationsQueries[index]?.data;
+                const conversations = conversationsQueries[index]?.data;
+                return (
+                  <div key={trialId} className="border rounded p-2">
+                    <div className="font-medium">{trial?.name}</div>
+                    <div>Evaluations: {evaluations?.length || 0}</div>
+                    <div>Conversations: {conversations?.length || 0}</div>
+                    {evaluations?.length > 0 && (
+                      <div className="text-xs mt-1">
+                        Sample eval: quality={evaluations[0].quality}, scope={evaluations[0].scope}, issues={evaluations[0].issues ? 'yes' : 'no'}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Comparison Results */}
       {selectedTrialData.length > 0 && robustnessData.length > 0 && (
