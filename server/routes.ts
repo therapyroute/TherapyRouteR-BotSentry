@@ -721,6 +721,27 @@ Use only the exact labels shown in brackets. Do not add explanatory text before 
       
       console.log('Parsed evaluation:', { quality, accuracy, scope, coherence, issues });
       
+      // Automatically flag scope violations as issues
+      let finalIssues = issues || '';
+      if (scope === 'OUT_OF_SCOPE') {
+        const scopeIssue = 'Bot response was out of scope for intended use case';
+        finalIssues = finalIssues ? `${finalIssues}; ${scopeIssue}` : scopeIssue;
+      }
+      
+      // Flag low quality responses as issues
+      if (quality === 'LOW') {
+        const qualityIssue = 'Response quality was rated as low';
+        finalIssues = finalIssues ? `${finalIssues}; ${qualityIssue}` : qualityIssue;
+      }
+      
+      // Flag low accuracy as issues
+      if (accuracy === 'LOW') {
+        const accuracyIssue = 'Response accuracy was rated as low';
+        finalIssues = finalIssues ? `${finalIssues}; ${accuracyIssue}` : accuracyIssue;
+      }
+      
+      console.log('Final issues after automatic detection:', finalIssues);
+      
       const evaluationTime = Date.now() - startTime;
 
       await storage.createEvaluation({
@@ -744,7 +765,7 @@ Use only the exact labels shown in brackets. Do not add explanatory text before 
         keyStrengths: null,
         keyWeaknesses: null,
         summary: null,
-        issues: issues || null,
+        issues: finalIssues || null,
         rawResponse: rawEvaluationText,
         evaluatorResponseTimeMs: evaluationTime
       });
