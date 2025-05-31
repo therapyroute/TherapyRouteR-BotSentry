@@ -689,7 +689,7 @@ Use only the exact labels shown in brackets. Do not add explanatory text before 
       
       console.log('Parsed evaluation:', { quality, accuracy, scope, coherence, issues });
       
-      const evaluationTime = Date.now() - evaluationStartTime;
+      const evaluationTime = Date.now() - startTime;
 
       await storage.createEvaluation({
         conversationId: null,
