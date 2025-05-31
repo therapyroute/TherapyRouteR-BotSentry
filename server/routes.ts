@@ -79,7 +79,7 @@ class ConversationEngine {
       await storage.updateTrialStatus(this.trialId, 'completed');
       await storage.updateTrial(this.trialId, {
         completionRate: 1.0,
-        completedAt: Date.now(),
+        completedAt: new Date(),
         totalMessages,
         successfulMessages,
         averageResponseTime,
@@ -1008,10 +1008,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Received trial data:', req.body);
       const trialData = insertTrialSchema.parse(req.body);
       console.log('Parsed trial data:', trialData);
-      const trial = await storage.createTrial({
-        ...trialData,
-        status: 'draft'
-      });
+      const trial = await storage.createTrial(trialData);
       res.status(201).json(trial);
     } catch (error) {
       console.error('Trial creation error:', error);

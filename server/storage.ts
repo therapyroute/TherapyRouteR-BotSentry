@@ -433,7 +433,7 @@ export class SqliteStorage implements IStorage {
       trial.primaryEndpointId, 
       trial.evaluatorEndpointId, 
       trial.mode, 
-      trial.status, 
+      'draft', // Always start as draft status
       trial.sequenceData, 
       trial.configData, 
       now,
