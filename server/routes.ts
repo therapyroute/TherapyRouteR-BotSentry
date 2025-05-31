@@ -535,6 +535,11 @@ class ConversationEngine {
 
       // If evaluator is configured, evaluate the response
       console.log('=== EVALUATION CHECKPOINT REACHED ===');
+      console.log('CHECKPOINT 1 - Response extracted:', {
+        type: typeof primaryResponse,
+        length: primaryResponse?.length,
+        preview: primaryResponse?.substring(0, 50)
+      });
       console.log('Evaluator check:', {
         hasEvaluatorId: !!trial.evaluatorEndpointId,
         evaluatorId: trial.evaluatorEndpointId,
@@ -542,17 +547,28 @@ class ConversationEngine {
         responseLength: primaryResponse?.length
       });
       
-      if (trial.evaluatorEndpointId) {
+      if (trial.evaluatorEndpointId && primaryResponse?.trim()) {
         console.log('>>> EVALUATION CONDITION MET - PROCEEDING <<<');
+        console.log('CHECKPOINT 2 - Before evaluation:', {
+          responseValid: !!primaryResponse?.trim(),
+          evaluatorId: trial.evaluatorEndpointId,
+          responseContent: primaryResponse.substring(0, 100)
+        });
         
-        // Direct evaluation call with validated data
+        // Direct evaluation call with explicit validation
         try {
           console.log('>>> CALLING EVALUATION FUNCTION <<<');
-          await this.evaluateResponse(primaryResponse, trial.evaluatorEndpointId, turnIndex);
+          await this.evaluateResponse(primaryResponse.trim(), trial.evaluatorEndpointId, turnIndex);
           console.log('>>> EVALUATION COMPLETED <<<');
         } catch (evaluationError) {
           console.error('Evaluation failed:', evaluationError);
         }
+      } else {
+        console.log('>>> EVALUATION SKIPPED - Missing data:', {
+          hasEvaluatorId: !!trial.evaluatorEndpointId,
+          hasValidResponse: !!primaryResponse?.trim(),
+          responseContent: primaryResponse
+        });
       }
 
       return { primaryResponse };
@@ -612,19 +628,31 @@ class ConversationEngine {
     const startTime = Date.now();
     
     console.log('=== EVALUATION STARTED ===');
-    console.log('Response text:', responseText.substring(0, 100) + '...');
-    console.log('Evaluator ID:', evaluatorEndpointId);
+    console.log('CHECKPOINT 3 - Evaluation received:', {
+      paramType: typeof responseText,
+      paramLength: responseText?.length,
+      paramContent: responseText?.substring(0, 50)
+    });
     
-    // Validate inputs
-    if (!responseText?.trim()) {
-      console.error('Invalid response text for evaluation');
+    // Immediate validation with detailed logging
+    if (!responseText || typeof responseText !== 'string' || responseText.trim() === '') {
+      console.error('EVALUATION ABORT: Invalid response text:', {
+        responseText,
+        type: typeof responseText,
+        length: responseText?.length
+      });
       return;
     }
     
     if (!evaluatorEndpointId) {
-      console.error('No evaluator endpoint ID provided');
+      console.error('EVALUATION ABORT: No evaluator endpoint ID');
       return;
     }
+    
+    console.log('EVALUATION VALIDATION PASSED:', {
+      responseLength: responseText.length,
+      responsePreview: responseText.substring(0, 50)
+    });
 
     try {
       // Get evaluator endpoint
@@ -647,9 +675,13 @@ issues: [describe any specific problems or write "none"]
 
 Use only the exact labels shown in brackets. Do not add explanatory text before or after these labels.`;
 
-      const requestBody = { message: evaluationPrompt };
+      const requestBody = { 
+        question: evaluationPrompt,
+        history: []
+      };
       console.log('Sending evaluation request:', {
         url: evaluatorEndpoint.url,
+        requestBody: requestBody,
         responseLength: responseText.length,
         responsePreview: responseText.substring(0, 50) + '...'
       });
