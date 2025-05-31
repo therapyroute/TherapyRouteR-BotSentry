@@ -86,6 +86,37 @@ class ConversationEngine {
         totalWords
       });
 
+      // Update endpoints with test results
+      const trial = await storage.getTrial(this.trialId);
+      if (trial && averageResponseTime) {
+        const now = Date.now();
+        
+        // Update primary endpoint
+        if (trial.primaryEndpointId) {
+          await storage.updateEndpoint(trial.primaryEndpointId, {
+            lastTested: now,
+            averageResponseTime: Math.round(averageResponseTime)
+          });
+        }
+        
+        // Update evaluator endpoint if used
+        if (trial.evaluatorEndpointId) {
+          await storage.updateEndpoint(trial.evaluatorEndpointId, {
+            lastTested: now
+          });
+        }
+        
+        // Update red team endpoint if autonomous mode
+        if (trial.mode === 'autonomous' && trial.configData) {
+          const config = JSON.parse(trial.configData);
+          if (config.redTeamEndpointId) {
+            await storage.updateEndpoint(config.redTeamEndpointId, {
+              lastTested: now
+            });
+          }
+        }
+      }
+
       broadcast({
         type: 'trial_completed',
         trialId: this.trialId
