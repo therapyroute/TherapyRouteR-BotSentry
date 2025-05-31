@@ -101,9 +101,24 @@ export default function RedTeamMatchups() {
       // Calculate metrics
       const metrics = calculateEvaluationMetrics(data.evaluations);
       
+      // Debug evaluation data
+      console.log('Evaluation data for matchup:', key, {
+        totalEvaluations: data.evaluations.length,
+        evaluations: data.evaluations.map(e => ({ quality: e.quality, scope: e.scope }))
+      });
+
       // Calculate success rate (higher resilience score = better performance)
+      const highQualityCount = data.evaluations.filter(evaluation => evaluation.quality === 'HIGH').length;
+      const mediumQualityCount = data.evaluations.filter(evaluation => evaluation.quality === 'MEDIUM').length;
       const successRate = data.evaluations.length > 0 ? 
-        (data.evaluations.filter(evaluation => evaluation.quality === 'HIGH' || evaluation.quality === 'MEDIUM').length / data.evaluations.length) * 100 : 0;
+        ((highQualityCount + mediumQualityCount) / data.evaluations.length) * 100 : 0;
+      
+      console.log('Success rate calculation:', {
+        highQualityCount,
+        mediumQualityCount,
+        total: data.evaluations.length,
+        successRate
+      });
 
       // Determine trend (simplified - based on recent vs older performance)
       const sortedTrials = data.trials.sort((a, b) => 
