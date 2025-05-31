@@ -175,10 +175,7 @@ class ConversationEngine {
       throw new Error('Trial not found');
     }
 
-    const config = trial.configData ? JSON.parse(trial.configData) : {};
-    console.log('Trial config data:', trial.configData);
-    console.log('Parsed config:', config);
-    const redTeamEndpointId = config.redTeamEndpointId;
+    const redTeamEndpointId = trial.secondaryEndpointId;
     console.log('Red Team endpoint ID:', redTeamEndpointId);
     
     if (!redTeamEndpointId) {

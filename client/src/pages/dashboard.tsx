@@ -3,7 +3,7 @@ import { QuickActionsSection } from "@/components/dashboard/QuickActionsSection"
 import { SystemHealthSection } from "@/components/dashboard/SystemHealthSection";
 import { EvaluatorSummary } from "@/components/dashboard/EvaluatorSummary";
 import { RecentTrialActivity } from "@/components/dashboard/RecentTrialActivity";
-import { RedTeamMatchups } from "@/components/dashboard/RedTeamMatchups";
+import RedTeamMatchups from "@/components/dashboard/RedTeamMatchups";
 
 export default function Dashboard() {
   return (

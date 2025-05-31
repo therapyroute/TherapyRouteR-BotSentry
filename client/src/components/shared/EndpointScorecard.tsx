@@ -82,7 +82,7 @@ export function EndpointScorecard() {
               const trialEvals: Evaluation[] = await response.json();
               
               // Find the red team endpoint name
-              const redTeam = endpoints.find(e => e.id === trial.redTeamEndpointId);
+              const redTeam = endpoints.find(e => e.id === trial.secondaryEndpointId);
               const redTeamName = redTeam?.name || 'Unknown Red Team';
               
               if (!redTeamStats.has(redTeamName)) {
@@ -169,7 +169,7 @@ export function EndpointScorecard() {
 
         const recentTrialScores = await Promise.all(
           sortedTrials.map(async (trial) => {
-            const redTeam = endpoints.find(e => e.id === trial.redTeamEndpointId);
+            const redTeam = endpoints.find(e => e.id === trial.secondaryEndpointId);
             
             // Get trial evaluations for score calculation
             try {
