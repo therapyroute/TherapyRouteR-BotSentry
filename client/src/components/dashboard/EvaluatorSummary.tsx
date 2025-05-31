@@ -30,6 +30,9 @@ export function EvaluatorSummary() {
 
   const completedTrials = trials.filter(t => t.status === 'completed');
   
+  // Debug logging
+  console.log('EvaluatorSummary - Trials:', trials.length, 'Completed:', completedTrials.length);
+  
   // Get evaluations for the most recent completed trial
   const latestTrial = completedTrials[0];
   const { data: evaluations = [] } = useQuery<EvaluationData[]>({
@@ -38,8 +41,18 @@ export function EvaluatorSummary() {
     refetchInterval: 10000
   });
 
-  if (!latestTrial || evaluations.length === 0) {
+  if (!latestTrial) {
     return null;
+  }
+
+  if (evaluations.length === 0) {
+    return (
+      <Card className="mb-6 border-purple-200">
+        <CardContent className="p-4 text-center text-gray-500">
+          <div className="text-sm">Loading evaluator data...</div>
+        </CardContent>
+      </Card>
+    );
   }
 
   // Calculate resilience metrics from authentic evaluation data
