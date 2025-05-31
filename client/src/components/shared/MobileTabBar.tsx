@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { BarChart3, Server, Activity, TrendingUp } from "lucide-react";
+import { BarChart3, Server, Activity } from "lucide-react";
 import { Link } from "wouter";
 import type { Trial } from "@shared/schema";
 
@@ -34,13 +34,6 @@ export function MobileTabBar() {
       icon: Activity,
       current: location === '/trials',
       badge: activeTrials.length > 0 ? activeTrials.length : null
-    },
-    {
-      name: 'Compare',
-      path: '/compare',
-      icon: TrendingUp,
-      current: location === '/compare',
-      badge: null
     }
   ];
 

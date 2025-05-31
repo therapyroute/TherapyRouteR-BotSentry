@@ -7,7 +7,6 @@ import Dashboard from "@/pages/dashboard";
 import Endpoints from "@/pages/endpoints";
 import Trials from "@/pages/trials";
 import TrialDetails from "@/pages/trial-details";
-import Compare from "@/pages/compare";
 import NotFound from "@/pages/not-found";
 import { AppHeader } from "@/components/shared/AppHeader";
 import { MobileTabBar } from "@/components/shared/MobileTabBar";
@@ -23,7 +22,6 @@ function Router() {
             <Route path="/endpoints" component={Endpoints} />
             <Route path="/trials" component={Trials} />
             <Route path="/trials/:id" component={TrialDetails} />
-            <Route path="/compare" component={Compare} />
             <Route component={NotFound} />
           </Switch>
         </div>
