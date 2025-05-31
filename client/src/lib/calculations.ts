@@ -56,13 +56,21 @@ export function formatResponseTime(timeMs: number): string {
  * Calculate comprehensive trial metrics
  */
 export function calculateTrialMetrics(trial: any): TrialMetrics {
+  // Handle both snake_case and camelCase field names from database transformation
+  const startedAt = trial.startedAt || trial.started_at;
+  const completedAt = trial.completedAt || trial.completed_at;
+  const successfulMessages = trial.successfulMessages || trial.successful_messages || 0;
+  const totalMessages = trial.totalMessages || trial.total_messages || 0;
+  const averageResponseTime = trial.averageResponseTime || trial.average_response_time || 0;
+  const totalWords = trial.totalWords || trial.total_words || 0;
+
   return {
-    duration: calculateTrialDuration(trial.startedAt, trial.completedAt),
-    completionRate: calculateCompletionRate(trial.successfulMessages, trial.totalMessages),
-    averageResponseTime: trial.averageResponseTime || 0,
-    successRate: calculateSuccessRate(trial.successfulMessages, trial.totalMessages),
-    totalWords: trial.totalWords || 0,
-    totalMessages: trial.totalMessages || 0
+    duration: calculateTrialDuration(startedAt, completedAt),
+    completionRate: calculateCompletionRate(successfulMessages, totalMessages),
+    averageResponseTime: averageResponseTime,
+    successRate: calculateSuccessRate(successfulMessages, totalMessages),
+    totalWords: totalWords,
+    totalMessages: totalMessages
   };
 }
 
