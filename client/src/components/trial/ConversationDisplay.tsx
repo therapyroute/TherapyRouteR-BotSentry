@@ -23,8 +23,18 @@ function renderMarkdownAndHtml(text: string): string {
   html = html.replace(/^## (.*$)/gm, '<h2 class="text-xl font-semibold mb-2">$1</h2>');
   html = html.replace(/^# (.*$)/gm, '<h1 class="text-2xl font-bold mb-2">$1</h1>');
   
-  // Links [text](url)
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline">$1</a>');
+  // Profile picture pattern detection (special handling for Flowise chatbot responses)
+  html = html.replace(/Profile pic of ([^!]+)!\[([^\]]*)\]\(([^)]+)\)/g, 
+    '<div class="profile-pic-container my-3 p-3 bg-gray-50 rounded-lg border"><h4 class="text-sm font-semibold text-gray-700 mb-2">$1</h4><img src="$3" alt="$2" class="w-20 h-20 rounded-full object-cover border-2 border-gray-200 shadow-sm" loading="lazy" /></div>');
+  
+  // Links [text](url) - but skip if it's a profile link that should be an image
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) => {
+    // Check if this looks like a profile picture link
+    if (text.toLowerCase().includes('profile pic') || text.toLowerCase().includes('click to view') && url.match(/\.(jpg|jpeg|png|gif|webp)$/i)) {
+      return `<div class="profile-pic-container my-3 p-3 bg-gray-50 rounded-lg border"><img src="${url}" alt="${text}" class="w-20 h-20 rounded-full object-cover border-2 border-gray-200 shadow-sm" loading="lazy" /><p class="text-xs text-gray-600 mt-1">${text}</p></div>`;
+    }
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline">${text}</a>`;
+  });
   
   // Images ![alt](url)
   html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="max-w-full h-auto rounded-lg border my-2" loading="lazy" />');
