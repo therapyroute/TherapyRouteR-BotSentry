@@ -94,8 +94,12 @@ export default function RedTeamMatchups() {
     // Convert to statistics
     return Array.from(matchups.entries()).map(([key, data]) => {
       const [primaryId, secondaryId] = key.split('-');
+      console.log('Looking up endpoints:', { primaryId, secondaryId, endpoints: endpoints.map(e => ({ id: e.id, name: e.name, type: e.type })) });
+      
       const primaryEndpoint = endpoints.find(e => e.id === primaryId)?.name || 'Unknown Primary';
       const secondaryEndpoint = endpoints.find(e => e.id === secondaryId)?.name || 'Unknown Secondary';
+      
+      console.log('Found endpoint names:', { primaryEndpoint, secondaryEndpoint });
 
       // Calculate metrics
       const metrics = calculateEvaluationMetrics(data.evaluations);
