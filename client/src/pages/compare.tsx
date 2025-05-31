@@ -277,6 +277,34 @@ export default function Compare() {
 
 
 
+      {/* Debug: Evaluation Data Analysis */}
+      {selectedTrialData.length > 0 && robustnessData.length > 0 && (
+        <Card className="mb-6 bg-gray-50 dark:bg-gray-900">
+          <CardHeader>
+            <CardTitle className="text-sm">Evaluation Data Analysis</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 text-xs">
+              {robustnessData.map(data => {
+                const trial = selectedTrialData.find(t => t.id === data.trialId);
+                const qualityValues = data.evaluations.map(e => e.quality).filter(Boolean);
+                const scopeValues = data.evaluations.map(e => e.scope).filter(Boolean);
+                const responseTimesCount = data.conversations.filter(c => c.responseTimeMs).length;
+                
+                return (
+                  <div key={data.trialId} className="border rounded p-2">
+                    <div className="font-medium">{trial?.name}</div>
+                    <div>Evaluations: {data.evaluations.length}, Quality samples: {qualityValues.slice(0,3).join(', ')}</div>
+                    <div>Scope samples: {scopeValues.slice(0,3).join(', ')}, Response times: {responseTimesCount}/{data.conversations.length}</div>
+                    <div>Calculated: Index={data.robustnessIndex.toFixed(1)}, Efficiency={data.conversationEfficiency.toFixed(1)}, Trend={data.qualityTrend}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Comparison Results */}
       {selectedTrialData.length > 0 && robustnessData.length > 0 && (
         <div className="space-y-6">
