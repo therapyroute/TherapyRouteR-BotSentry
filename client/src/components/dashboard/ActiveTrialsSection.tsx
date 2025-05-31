@@ -9,6 +9,7 @@ import { useWebSocket } from "@/hooks/useWebSocket";
 import { Plus, Play, Pause } from "lucide-react";
 import { Link } from "wouter";
 import type { Trial } from "@shared/schema";
+import { EvaluatorSummary } from "./EvaluatorSummary";
 
 export function ActiveTrialsSection() {
   const { data: activeTrials = [], isLoading } = useQuery<Trial[]>({
@@ -91,6 +92,9 @@ export function ActiveTrialsSection() {
                 <div className="text-xs text-gray-600">Success Rate</div>
               </div>
             </div>
+            
+            {/* Evaluator Intelligence Summary */}
+            <EvaluatorSummary />
             
             <Link href="/trials">
               <Button>

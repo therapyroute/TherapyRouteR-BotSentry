@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
 import { EvaluationDisplay } from "@/components/trial/EvaluationDisplay";
+import { ResilienceTracker } from "@/components/trial/ResilienceTracker";
 import { ArrowLeft, Clock, MessageCircle, Target } from "lucide-react";
 import { Link } from "wouter";
 import type { Trial } from "@shared/schema";
@@ -172,7 +173,7 @@ export default function TrialDetails() {
       )}
 
       {/* Conversation and Evaluation Results */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <div>
           <Card>
             <CardHeader>
@@ -195,6 +196,11 @@ export default function TrialDetails() {
           </Card>
         </div>
       </div>
+
+      {/* Bot Resilience Analysis */}
+      {trial.evaluatorEndpointId && (
+        <ResilienceTracker trialId={trial.id} />
+      )}
     </div>
   );
 }
