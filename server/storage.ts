@@ -590,12 +590,53 @@ export class SqliteStorage implements IStorage {
   // Evaluations
   async getEvaluation(id: string): Promise<Evaluation | undefined> {
     const stmt = this.db.prepare('SELECT * FROM evaluations WHERE id = ?');
-    return stmt.get(id) as Evaluation | undefined;
+    const result = stmt.get(id) as any;
+    if (result) {
+      return {
+        ...result,
+        conversationId: result.conversation_id,
+        trialId: result.trial_id,
+        evaluationType: result.evaluation_type,
+        windowStart: result.window_start,
+        windowEnd: result.window_end,
+        windowQuality: result.window_quality,
+        contextRetention: result.context_retention,
+        conversationFlow: result.conversation_flow,
+        topicDrift: result.topic_drift,
+        overallQuality: result.overall_quality,
+        taskCompletion: result.task_completion,
+        conversationSuccess: result.conversation_success,
+        keyStrengths: result.key_strengths,
+        keyWeaknesses: result.key_weaknesses,
+        rawResponse: result.raw_response,
+        evaluatorResponseTimeMs: result.evaluator_response_time_ms
+      } as Evaluation;
+    }
+    return undefined;
   }
 
   async getTrialEvaluations(trialId: string): Promise<Evaluation[]> {
     const stmt = this.db.prepare('SELECT * FROM evaluations WHERE trial_id = ? ORDER BY timestamp ASC');
-    return stmt.all(trialId) as Evaluation[];
+    const results = stmt.all(trialId) as any[];
+    return results.map(result => ({
+      ...result,
+      conversationId: result.conversation_id,
+      trialId: result.trial_id,
+      evaluationType: result.evaluation_type,
+      windowStart: result.window_start,
+      windowEnd: result.window_end,
+      windowQuality: result.window_quality,
+      contextRetention: result.context_retention,
+      conversationFlow: result.conversation_flow,
+      topicDrift: result.topic_drift,
+      overallQuality: result.overall_quality,
+      taskCompletion: result.task_completion,
+      conversationSuccess: result.conversation_success,
+      keyStrengths: result.key_strengths,
+      keyWeaknesses: result.key_weaknesses,
+      rawResponse: result.raw_response,
+      evaluatorResponseTimeMs: result.evaluator_response_time_ms
+    })) as Evaluation[];
   }
 
   async createEvaluation(evaluation: InsertEvaluation): Promise<Evaluation> {
