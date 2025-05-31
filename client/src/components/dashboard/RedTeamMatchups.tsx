@@ -114,7 +114,7 @@ export function RedTeamMatchups() {
                   <span className="font-medium text-blue-900">{matchup.primaryEndpoint}</span>
                   <span className="text-gray-500">vs</span>
                   <Target className="w-4 h-4 text-red-600" />
-                  <span className="font-medium text-red-900">{matchup.redTeamEndpoint}</span>
+                  <span className="font-medium text-red-900">{matchup.evaluatorEndpoint}</span>
                 </div>
                 <div className="text-xs text-gray-600">
                   Last tested: {matchup.lastTested}
