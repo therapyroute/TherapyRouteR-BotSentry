@@ -86,6 +86,7 @@ export default function Trials() {
       name: newTrial.name,
       description: newTrial.description,
       primaryEndpointId: newTrial.primaryEndpointId,
+      secondaryEndpointId: newTrial.redTeamEndpointId || null,
       evaluatorEndpointId: newTrial.evaluatorEndpointId === "none" ? null : newTrial.evaluatorEndpointId || null,
       mode: newTrial.mode,
       maxTurns: newTrial.maxTurns,
@@ -93,7 +94,6 @@ export default function Trials() {
       configData: JSON.stringify({
         maxRetries: 3,
         timeoutMs: 30000,
-        redTeamEndpointId: newTrial.redTeamEndpointId || null,
         evaluationConfig: {
           perComment: true,
           windowSize: 3,
