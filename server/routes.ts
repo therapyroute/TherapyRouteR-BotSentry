@@ -814,6 +814,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/endpoints/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const endpoint = await storage.getEndpoint(id);
+      
+      if (!endpoint) {
+        return res.status(404).json({ error: 'Endpoint not found' });
+      }
+      
+      res.json(endpoint);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch endpoint' });
+    }
+  });
+
   app.post('/api/endpoints', async (req, res) => {
     try {
       const endpointData = insertEndpointSchema.parse(req.body);
