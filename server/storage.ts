@@ -183,6 +183,7 @@ export class SqliteStorage implements IStorage {
         name TEXT NOT NULL,
         description TEXT,
         primary_endpoint_id TEXT REFERENCES endpoints(id),
+        secondary_endpoint_id TEXT REFERENCES endpoints(id),
         evaluator_endpoint_id TEXT REFERENCES endpoints(id),
         mode TEXT NOT NULL CHECK(mode IN ('sequential', 'multi-endpoint', 'autonomous')),
         status TEXT NOT NULL CHECK(status IN ('draft', 'ready', 'starting', 'running', 'paused', 'completed', 'failed', 'cancelled')),
@@ -472,6 +473,7 @@ export class SqliteStorage implements IStorage {
     // Map camelCase field names to snake_case database column names
     const fieldMapping: Record<string, string> = {
       'primaryEndpointId': 'primary_endpoint_id',
+      'secondaryEndpointId': 'secondary_endpoint_id',
       'evaluatorEndpointId': 'evaluator_endpoint_id',
       'sequenceData': 'sequence_data',
       'configData': 'config_data',
