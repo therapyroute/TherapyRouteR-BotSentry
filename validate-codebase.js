@@ -5,8 +5,8 @@
  * Automatically detects naming convention discrepancies and schema mismatches
  */
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
 
 // Color codes for console output
 const colors = {
