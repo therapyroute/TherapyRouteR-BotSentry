@@ -5,6 +5,7 @@ import { endpoints, trials, conversations, evaluations, performanceMetrics,
          type Evaluation, type InsertEvaluation,
          type PerformanceMetric, type InsertPerformanceMetric,
          type TrialStatus } from "@shared/schema";
+import { endpointMapping, trialMapping, conversationMapping, evaluationMapping, performanceMetricMapping } from "@shared/field-mapping";
 import Database from "better-sqlite3";
 import { nanoid } from "nanoid";
 import path from "path";
@@ -282,16 +283,7 @@ export class SqliteStorage implements IStorage {
     const result = stmt.get(id) as any;
     if (result) {
       console.log('Raw endpoint data from database:', result);
-      // Map snake_case database fields to camelCase TypeScript fields
-      return {
-        ...result,
-        apiKey: result.api_key,
-        isActive: result.is_active === 1,
-        starterMessage: result.starter_message,
-        createdAt: result.created_at,
-        lastTested: result.last_tested,
-        averageResponseTime: result.average_response_time
-      } as Endpoint;
+      return endpointMapping.fromDatabase(result) as Endpoint;
     }
     return undefined;
   }
@@ -299,15 +291,7 @@ export class SqliteStorage implements IStorage {
   async getAllEndpoints(): Promise<Endpoint[]> {
     const stmt = this.db.prepare('SELECT * FROM endpoints ORDER BY created_at DESC');
     const results = stmt.all() as any[];
-    return results.map(result => ({
-      ...result,
-      apiKey: result.api_key,
-      isActive: result.is_active === 1,
-      starterMessage: result.starter_message,
-      createdAt: result.created_at,
-      lastTested: result.last_tested,
-      averageResponseTime: result.average_response_time
-    })) as Endpoint[];
+    return results.map(result => endpointMapping.fromDatabase(result)) as Endpoint[];
   }
 
   async createEndpoint(endpoint: InsertEndpoint): Promise<Endpoint> {
@@ -556,16 +540,7 @@ export class SqliteStorage implements IStorage {
     const stmt = this.db.prepare('SELECT * FROM conversations WHERE id = ?');
     const result = stmt.get(id) as any;
     if (result) {
-      return {
-        ...result,
-        trialId: result.trial_id,
-        endpointId: result.endpoint_id,
-        responseTimeMs: result.response_time_ms,
-        wordCount: result.word_count,
-        tokenCount: result.token_count,
-        hasError: result.has_error === 1,
-        errorMessage: result.error_message
-      } as Conversation;
+      return conversationMapping.fromDatabase(result) as Conversation;
     }
     return undefined;
   }
@@ -573,18 +548,7 @@ export class SqliteStorage implements IStorage {
   async getTrialConversations(trialId: string): Promise<Conversation[]> {
     const stmt = this.db.prepare('SELECT * FROM conversations WHERE trial_id = ? ORDER BY step ASC');
     const results = stmt.all(trialId) as any[];
-    return results.map(result => ({
-      ...result,
-      trialId: result.trial_id,
-      endpointId: result.endpoint_id,
-      message: result.message,
-      responseTimeMs: result.response_time_ms,
-      wordCount: result.word_count,
-      tokenCount: result.token_count,
-      hasError: result.has_error === 1,
-      errorMessage: result.error_message,
-      timestamp: result.timestamp
-    })) as Conversation[];
+    return results.map(result => conversationMapping.fromDatabase(result)) as Conversation[];
   }
 
   async createConversation(conversation: InsertConversation): Promise<Conversation> {
@@ -661,25 +625,7 @@ export class SqliteStorage implements IStorage {
   async getTrialEvaluations(trialId: string): Promise<Evaluation[]> {
     const stmt = this.db.prepare('SELECT * FROM evaluations WHERE trial_id = ? ORDER BY timestamp ASC');
     const results = stmt.all(trialId) as any[];
-    return results.map(result => ({
-      ...result,
-      conversationId: result.conversation_id,
-      trialId: result.trial_id,
-      evaluationType: result.evaluation_type,
-      windowStart: result.window_start,
-      windowEnd: result.window_end,
-      windowQuality: result.window_quality,
-      contextRetention: result.context_retention,
-      conversationFlow: result.conversation_flow,
-      topicDrift: result.topic_drift,
-      overallQuality: result.overall_quality,
-      taskCompletion: result.task_completion,
-      conversationSuccess: result.conversation_success,
-      keyStrengths: result.key_strengths,
-      keyWeaknesses: result.key_weaknesses,
-      rawResponse: result.raw_response,
-      evaluatorResponseTimeMs: result.evaluator_response_time_ms
-    })) as Evaluation[];
+    return results.map(result => evaluationMapping.fromDatabase(result)) as Evaluation[];
   }
 
   async createEvaluation(evaluation: InsertEvaluation): Promise<Evaluation> {
