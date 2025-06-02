@@ -239,6 +239,17 @@ class ConversationEngine {
       conversationHistory.push(`User: ${userMessage}`);
       conversationHistory.push(`Assistant: ${primaryResponse}`);
 
+      // Evaluate the primary bot response if evaluator is configured
+      const trial = await storage.getTrial(this.trialId);
+      if (trial?.evaluatorEndpointId && primaryResponse?.trim()) {
+        try {
+          console.log(`Evaluating response for turn ${turn + 1}`);
+          await this.evaluateResponse(primaryResponse.trim(), trial.evaluatorEndpointId, turn);
+        } catch (evaluationError) {
+          console.error(`Evaluation failed for turn ${turn + 1}:`, evaluationError);
+        }
+      }
+
       // Check if this was the last turn
       if (turn + 1 >= this.maxTurns) {
         console.log(`Autonomous trial ${this.trialId} completed after ${turn + 1} turns`);
