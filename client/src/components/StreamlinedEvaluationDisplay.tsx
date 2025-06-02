@@ -2,20 +2,34 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { parseEvaluationResponse } from '@/lib/evaluation-parser';
 import { ChevronDown, ChevronUp, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 interface StreamlinedEvaluationDisplayProps {
   trialId: string;
+  maxHeight?: string;
 }
 
-export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationDisplayProps) {
+export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "500px" }: StreamlinedEvaluationDisplayProps) {
   const [expandedEvaluation, setExpandedEvaluation] = useState<string | null>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   
   const { data: evaluations = [], isLoading } = useQuery<any[]>({
-    queryKey: [`/api/trials/${trialId}/evaluations`]
+    queryKey: [`/api/trials/${trialId}/evaluations`],
+    refetchInterval: 2000 // Refresh every 2 seconds for real-time updates
   });
+
+  // Auto-scroll to bottom when new evaluations arrive
+  useEffect(() => {
+    if (scrollAreaRef.current && evaluations.length > 0) {
+      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
+    }
+  }, [evaluations]);
 
   if (isLoading) {
     return (
@@ -34,7 +48,10 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
     return (
       <Card>
         <CardContent className="p-4">
-          <p className="text-sm text-gray-600">No evaluations available.</p>
+          <div className="text-center py-8 text-muted-foreground">
+            <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
+            <p className="text-sm">No evaluations available yet</p>
+          </div>
         </CardContent>
       </Card>
     );
@@ -57,18 +74,21 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
   };
 
   return (
-    <div className="space-y-3">
-      {evaluations.map((evaluation, index) => {
-        const parsed = parseEvaluationResponse(evaluation.rawResponse || '');
-        const isExpanded = expandedEvaluation === evaluation.id;
-        
-        // Determine evaluation type
-        const isWindowEval = parsed.windowQuality || parsed.contextRetention;
-        const isEndOfTrialEval = parsed.overallQuality || parsed.trialOverallStatus;
-        const evalType = isEndOfTrialEval ? 'End-of-Trial' : isWindowEval ? 'Window' : 'Per-Comment';
-        
-        return (
-          <Card key={evaluation.id} className="border-l-4 border-l-blue-500">
+    <Card>
+      <CardContent className="p-0">
+        <ScrollArea ref={scrollAreaRef} style={{ height: maxHeight }} className="p-2 sm:p-4">
+          <div className="space-y-3">
+            {evaluations.map((evaluation, index) => {
+              const parsed = parseEvaluationResponse(evaluation.rawResponse || '');
+              const isExpanded = expandedEvaluation === evaluation.id;
+              
+              // Determine evaluation type
+              const isWindowEval = parsed.windowQuality || parsed.contextRetention;
+              const isEndOfTrialEval = parsed.overallQuality || parsed.trialOverallStatus;
+              const evalType = isEndOfTrialEval ? 'End-of-Trial' : isWindowEval ? 'Window' : 'Per-Comment';
+              
+              return (
+                <Card key={evaluation.id} className="border-l-4 border-l-blue-500">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -255,8 +275,11 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
               )}
             </CardContent>
           </Card>
-        );
-      })}
-    </div>
+          );
+        })}
+          </div>
+        </ScrollArea>
+      </CardContent>
+    </Card>
   );
 }

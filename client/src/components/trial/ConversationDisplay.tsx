@@ -190,7 +190,7 @@ export function ConversationDisplay({ trialId, maxHeight = "500px" }: Conversati
   return (
     <Card>
       <CardContent className="p-0">
-        <ScrollArea style={{ height: maxHeight }} className="p-2 sm:p-4">
+        <ScrollArea ref={scrollAreaRef} style={{ height: maxHeight }} className="p-2 sm:p-4">
           <div className="space-y-2 sm:space-y-3">
             {sortedConversations.map((conversation) => (
               <div key={conversation.id} className="space-y-1 sm:space-y-2">
