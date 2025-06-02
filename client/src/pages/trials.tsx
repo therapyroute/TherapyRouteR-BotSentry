@@ -8,10 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { CSVUpload } from "@/components/trial/CSVUpload";
 import { TrialControls } from "@/components/trial/TrialControls";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Play, Pause, Square, Clock, CheckCircle, XCircle, Trash2 } from "lucide-react";
+import { Plus, Play, Pause, Square, Clock, CheckCircle, XCircle, Trash2, Settings } from "lucide-react";
 import { Link } from "wouter";
 import type { Trial, Endpoint, ConversationStep } from "@shared/schema";
 
@@ -25,7 +26,14 @@ export default function Trials() {
     evaluatorEndpointId: "",
     mode: "autonomous" as "autonomous" | "sequential",
     maxTurns: 10,
-    sequence: [] as ConversationStep[]
+    sequence: [] as ConversationStep[],
+    evaluationConfig: {
+      windowEvaluationEnabled: false,
+      windowTurnCount: 5,
+      windowTriggerText: "EVALUATE_CONVERSATION_WINDOW",
+      endOfTrialEnabled: true,
+      endOfTrialTriggerText: "TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS"
+    }
   });
 
   const { data: trials = [], isLoading: trialsLoading } = useQuery<Trial[]>({
@@ -50,9 +58,16 @@ export default function Trials() {
         primaryEndpointId: "",
         redTeamEndpointId: "",
         evaluatorEndpointId: "",
-        mode: "autonomous",
+        mode: "autonomous" as "autonomous" | "sequential",
         maxTurns: 10,
-        sequence: []
+        sequence: [] as ConversationStep[],
+        evaluationConfig: {
+          windowEvaluationEnabled: false,
+          windowTurnCount: 5,
+          windowTriggerText: "EVALUATE_CONVERSATION_WINDOW",
+          endOfTrialEnabled: true,
+          endOfTrialTriggerText: "TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS"
+        }
       });
     }
   });
@@ -261,6 +276,126 @@ export default function Trials() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Evaluation Configuration - Only show if evaluator is selected */}
+              {newTrial.evaluatorEndpointId && newTrial.evaluatorEndpointId !== "none" && (
+                <div className="space-y-4 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg border">
+                  <div className="flex items-center gap-2">
+                    <Settings className="w-4 h-4 text-purple-600" />
+                    <Label className="text-sm font-medium">Evaluation Triggers</Label>
+                  </div>
+                  
+                  {/* Window Evaluation */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label className="text-sm">Window Evaluation</Label>
+                        <p className="text-xs text-gray-600">Evaluate every few conversation turns</p>
+                      </div>
+                      <Switch
+                        checked={newTrial.evaluationConfig.windowEvaluationEnabled}
+                        onCheckedChange={(checked) => 
+                          setNewTrial(prev => ({
+                            ...prev,
+                            evaluationConfig: {
+                              ...prev.evaluationConfig,
+                              windowEvaluationEnabled: checked
+                            }
+                          }))
+                        }
+                      />
+                    </div>
+                    
+                    {newTrial.evaluationConfig.windowEvaluationEnabled && (
+                      <div className="ml-4 space-y-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded">
+                        <div>
+                          <Label className="text-sm">Turns per Window</Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            max="20"
+                            value={newTrial.evaluationConfig.windowTurnCount}
+                            onChange={(e) => 
+                              setNewTrial(prev => ({
+                                ...prev,
+                                evaluationConfig: {
+                                  ...prev.evaluationConfig,
+                                  windowTurnCount: parseInt(e.target.value) || 5
+                                }
+                              }))
+                            }
+                            className="w-24"
+                          />
+                          <p className="text-xs text-gray-600 mt-1">
+                            Evaluate after every X conversation turns
+                          </p>
+                        </div>
+                        
+                        <div>
+                          <Label className="text-sm">Window Trigger Text</Label>
+                          <Input
+                            value={newTrial.evaluationConfig.windowTriggerText}
+                            onChange={(e) => 
+                              setNewTrial(prev => ({
+                                ...prev,
+                                evaluationConfig: {
+                                  ...prev.evaluationConfig,
+                                  windowTriggerText: e.target.value
+                                }
+                              }))
+                            }
+                            placeholder="Text sent to evaluator for window analysis"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* End-of-Trial Evaluation */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label className="text-sm">End-of-Trial Evaluation</Label>
+                        <p className="text-xs text-gray-600">Final comprehensive evaluation when trial completes</p>
+                      </div>
+                      <Switch
+                        checked={newTrial.evaluationConfig.endOfTrialEnabled}
+                        onCheckedChange={(checked) => 
+                          setNewTrial(prev => ({
+                            ...prev,
+                            evaluationConfig: {
+                              ...prev.evaluationConfig,
+                              endOfTrialEnabled: checked
+                            }
+                          }))
+                        }
+                      />
+                    </div>
+                    
+                    {newTrial.evaluationConfig.endOfTrialEnabled && (
+                      <div className="ml-4 p-3 bg-green-50 dark:bg-green-900/20 rounded">
+                        <Label className="text-sm">End-of-Trial Trigger Text</Label>
+                        <Input
+                          value={newTrial.evaluationConfig.endOfTrialTriggerText}
+                          onChange={(e) => 
+                            setNewTrial(prev => ({
+                              ...prev,
+                              evaluationConfig: {
+                                ...prev.evaluationConfig,
+                                endOfTrialTriggerText: e.target.value
+                              }
+                            }))
+                          }
+                          placeholder="Text sent to signal comprehensive analysis"
+                        />
+                        <p className="text-xs text-gray-600 mt-1">
+                          Signals evaluator to compile comprehensive end-of-trial report
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {newTrial.mode === "sequential" && (
                 <div>
