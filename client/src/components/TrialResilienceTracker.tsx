@@ -91,7 +91,7 @@ export function TrialResilienceTracker({ trialId }: TrialResilienceTrackerProps)
                 {currentMetrics.turnsToFailure ?? 'N/A'}
               </div>
               <div className="text-sm text-gray-600">Turns Till Fail</div>
-              {comparison?.turnsImprovement !== null && comparison && (
+              {comparison && comparison.turnsImprovement !== null && (
                 <div className="flex items-center justify-center gap-1 mt-1">
                   {comparison.turnsImprovement > 0 ? (
                     <TrendingUp className="w-3 h-3 text-green-600" />

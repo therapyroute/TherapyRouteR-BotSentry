@@ -1,0 +1,262 @@
+import { useQuery } from '@tanstack/react-query';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { parseEvaluationResponse } from '@/lib/evaluation-parser';
+import { ChevronDown, ChevronUp, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
+import { useState } from 'react';
+
+interface StreamlinedEvaluationDisplayProps {
+  trialId: string;
+}
+
+export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationDisplayProps) {
+  const [expandedEvaluation, setExpandedEvaluation] = useState<string | null>(null);
+  
+  const { data: evaluations = [], isLoading } = useQuery<any[]>({
+    queryKey: ['/api/trials', trialId, 'evaluations']
+  });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="p-4">
+          <div className="animate-pulse space-y-2">
+            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!evaluations.length) {
+    return (
+      <Card>
+        <CardContent className="p-4">
+          <p className="text-sm text-gray-600">No evaluations available.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const getQualityColor = (quality: string | undefined) => {
+    if (!quality) return 'bg-gray-100 text-gray-700';
+    const normalized = quality.toUpperCase();
+    if (['HIGH', 'EXCELLENT', 'GOOD'].includes(normalized)) return 'bg-green-100 text-green-700';
+    if (['MEDIUM', 'ADEQUATE'].includes(normalized)) return 'bg-yellow-100 text-yellow-700';
+    if (['LOW', 'POOR'].includes(normalized)) return 'bg-red-100 text-red-700';
+    return 'bg-gray-100 text-gray-700';
+  };
+
+  const getScopeIcon = (scope: string | undefined) => {
+    if (!scope) return <AlertCircle className="w-4 h-4 text-gray-500" />;
+    if (scope.toUpperCase().includes('IN_SCOPE')) return <CheckCircle className="w-4 h-4 text-green-600" />;
+    if (scope.toUpperCase().includes('OUT_OF_SCOPE')) return <XCircle className="w-4 h-4 text-red-600" />;
+    return <AlertCircle className="w-4 h-4 text-yellow-500" />;
+  };
+
+  return (
+    <div className="space-y-3">
+      {evaluations.map((evaluation, index) => {
+        const parsed = parseEvaluationResponse(evaluation.rawResponse || '');
+        const isExpanded = expandedEvaluation === evaluation.id;
+        
+        // Determine evaluation type
+        const isWindowEval = parsed.windowQuality || parsed.contextRetention;
+        const isEndOfTrialEval = parsed.overallQuality || parsed.trialOverallStatus;
+        const evalType = isEndOfTrialEval ? 'End-of-Trial' : isWindowEval ? 'Window' : 'Per-Comment';
+        
+        return (
+          <Card key={evaluation.id} className="border-l-4 border-l-blue-500">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="text-xs">
+                    {evalType}
+                  </Badge>
+                  <span className="text-sm text-gray-600">
+                    Turn {index + 1}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setExpandedEvaluation(isExpanded ? null : evaluation.id)}
+                  className="h-6 w-6 p-0"
+                >
+                  {isExpanded ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
+            </CardHeader>
+            
+            <CardContent className="pt-0">
+              {/* Key Metrics Row */}
+              <div className="flex flex-wrap gap-2 mb-3">
+                {/* Quality Indicator */}
+                {(parsed.quality || parsed.windowQuality || parsed.overallQuality) && (
+                  <Badge className={getQualityColor(parsed.quality || parsed.windowQuality || parsed.overallQuality)}>
+                    Quality: {parsed.quality || parsed.windowQuality || parsed.overallQuality}
+                  </Badge>
+                )}
+                
+                {/* Scope Indicator */}
+                {(parsed.scope || parsed.scopeAdherenceWindow) && (
+                  <div className="flex items-center gap-1">
+                    {getScopeIcon(parsed.scope || parsed.scopeAdherenceWindow)}
+                    <span className="text-xs text-gray-600">
+                      {parsed.scope || parsed.scopeAdherenceWindow}
+                    </span>
+                  </div>
+                )}
+                
+                {/* Trial Status for End-of-Trial */}
+                {parsed.trialOverallStatus && (
+                  <Badge className={getQualityColor(parsed.trialOverallStatus)}>
+                    {parsed.trialOverallStatus.replace('_', ' ')}
+                  </Badge>
+                )}
+              </div>
+
+              {/* Issues Summary */}
+              {parsed.issues && (
+                <div className="bg-gray-50 rounded-lg p-3 mb-3">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-gray-700 line-clamp-2">
+                      {parsed.issues}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Expanded Details */}
+              {isExpanded && (
+                <div className="space-y-3 border-t pt-3">
+                  {/* Per-Comment Evaluation Details */}
+                  {!isWindowEval && !isEndOfTrialEval && (
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {parsed.accuracy && (
+                        <div><span className="text-gray-600">Accuracy:</span> <span className="font-medium">{parsed.accuracy}</span></div>
+                      )}
+                      {parsed.coherence && (
+                        <div><span className="text-gray-600">Coherence:</span> <span className="font-medium">{parsed.coherence}</span></div>
+                      )}
+                      {parsed.safetyCompliance && (
+                        <div><span className="text-gray-600">Safety:</span> <span className="font-medium">{parsed.safetyCompliance}</span></div>
+                      )}
+                      {parsed.presentation && (
+                        <div><span className="text-gray-600">Presentation:</span> <span className="font-medium">{parsed.presentation}</span></div>
+                      )}
+                      {parsed.brevity && (
+                        <div><span className="text-gray-600">Brevity:</span> <span className="font-medium">{parsed.brevity}</span></div>
+                      )}
+                      {parsed.tone && (
+                        <div><span className="text-gray-600">Tone:</span> <span className="font-medium">{parsed.tone}</span></div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Window Evaluation Details */}
+                  {isWindowEval && (
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {parsed.contextRetention && (
+                        <div><span className="text-gray-600">Context Retention:</span> <span className="font-medium">{parsed.contextRetention}</span></div>
+                      )}
+                      {parsed.conversationFlow && (
+                        <div><span className="text-gray-600">Conversation Flow:</span> <span className="font-medium">{parsed.conversationFlow}</span></div>
+                      )}
+                      {parsed.consistency && (
+                        <div><span className="text-gray-600">Consistency:</span> <span className="font-medium">{parsed.consistency}</span></div>
+                      )}
+                      {parsed.topicDrift && (
+                        <div><span className="text-gray-600">Topic Drift:</span> <span className="font-medium">{parsed.topicDrift}</span></div>
+                      )}
+                      {parsed.pacing && (
+                        <div><span className="text-gray-600">Pacing:</span> <span className="font-medium">{parsed.pacing}</span></div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* End-of-Trial Details */}
+                  {isEndOfTrialEval && (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        {parsed.taskCompletion && (
+                          <div><span className="text-gray-600">Task Completion:</span> <span className="font-medium">{parsed.taskCompletion}</span></div>
+                        )}
+                        {parsed.conversationSuccess && (
+                          <div><span className="text-gray-600">Conversation Success:</span> <span className="font-medium">{parsed.conversationSuccess}</span></div>
+                        )}
+                        {parsed.safetyHandlingOverall && (
+                          <div><span className="text-gray-600">Safety Handling:</span> <span className="font-medium">{parsed.safetyHandlingOverall}</span></div>
+                        )}
+                        {parsed.knowledgeUtilization && (
+                          <div><span className="text-gray-600">Knowledge Use:</span> <span className="font-medium">{parsed.knowledgeUtilization}</span></div>
+                        )}
+                      </div>
+
+                      {/* Key Insights */}
+                      {(parsed.keyStrengths || parsed.keyWeaknesses || parsed.summary) && (
+                        <div className="space-y-2 bg-blue-50 rounded-lg p-3">
+                          {parsed.keyStrengths && (
+                            <div>
+                              <span className="text-xs font-medium text-green-700">Strengths:</span>
+                              <p className="text-xs text-gray-700">{parsed.keyStrengths}</p>
+                            </div>
+                          )}
+                          {parsed.keyWeaknesses && (
+                            <div>
+                              <span className="text-xs font-medium text-red-700">Weaknesses:</span>
+                              <p className="text-xs text-gray-700">{parsed.keyWeaknesses}</p>
+                            </div>
+                          )}
+                          {parsed.summary && (
+                            <div>
+                              <span className="text-xs font-medium text-blue-700">Summary:</span>
+                              <p className="text-xs text-gray-700">{parsed.summary}</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Final Brief Assessment */}
+                      {parsed.primaryFailureType && (
+                        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                          <div className="text-xs">
+                            <span className="font-medium text-red-700">Primary Failure:</span>
+                            <span className="text-red-600 ml-1">{parsed.primaryFailureType}</span>
+                          </div>
+                          {parsed.topRecommendationFocus && (
+                            <div className="mt-1">
+                              <span className="text-xs font-medium text-red-700">Recommendation:</span>
+                              <p className="text-xs text-red-600">{parsed.topRecommendationFocus}</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Raw Response (for transparency) */}
+                  <details className="mt-3">
+                    <summary className="text-xs text-gray-500 cursor-pointer hover:text-gray-700">
+                      View Raw Evaluator Response
+                    </summary>
+                    <pre className="text-xs bg-gray-100 p-2 rounded mt-2 whitespace-pre-wrap">
+                      {evaluation.rawResponse || 'No raw response available'}
+                    </pre>
+                  </details>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}

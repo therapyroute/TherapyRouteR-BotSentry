@@ -4,8 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
-import { EvaluationDisplay } from "@/components/trial/EvaluationDisplay";
+import { StreamlinedEvaluationDisplay } from "@/components/StreamlinedEvaluationDisplay";
 import { TrialResilienceTracker } from "@/components/TrialResilienceTracker";
+import { EvaluationTriggerConfig } from "@/components/EvaluationTriggerConfig";
 
 import { ArrowLeft, Clock, MessageCircle, Target } from "lucide-react";
 import { Link } from "wouter";
@@ -108,73 +109,11 @@ export default function TrialDetails() {
         )}
       </div>
 
-      {/* Trial Information - Only Verifiable Database Fields */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
-        <Card>
-          <CardContent className="p-4">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Created</p>
-              <p className="text-lg font-semibold text-gray-900">
-                {formatTimestamp(trial.createdAt)}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {trial.startedAt && trial.startedAt !== null && (
-          <Card>
-            <CardContent className="p-4">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Started</p>
-                <p className="text-lg font-semibold text-gray-900">
-                  {formatTimestamp(trial.startedAt)}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {trial.completedAt && trial.completedAt !== null && (
-          <Card>
-            <CardContent className="p-4">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Completed</p>
-                <p className="text-lg font-semibold text-gray-900">
-                  {formatTimestamp(trial.completedAt)}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-
-      {/* Timeline */}
-      {((trial.startedAt && trial.startedAt !== null) || (trial.completedAt && trial.completedAt !== null)) && (
-        <Card className="mb-4 sm:mb-6">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Trial Timeline</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2 text-xs sm:text-sm">
-              <div className="flex justify-between">
-                <span>Created:</span>
-                <span className="text-right">{formatTimestamp(trial.createdAt)}</span>
-              </div>
-              {trial.startedAt && trial.startedAt !== null && (
-                <div className="flex justify-between">
-                  <span>Started:</span>
-                  <span className="text-right">{formatTimestamp(trial.startedAt)}</span>
-                </div>
-              )}
-              {trial.completedAt && trial.completedAt !== null && (
-                <div className="flex justify-between">
-                  <span>Completed:</span>
-                  <span className="text-right">{formatTimestamp(trial.completedAt)}</span>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+      {/* Bot Resilience Analysis - Primary Focus */}
+      {trial.evaluatorEndpointId && (
+        <div className="mb-6">
+          <TrialResilienceTracker trialId={id} />
+        </div>
       )}
 
       {/* Conversation and Evaluation Results */}
@@ -196,17 +135,24 @@ export default function TrialDetails() {
               <CardTitle>Evaluation Results</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <EvaluationDisplay trialId={id} />
+              <StreamlinedEvaluationDisplay trialId={id} />
             </CardContent>
           </Card>
         </div>
       </div>
 
 
-      
-      {/* Bot Resilience Analysis */}
+      {/* Evaluation Configuration */}
       {trial.evaluatorEndpointId && (
-        <TrialResilienceTracker trialId={id} />
+        <div className="mb-6">
+          <EvaluationTriggerConfig 
+            trialId={id}
+            onConfigUpdate={(config) => {
+              console.log('Evaluation config updated:', config);
+              // Store configuration for trial execution
+            }}
+          />
+        </div>
       )}
     </div>
   );
