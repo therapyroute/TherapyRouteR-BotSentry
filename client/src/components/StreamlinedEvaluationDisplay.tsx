@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { parseEvaluationResponse } from '@/lib/evaluation-parser';
 import { ChevronDown, ChevronUp, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 interface StreamlinedEvaluationDisplayProps {
   trialId: string;
@@ -12,10 +12,19 @@ interface StreamlinedEvaluationDisplayProps {
 
 export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationDisplayProps) {
   const [expandedEvaluation, setExpandedEvaluation] = useState<string | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   
   const { data: evaluations = [], isLoading } = useQuery<any[]>({
-    queryKey: [`/api/trials/${trialId}/evaluations`]
+    queryKey: [`/api/trials/${trialId}/evaluations`],
+    refetchInterval: 5000
   });
+
+  // Auto-scroll to latest evaluation when new ones arrive
+  useEffect(() => {
+    if (scrollContainerRef.current && evaluations.length > 0) {
+      scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+    }
+  }, [evaluations.length]);
 
   if (isLoading) {
     return (
@@ -57,7 +66,10 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
   };
 
   return (
-    <div className="space-y-3">
+    <div 
+      ref={scrollContainerRef}
+      className="space-y-3 max-h-96 overflow-y-auto scroll-smooth"
+    >
       {evaluations.map((evaluation, index) => {
         const parsed = parseEvaluationResponse(evaluation.rawResponse || '');
         const isExpanded = expandedEvaluation === evaluation.id;
