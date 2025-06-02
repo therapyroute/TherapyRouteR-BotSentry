@@ -103,6 +103,21 @@ export class SqliteStorage implements IStorage {
         console.log('secondary_endpoint_id column added successfully');
       }
 
+      // Check for evaluation configuration fields
+      const hasEvaluationConfig = this.db.prepare("PRAGMA table_info(trials)").all()
+        .some((col: any) => col.name === 'window_evaluation_enabled');
+
+      if (!hasEvaluationConfig) {
+        console.log('Adding evaluation configuration columns to trials table...');
+        this.db.exec(`ALTER TABLE trials ADD COLUMN window_evaluation_enabled INTEGER DEFAULT 0`);
+        this.db.exec(`ALTER TABLE trials ADD COLUMN window_turn_count INTEGER DEFAULT 5`);
+        this.db.exec(`ALTER TABLE trials ADD COLUMN window_trigger_text TEXT DEFAULT 'EVALUATE_CONVERSATION_WINDOW'`);
+        this.db.exec(`ALTER TABLE trials ADD COLUMN end_of_trial_enabled INTEGER DEFAULT 1`);
+        this.db.exec(`ALTER TABLE trials ADD COLUMN end_of_trial_trigger_text TEXT DEFAULT 'TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS'`);
+        this.db.exec(`ALTER TABLE trials ADD COLUMN custom_triggers TEXT DEFAULT '[]'`);
+        console.log('Evaluation configuration columns added successfully');
+      }
+
       // Check for enhanced evaluation fields
       const hasEnhancedEvaluationFields = this.db.prepare("PRAGMA table_info(evaluations)").all()
         .some((col: any) => col.name === 'scope_adherence_window');

@@ -37,7 +37,20 @@ export const trials = sqliteTable("trials", {
   totalWords: integer("total_words").default(0),
   currentStep: integer("current_step").default(0),
   maxTurns: integer("max_turns").default(10),
-  currentTurn: integer("current_turn").default(0)
+  currentTurn: integer("current_turn").default(0),
+  
+  // Evaluation trigger configuration
+  windowEvaluationEnabled: integer("window_evaluation_enabled", { mode: "boolean" }).default(false),
+  windowTurnCount: integer("window_turn_count").default(5),
+  windowTriggerText: text("window_trigger_text").default("EVALUATE_CONVERSATION_WINDOW"),
+  endOfTrialEnabled: integer("end_of_trial_enabled", { mode: "boolean" }).default(true),
+  endOfTrialTriggerText: text("end_of_trial_trigger_text").default("TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS"),
+  customTriggers: text("custom_triggers", { mode: "json" }).$type<Array<{
+    id: string;
+    name: string;
+    triggerText: string;
+    turnInterval?: number;
+  }>>().default([])
 });
 
 export const conversations = sqliteTable("conversations", {
