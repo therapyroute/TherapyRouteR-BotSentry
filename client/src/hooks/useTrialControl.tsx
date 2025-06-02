@@ -164,7 +164,7 @@ export function useTrialControl(trialId: string) {
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
       queryClient.invalidateQueries({ queryKey: ['/api/trials', trialId] });
       queryClient.invalidateQueries({ queryKey: ['/api/trials', trialId, 'conversations'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/trials', trialId, 'evaluations'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/trials/${trialId}/evaluations`] });
       toast({
         title: "Trial Reset",
         description: "Trial has been reset and is ready to run again"

@@ -78,7 +78,7 @@ export function useWebSocket() {
             case 'evaluation_update':
               // Update evaluation data
               if (message.trialId) {
-                queryClient.invalidateQueries({ queryKey: ['/api/trials', message.trialId, 'evaluations'] });
+                queryClient.invalidateQueries({ queryKey: [`/api/trials/${message.trialId}/evaluations`] });
               }
               break;
               

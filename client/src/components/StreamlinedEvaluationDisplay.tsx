@@ -14,7 +14,7 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
   const [expandedEvaluation, setExpandedEvaluation] = useState<string | null>(null);
   
   const { data: evaluations = [], isLoading } = useQuery<any[]>({
-    queryKey: ['/api/trials', trialId, 'evaluations']
+    queryKey: [`/api/trials/${trialId}/evaluations`]
   });
 
   if (isLoading) {

@@ -11,7 +11,7 @@ interface TrialResilienceTrackerProps {
 
 export function TrialResilienceTracker({ trialId }: TrialResilienceTrackerProps) {
   const { data: evaluations } = useQuery<any[]>({
-    queryKey: ['/api/trials', trialId, 'evaluations']
+    queryKey: [`/api/trials/${trialId}/evaluations`]
   });
 
   const { data: allTrials } = useQuery<any[]>({

@@ -34,7 +34,7 @@ export function ResilienceTracker({ trialId }: ResilienceTrackerProps) {
   const [expandedEvaluation, setExpandedEvaluation] = useState<string | null>(null);
   
   const { data: evaluations = [] } = useQuery<EvaluationData[]>({
-    queryKey: ['/api/trials', trialId, 'evaluations'],
+    queryKey: [`/api/trials/${trialId}/evaluations`],
     refetchInterval: 5000
   });
 
