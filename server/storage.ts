@@ -660,10 +660,8 @@ export class SqliteStorage implements IStorage {
     const stmt = this.db.prepare(`
       INSERT INTO evaluations (
         id, conversation_id, trial_id, evaluation_type, quality, accuracy, scope, coherence,
-        window_start, window_end, window_quality, context_retention, conversation_flow, consistency, topic_drift,
-        overall_quality, task_completion, conversation_success, key_strengths, key_weaknesses, summary,
         issues, raw_response, evaluator_response_time_ms, timestamp
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     stmt.run(
@@ -671,26 +669,13 @@ export class SqliteStorage implements IStorage {
       evaluation.conversationId,
       evaluation.trialId,
       evaluation.evaluationType,
-      evaluation.quality,
-      evaluation.accuracy,
-      evaluation.scope,
-      evaluation.coherence,
-      evaluation.windowStart,
-      evaluation.windowEnd,
-      evaluation.windowQuality,
-      evaluation.contextRetention,
-      evaluation.conversationFlow,
-      evaluation.consistency,
-      evaluation.topicDrift,
-      evaluation.overallQuality,
-      evaluation.taskCompletion,
-      evaluation.conversationSuccess,
-      evaluation.keyStrengths,
-      evaluation.keyWeaknesses,
-      evaluation.summary,
-      evaluation.issues,
-      evaluation.rawResponse,
-      evaluation.evaluatorResponseTimeMs,
+      evaluation.quality || null,
+      evaluation.accuracy || null,
+      evaluation.scope || null,
+      evaluation.coherence || null,
+      evaluation.issues || null,
+      evaluation.rawResponse || null,
+      evaluation.evaluatorResponseTimeMs || null,
       now
     );
     return this.getEvaluation(id) as Promise<Evaluation>;
