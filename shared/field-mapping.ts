@@ -31,7 +31,13 @@ export const TRIAL_FIELD_MAP = {
   totalWords: 'total_words',
   currentStep: 'current_step',
   maxTurns: 'max_turns',
-  currentTurn: 'current_turn'
+  currentTurn: 'current_turn',
+  windowEvaluationEnabled: 'window_evaluation_enabled',
+  windowTurnCount: 'window_turn_count',
+  windowTriggerText: 'window_trigger_text',
+  endOfTrialEnabled: 'end_of_trial_enabled',
+  endOfTrialTriggerText: 'end_of_trial_trigger_text',
+  customTriggers: 'custom_triggers'
 } as const;
 
 export const CONVERSATION_FIELD_MAP = {
