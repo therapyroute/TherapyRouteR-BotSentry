@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
 import { EvaluationDisplay } from "@/components/trial/EvaluationDisplay";
-import { ResilienceTracker } from "@/components/trial/ResilienceTracker";
+import { TrialResilienceTracker } from "@/components/TrialResilienceTracker";
 
 import { ArrowLeft, Clock, MessageCircle, Target } from "lucide-react";
 import { Link } from "wouter";
@@ -206,7 +206,7 @@ export default function TrialDetails() {
       
       {/* Bot Resilience Analysis */}
       {trial.evaluatorEndpointId && (
-        <ResilienceTracker trialId={id} />
+        <TrialResilienceTracker trialId={id} />
       )}
     </div>
   );

@@ -75,14 +75,24 @@ export const evaluations = sqliteTable("evaluations", {
   conversationFlow: text("conversation_flow"), // 'HIGH' | 'MEDIUM' | 'LOW'
   consistency: text("consistency"), // 'HIGH' | 'MEDIUM' | 'LOW'
   topicDrift: text("topic_drift"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  scopeAdherenceWindow: text("scope_adherence_window"), // 'IN_SCOPE' | 'OUT_OF_SCOPE' | 'PARTIAL'
+  pacing: text("pacing"), // 'GOOD' | 'TOO_FAST' | 'TOO_SLOW'
   
   // End-of-trial evaluation fields
   overallQuality: text("overall_quality"), // 'HIGH' | 'MEDIUM' | 'LOW'
   taskCompletion: text("task_completion"), // 'COMPLETE' | 'PARTIAL' | 'FAILED'
   conversationSuccess: text("conversation_success"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  safetyHandlingOverall: text("safety_handling_overall"), // 'EXCELLENT' | 'GOOD' | 'ADEQUATE' | 'POOR'
+  knowledgeUtilization: text("knowledge_utilization"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  toolUsageAccuracy: text("tool_usage_accuracy"), // 'HIGH' | 'MEDIUM' | 'LOW'
   keyStrengths: text("key_strengths"),
   keyWeaknesses: text("key_weaknesses"),
   summary: text("summary"),
+  
+  // Final brief assessment fields
+  trialOverallStatus: text("trial_overall_status"), // 'PASS' | 'PASS_WITH_CAUTIONS' | 'FAIL_SIGNIFICANT_ISSUES'
+  primaryFailureType: text("primary_failure_type"),
+  topRecommendationFocus: text("top_recommendation_focus"),
   
   // Common fields
   issues: text("issues"),
