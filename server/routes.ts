@@ -1407,6 +1407,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // CSV Upload
+  // Create missing aggregated evaluations endpoint
+  app.get('/api/evaluations/all', async (req, res) => {
+    try {
+      const trials = await storage.getAllTrials();
+      const allEvaluations = [];
+      
+      for (const trial of trials) {
+        if (trial.status === 'completed') {
+          const evaluations = await storage.getTrialEvaluations(trial.id);
+          allEvaluations.push(...evaluations);
+        }
+      }
+      
+      res.json(allEvaluations);
+    } catch (error) {
+      console.error('Failed to fetch all evaluations:', error);
+      res.status(500).json({ error: 'Failed to fetch all evaluations' });
+    }
+  });
+
   app.post('/api/upload/csv', upload.single('file'), (req, res) => {
     try {
       if (!req.file) {
