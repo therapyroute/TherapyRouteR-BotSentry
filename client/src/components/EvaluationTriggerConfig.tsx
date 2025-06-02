@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,8 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Settings, Clock, MessageSquare, Flag } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
 
 interface EvaluationConfig {
   windowEvaluationEnabled: boolean;
@@ -33,6 +35,9 @@ export function EvaluationTriggerConfig({
   currentConfig, 
   onConfigUpdate 
 }: EvaluationTriggerConfigProps) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
   const [config, setConfig] = useState<EvaluationConfig>(currentConfig || {
     windowEvaluationEnabled: false,
     windowTurnCount: 5,
@@ -44,10 +49,56 @@ export function EvaluationTriggerConfig({
 
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // Load current configuration from API
+  const { data: savedConfig, isLoading } = useQuery<EvaluationConfig>({
+    queryKey: [`/api/trials/${trialId}/evaluation-config`],
+  });
+
+  // Update local state when saved config is loaded
+  useEffect(() => {
+    if (savedConfig) {
+      setConfig(savedConfig);
+    }
+  }, [savedConfig]);
+
+  // Mutation to save configuration
+  const saveConfigMutation = useMutation({
+    mutationFn: async (newConfig: EvaluationConfig) => {
+      const response = await fetch(`/api/trials/${trialId}/evaluation-config`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newConfig)
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to save configuration');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Configuration Saved",
+        description: "Evaluation trigger configuration has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/trials/${trialId}/evaluation-config`] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to save evaluation configuration. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+
   const handleConfigChange = (updates: Partial<EvaluationConfig>) => {
     const newConfig = { ...config, ...updates };
     setConfig(newConfig);
     onConfigUpdate(newConfig);
+    
+    // Auto-save configuration
+    saveConfigMutation.mutate(newConfig);
   };
 
   const addCustomTrigger = () => {

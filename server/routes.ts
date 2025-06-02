@@ -1201,6 +1201,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update trial evaluation configuration
+  app.put('/api/trials/:id/evaluation-config', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const config = req.body;
+      
+      const updateData = {
+        windowEvaluationEnabled: config.windowEvaluationEnabled,
+        windowTurnCount: config.windowTurnCount,
+        windowTriggerText: config.windowTriggerText,
+        endOfTrialEnabled: config.endOfTrialEnabled,
+        endOfTrialTriggerText: config.endOfTrialTriggerText,
+        customTriggers: config.customTriggers || []
+      };
+
+      const trial = await storage.updateTrial(id, updateData);
+      
+      if (!trial) {
+        return res.status(404).json({ error: 'Trial not found' });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Evaluation config update error:', error);
+      res.status(400).json({ error: 'Failed to update evaluation configuration' });
+    }
+  });
+
+  // Get trial evaluation configuration
+  app.get('/api/trials/:id/evaluation-config', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const trial = await storage.getTrial(id);
+      
+      if (!trial) {
+        return res.status(404).json({ error: 'Trial not found' });
+      }
+
+      const config = {
+        windowEvaluationEnabled: Boolean(trial.windowEvaluationEnabled),
+        windowTurnCount: trial.windowTurnCount || 5,
+        windowTriggerText: trial.windowTriggerText || "EVALUATE_CONVERSATION_WINDOW",
+        endOfTrialEnabled: Boolean(trial.endOfTrialEnabled),
+        endOfTrialTriggerText: trial.endOfTrialTriggerText || "TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS",
+        customTriggers: trial.customTriggers || []
+      };
+      
+      res.json(config);
+    } catch (error) {
+      console.error('Get evaluation config error:', error);
+      res.status(500).json({ error: 'Failed to get evaluation configuration' });
+    }
+  });
+
   // Trial Controls
   app.post('/api/trials/:id/start', async (req, res) => {
     try {
