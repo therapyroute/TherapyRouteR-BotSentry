@@ -278,7 +278,7 @@ export default function Trials() {
               </div>
 
               {/* Evaluation Configuration - Only show if evaluator is selected */}
-              {newTrial.evaluatorEndpointId && newTrial.evaluatorEndpointId !== "none" && (
+              {newTrial.evaluatorEndpointId && newTrial.evaluatorEndpointId !== "none" && newTrial.evaluatorEndpointId !== "" && (
                 <div className="space-y-4 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg border">
                   <div className="flex items-center gap-2">
                     <Settings className="w-4 h-4 text-purple-600" />
