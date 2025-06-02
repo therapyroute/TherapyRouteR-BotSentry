@@ -121,10 +121,16 @@ export default function TrialDetails() {
         <div>
           <Card>
             <CardHeader>
-              <CardTitle>Conversation History</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <MessageCircle className="w-5 h-5" />
+                Conversation History
+              </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <ConversationDisplay trialId={id} />
+              <ConversationDisplay 
+                trialId={id} 
+                maxHeight="max(300px, min(60vh, calc(100vh - 400px)))"
+              />
             </CardContent>
           </Card>
         </div>
@@ -132,10 +138,16 @@ export default function TrialDetails() {
         <div>
           <Card>
             <CardHeader>
-              <CardTitle>Evaluation Results</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="w-5 h-5" />
+                Evaluation Results
+              </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <StreamlinedEvaluationDisplay trialId={id} />
+              <StreamlinedEvaluationDisplay 
+                trialId={id} 
+                maxHeight="max(300px, min(60vh, calc(100vh - 400px)))"
+              />
             </CardContent>
           </Card>
         </div>

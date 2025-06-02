@@ -12,7 +12,7 @@ interface StreamlinedEvaluationDisplayProps {
   maxHeight?: string;
 }
 
-export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "500px" }: StreamlinedEvaluationDisplayProps) {
+export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }: StreamlinedEvaluationDisplayProps) {
   const [expandedEvaluation, setExpandedEvaluation] = useState<string | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   

@@ -70,7 +70,7 @@ function renderMarkdownAndHtml(text: string): string {
   return html;
 }
 
-export function ConversationDisplay({ trialId, maxHeight = "500px" }: ConversationDisplayProps) {
+export function ConversationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }: ConversationDisplayProps) {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { data: conversations = [], isLoading } = useQuery<Conversation[]>({
     queryKey: [`/api/trials/${trialId}/conversations`],
