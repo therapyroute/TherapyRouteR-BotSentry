@@ -1280,8 +1280,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateTrialStatus(id, finalStatus);
       
       broadcast({
-        type: 'trial_stopped',
+        type: 'trial_status_change',
         trialId: id,
+        oldStatus: trial.status,
+        newStatus: finalStatus,
         reason
       });
 
@@ -1303,8 +1305,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateTrialStatus(id, 'paused');
       
       broadcast({
-        type: 'trial_paused',
-        trialId: id
+        type: 'trial_status_change',
+        trialId: id,
+        oldStatus: 'running',
+        newStatus: 'paused'
       });
 
       res.json({ success: true, message: 'Trial paused' });
@@ -1325,8 +1329,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateTrialStatus(id, 'running');
       
       broadcast({
-        type: 'trial_resumed',
-        trialId: id
+        type: 'trial_status_change',
+        trialId: id,
+        oldStatus: 'paused',
+        newStatus: 'running'
       });
 
       res.json({ success: true, message: 'Trial resumed' });
