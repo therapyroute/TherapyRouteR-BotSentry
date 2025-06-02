@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { MessageCircle, Bot, User, Clock, Loader2 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import type { Conversation } from "@shared/schema";
 
 interface ConversationDisplayProps {
@@ -69,7 +70,8 @@ function renderMarkdownAndHtml(text: string): string {
   return html;
 }
 
-export function ConversationDisplay({ trialId, maxHeight = "300px" }: ConversationDisplayProps) {
+export function ConversationDisplay({ trialId, maxHeight = "500px" }: ConversationDisplayProps) {
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { data: conversations = [], isLoading } = useQuery<Conversation[]>({
     queryKey: [`/api/trials/${trialId}/conversations`],
     refetchInterval: 2000 // Refresh every 2 seconds for real-time updates
@@ -77,6 +79,16 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
 
   // Listen for real-time conversation updates
   const { lastMessage } = useWebSocket();
+
+  // Auto-scroll to bottom when new conversations arrive
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
+    }
+  }, [conversations]);
 
   // Filter and sort conversations
   const sortedConversations = conversations
