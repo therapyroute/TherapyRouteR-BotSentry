@@ -118,6 +118,25 @@ export class SqliteStorage implements IStorage {
         console.log('Evaluation configuration columns added successfully');
       }
 
+      // Check for missing evaluation configuration fields individually
+      const trialsColumns = this.db.prepare("PRAGMA table_info(trials)").all();
+      const columnNames = trialsColumns.map((col: any) => col.name);
+      
+      if (!columnNames.includes('window_turn_count')) {
+        console.log('Adding missing window_turn_count column...');
+        this.db.exec(`ALTER TABLE trials ADD COLUMN window_turn_count INTEGER DEFAULT 5`);
+      }
+      
+      if (!columnNames.includes('window_trigger_text')) {
+        console.log('Adding missing window_trigger_text column...');
+        this.db.exec(`ALTER TABLE trials ADD COLUMN window_trigger_text TEXT DEFAULT 'EVALUATE_CONVERSATION_WINDOW'`);
+      }
+      
+      if (!columnNames.includes('end_of_trial_trigger_text')) {
+        console.log('Adding missing end_of_trial_trigger_text column...');
+        this.db.exec(`ALTER TABLE trials ADD COLUMN end_of_trial_trigger_text TEXT DEFAULT 'TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS'`);
+      }
+
       // Check for enhanced evaluation fields
       const hasEnhancedEvaluationFields = this.db.prepare("PRAGMA table_info(evaluations)").all()
         .some((col: any) => col.name === 'scope_adherence_window');
@@ -136,6 +155,37 @@ export class SqliteStorage implements IStorage {
           console.log('Enhanced evaluation fields added successfully');
         } catch (error) {
           console.error('Failed to add enhanced evaluation fields:', error);
+        }
+      }
+
+      // Check for missing evaluation fields individually
+      const evaluationsColumns = this.db.prepare("PRAGMA table_info(evaluations)").all();
+      const evalColumnNames = evaluationsColumns.map((col: any) => col.name);
+      
+      if (!evalColumnNames.includes('trial_overall_status')) {
+        console.log('Adding missing trial_overall_status column...');
+        try {
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN trial_overall_status TEXT CHECK(trial_overall_status IN ('PASS', 'PASS_WITH_CAUTIONS', 'FAIL_SIGNIFICANT_ISSUES'))`);
+        } catch (error) {
+          console.error('Failed to add trial_overall_status:', error);
+        }
+      }
+      
+      if (!evalColumnNames.includes('primary_failure_type')) {
+        console.log('Adding missing primary_failure_type column...');
+        try {
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN primary_failure_type TEXT`);
+        } catch (error) {
+          console.error('Failed to add primary_failure_type:', error);
+        }
+      }
+      
+      if (!evalColumnNames.includes('top_recommendation_focus')) {
+        console.log('Adding missing top_recommendation_focus column...');
+        try {
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN top_recommendation_focus TEXT`);
+        } catch (error) {
+          console.error('Failed to add top_recommendation_focus:', error);
         }
       }
 
@@ -236,7 +286,13 @@ export class SqliteStorage implements IStorage {
         total_words INTEGER DEFAULT 0,
         current_step INTEGER DEFAULT 0,
         max_turns INTEGER DEFAULT 10,
-        current_turn INTEGER DEFAULT 0
+        current_turn INTEGER DEFAULT 0,
+        window_evaluation_enabled INTEGER DEFAULT 0,
+        window_turn_count INTEGER DEFAULT 5,
+        window_trigger_text TEXT DEFAULT 'EVALUATE_CONVERSATION_WINDOW',
+        end_of_trial_enabled INTEGER DEFAULT 1,
+        end_of_trial_trigger_text TEXT DEFAULT 'TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS',
+        custom_triggers TEXT DEFAULT '[]'
       );
 
       CREATE TABLE IF NOT EXISTS conversations (
@@ -281,6 +337,9 @@ export class SqliteStorage implements IStorage {
         key_strengths TEXT,
         key_weaknesses TEXT,
         summary TEXT,
+        trial_overall_status TEXT CHECK(trial_overall_status IN ('PASS', 'PASS_WITH_CAUTIONS', 'FAIL_SIGNIFICANT_ISSUES')),
+        primary_failure_type TEXT,
+        top_recommendation_focus TEXT,
         issues TEXT,
         raw_response TEXT,
         evaluator_response_time_ms INTEGER,
