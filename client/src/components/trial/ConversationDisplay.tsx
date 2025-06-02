@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { MessageCircle, Bot, User, Clock, Loader2 } from "lucide-react";
-import { useEffect, useRef } from "react";
 import type { Conversation } from "@shared/schema";
 
 interface ConversationDisplayProps {
@@ -71,8 +70,6 @@ function renderMarkdownAndHtml(text: string): string {
 }
 
 export function ConversationDisplay({ trialId, maxHeight = "300px" }: ConversationDisplayProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  
   const { data: conversations = [], isLoading } = useQuery<Conversation[]>({
     queryKey: [`/api/trials/${trialId}/conversations`],
     refetchInterval: 2000 // Refresh every 2 seconds for real-time updates
@@ -80,13 +77,6 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
 
   // Listen for real-time conversation updates
   const { lastMessage } = useWebSocket();
-
-  // Auto-scroll to bottom when new conversations arrive
-  useEffect(() => {
-    if (scrollRef.current && conversations.length > 0) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [conversations.length]);
 
   // Filter and sort conversations
   const sortedConversations = conversations
@@ -188,11 +178,7 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
   return (
     <Card>
       <CardContent className="p-0">
-        <ScrollArea 
-          style={{ height: maxHeight }} 
-          className="p-2 sm:p-4"
-          ref={scrollRef}
-        >
+        <ScrollArea style={{ height: maxHeight }} className="p-2 sm:p-4">
           <div className="space-y-2 sm:space-y-3">
             {sortedConversations.map((conversation) => (
               <div key={conversation.id} className="space-y-1 sm:space-y-2">
