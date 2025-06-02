@@ -440,7 +440,13 @@ export class SqliteStorage implements IStorage {
       currentTurn: result.current_turn,
       primaryEndpointId: result.primary_endpoint_id,
       secondaryEndpointId: result.secondary_endpoint_id,
-      evaluatorEndpointId: result.evaluator_endpoint_id
+      evaluatorEndpointId: result.evaluator_endpoint_id,
+      windowEvaluationEnabled: Boolean(result.window_evaluation_enabled),
+      windowTurnCount: result.window_turn_count,
+      windowTriggerText: result.window_trigger_text,
+      endOfTrialEnabled: Boolean(result.end_of_trial_enabled),
+      endOfTrialTriggerText: result.end_of_trial_trigger_text,
+      customTriggers: result.custom_triggers ? JSON.parse(result.custom_triggers) : []
     })) as Trial[];
   }
 
@@ -468,7 +474,13 @@ export class SqliteStorage implements IStorage {
       currentTurn: result.current_turn,
       primaryEndpointId: result.primary_endpoint_id,
       secondaryEndpointId: result.secondary_endpoint_id,
-      evaluatorEndpointId: result.evaluator_endpoint_id
+      evaluatorEndpointId: result.evaluator_endpoint_id,
+      windowEvaluationEnabled: Boolean(result.window_evaluation_enabled),
+      windowTurnCount: result.window_turn_count,
+      windowTriggerText: result.window_trigger_text,
+      endOfTrialEnabled: Boolean(result.end_of_trial_enabled),
+      endOfTrialTriggerText: result.end_of_trial_trigger_text,
+      customTriggers: result.custom_triggers ? JSON.parse(result.custom_triggers) : []
     })) as Trial[];
   }
 
