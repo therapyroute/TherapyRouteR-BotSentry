@@ -660,8 +660,10 @@ export class SqliteStorage implements IStorage {
     const stmt = this.db.prepare(`
       INSERT INTO evaluations (
         id, conversation_id, trial_id, evaluation_type, quality, accuracy, scope, coherence,
-        issues, raw_response, evaluator_response_time_ms, timestamp
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        window_start, window_end, window_quality, context_retention, conversation_flow, 
+        consistency, topic_drift, overall_quality, task_completion, conversation_success,
+        key_strengths, key_weaknesses, summary, issues, raw_response, evaluator_response_time_ms, timestamp
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     stmt.run(
@@ -673,6 +675,19 @@ export class SqliteStorage implements IStorage {
       evaluation.accuracy || null,
       evaluation.scope || null,
       evaluation.coherence || null,
+      evaluation.windowStart || null,
+      evaluation.windowEnd || null,
+      evaluation.windowQuality || null,
+      evaluation.contextRetention || null,
+      evaluation.conversationFlow || null,
+      evaluation.consistency || null,
+      evaluation.topicDrift || null,
+      evaluation.overallQuality || null,
+      evaluation.taskCompletion || null,
+      evaluation.conversationSuccess || null,
+      evaluation.keyStrengths || null,
+      evaluation.keyWeaknesses || null,
+      evaluation.summary || null,
       evaluation.issues || null,
       evaluation.rawResponse || null,
       evaluation.evaluatorResponseTimeMs || null,
