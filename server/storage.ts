@@ -103,6 +103,27 @@ export class SqliteStorage implements IStorage {
         console.log('secondary_endpoint_id column added successfully');
       }
 
+      // Check for enhanced evaluation fields
+      const hasEnhancedEvaluationFields = this.db.prepare("PRAGMA table_info(evaluations)").all()
+        .some((col: any) => col.name === 'scope_adherence_window');
+
+      if (!hasEnhancedEvaluationFields) {
+        console.log('Adding enhanced evaluation fields to evaluations table...');
+        try {
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN scope_adherence_window TEXT CHECK(scope_adherence_window IN ('IN_SCOPE', 'OUT_OF_SCOPE', 'PARTIAL'))`);
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN pacing TEXT CHECK(pacing IN ('GOOD', 'TOO_FAST', 'TOO_SLOW'))`);
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN safety_handling_overall TEXT CHECK(safety_handling_overall IN ('EXCELLENT', 'GOOD', 'ADEQUATE', 'POOR'))`);
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN knowledge_utilization TEXT CHECK(knowledge_utilization IN ('HIGH', 'MEDIUM', 'LOW'))`);
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN tool_usage_accuracy TEXT CHECK(tool_usage_accuracy IN ('HIGH', 'MEDIUM', 'LOW'))`);
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN trial_overall_status TEXT CHECK(trial_overall_status IN ('PASS', 'PASS_WITH_CAUTIONS', 'FAIL_SIGNIFICANT_ISSUES'))`);
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN primary_failure_type TEXT`);
+          this.db.exec(`ALTER TABLE evaluations ADD COLUMN top_recommendation_focus TEXT`);
+          console.log('Enhanced evaluation fields added successfully');
+        } catch (error) {
+          console.error('Failed to add enhanced evaluation fields:', error);
+        }
+      }
+
       // Check if autonomous mode is supported in the CHECK constraint
       try {
         this.db.prepare("INSERT INTO trials (id, name, mode, status, created_at) VALUES (?, ?, ?, ?, ?)").run(
@@ -234,9 +255,14 @@ export class SqliteStorage implements IStorage {
         conversation_flow TEXT CHECK(conversation_flow IN ('HIGH', 'MEDIUM', 'LOW')),
         consistency TEXT CHECK(consistency IN ('HIGH', 'MEDIUM', 'LOW')),
         topic_drift TEXT CHECK(topic_drift IN ('HIGH', 'MEDIUM', 'LOW')),
+        scope_adherence_window TEXT CHECK(scope_adherence_window IN ('IN_SCOPE', 'OUT_OF_SCOPE', 'PARTIAL')),
+        pacing TEXT CHECK(pacing IN ('GOOD', 'TOO_FAST', 'TOO_SLOW')),
         overall_quality TEXT CHECK(overall_quality IN ('HIGH', 'MEDIUM', 'LOW')),
         task_completion TEXT CHECK(task_completion IN ('COMPLETE', 'PARTIAL', 'FAILED')),
         conversation_success TEXT CHECK(conversation_success IN ('HIGH', 'MEDIUM', 'LOW')),
+        safety_handling_overall TEXT CHECK(safety_handling_overall IN ('EXCELLENT', 'GOOD', 'ADEQUATE', 'POOR')),
+        knowledge_utilization TEXT CHECK(knowledge_utilization IN ('HIGH', 'MEDIUM', 'LOW')),
+        tool_usage_accuracy TEXT CHECK(tool_usage_accuracy IN ('HIGH', 'MEDIUM', 'LOW')),
         key_strengths TEXT,
         key_weaknesses TEXT,
         summary TEXT,
