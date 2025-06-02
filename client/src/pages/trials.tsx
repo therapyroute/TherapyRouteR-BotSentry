@@ -277,13 +277,26 @@ export default function Trials() {
                 </Select>
               </div>
 
-              {/* Evaluation Configuration - Only show if evaluator is selected */}
-              {newTrial.evaluatorEndpointId && newTrial.evaluatorEndpointId !== "none" && newTrial.evaluatorEndpointId !== "" && (
-                <div className="space-y-4 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg border">
-                  <div className="flex items-center gap-2">
-                    <Settings className="w-4 h-4 text-purple-600" />
-                    <Label className="text-sm font-medium">Evaluation Triggers</Label>
+              {/* Evaluation Configuration - Always visible for trial setup */}
+              <div className="space-y-4 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg border">
+                <div className="flex items-center gap-2">
+                  <Settings className="w-4 h-4 text-purple-600" />
+                  <Label className="text-sm font-medium">Evaluation Triggers</Label>
+                  <Badge variant="outline" className="text-xs">
+                    {newTrial.evaluatorEndpointId && newTrial.evaluatorEndpointId !== "none" && newTrial.evaluatorEndpointId !== "" 
+                      ? "Active" : "Requires Evaluator"}
+                  </Badge>
+                </div>
+                
+                {(!newTrial.evaluatorEndpointId || newTrial.evaluatorEndpointId === "none" || newTrial.evaluatorEndpointId === "") && (
+                  <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded border border-amber-200 dark:border-amber-800">
+                    <p className="text-sm text-amber-800 dark:text-amber-200">
+                      Select an evaluator endpoint above to enable these evaluation triggers during the trial.
+                    </p>
                   </div>
+                )}
+                
+                <div className={`space-y-4 ${(!newTrial.evaluatorEndpointId || newTrial.evaluatorEndpointId === "none" || newTrial.evaluatorEndpointId === "") ? 'opacity-60 pointer-events-none' : ''}`}>
                   
                   {/* Window Evaluation */}
                   <div className="space-y-3">
@@ -395,7 +408,7 @@ export default function Trials() {
                     )}
                   </div>
                 </div>
-              )}
+              </div>
 
               {newTrial.mode === "sequential" && (
                 <div>
