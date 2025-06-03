@@ -4,10 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { MessageCircle, Bot, User, Clock, Loader2 } from "lucide-react";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef } from "react";
 import type { Conversation } from "@shared/schema";
-import { QualityBadge } from "./QualityBadge";
-import { EvaluationDetails } from "./EvaluationDetails";
 
 interface ConversationDisplayProps {
   trialId: string;
@@ -72,48 +70,11 @@ function renderMarkdownAndHtml(text: string): string {
   return html;
 }
 
-export function ConversationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }: ConversationDisplayProps) {
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const [expandedEvaluation, setExpandedEvaluation] = useState<string | null>(null);
+export function ConversationDisplay({ trialId, maxHeight = "300px" }: ConversationDisplayProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   
-  // Auto-scroll to expanded evaluation details
-  const scrollToEvaluation = useCallback((conversationId: string) => {
-    setTimeout(() => {
-      const element = document.getElementById(`conversation-${conversationId}`);
-      if (element && scrollAreaRef.current) {
-        const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
-        if (scrollContainer) {
-          const elementTop = element.offsetTop;
-          const containerHeight = scrollContainer.clientHeight;
-          const scrollPosition = elementTop - (containerHeight / 2) + (element.clientHeight / 2);
-          scrollContainer.scrollTo({ top: Math.max(0, scrollPosition), behavior: 'smooth' });
-        }
-      }
-    }, 100); // Small delay to ensure the evaluation details have rendered
-  }, []);
-  
-  const handleQualityBadgeClick = useCallback((conversationId: string) => {
-    if (expandedEvaluation === conversationId) {
-      setExpandedEvaluation(null);
-    } else {
-      setExpandedEvaluation(conversationId);
-      scrollToEvaluation(conversationId);
-    }
-  }, [expandedEvaluation, scrollToEvaluation]);
-  
-  const { data: conversations = [], isLoading } = useQuery({
-    queryKey: ['/api/trials', trialId, 'conversations-with-evaluations'],
-    queryFn: async () => {
-      const response = await fetch(`/api/trials/${trialId}/conversations-with-evaluations`);
-      if (!response.ok) {
-        // Fallback to existing endpoint for backward compatibility
-        const fallbackResponse = await fetch(`/api/trials/${trialId}/conversations`);
-        if (!fallbackResponse.ok) throw new Error('Failed to fetch conversations');
-        return fallbackResponse.json();
-      }
-      return response.json();
-    },
-    enabled: !!trialId,
+  const { data: conversations = [], isLoading } = useQuery<Conversation[]>({
+    queryKey: [`/api/trials/${trialId}/conversations`],
     refetchInterval: 2000 // Refresh every 2 seconds for real-time updates
   });
 
@@ -122,17 +83,14 @@ export function ConversationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }:
 
   // Auto-scroll to bottom when new conversations arrive
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
-      if (scrollContainer) {
-        scrollContainer.scrollTop = scrollContainer.scrollHeight;
-      }
+    if (scrollRef.current && conversations.length > 0) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [conversations]);
+  }, [conversations.length]);
 
   // Filter and sort conversations
   const sortedConversations = conversations
-    .sort((a: any, b: any) => a.step - b.step)
+    .sort((a, b) => a.step - b.step)
     .slice(-10); // Show last 10 exchanges
 
   const formatTimestamp = (timestamp: Date | number | string) => {
@@ -230,10 +188,14 @@ export function ConversationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }:
   return (
     <Card>
       <CardContent className="p-0">
-        <ScrollArea ref={scrollAreaRef} style={{ height: maxHeight }} className="p-2 sm:p-4">
+        <ScrollArea 
+          style={{ height: maxHeight }} 
+          className="p-2 sm:p-4"
+          ref={scrollRef}
+        >
           <div className="space-y-2 sm:space-y-3">
-            {sortedConversations.map((conversation: any) => (
-              <div key={conversation.id} id={`conversation-${conversation.id}`} className="space-y-1 sm:space-y-2">
+            {sortedConversations.map((conversation) => (
+              <div key={conversation.id} className="space-y-1 sm:space-y-2">
                 <div className="flex items-start space-x-2 sm:space-x-3">
                   <div className={`p-1.5 sm:p-2 rounded-full ${
                     conversation.sender === 'user' 
@@ -266,18 +228,7 @@ export function ConversationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }:
                       )}
                     </div>
                     
-                    <div className={`${getMessageBubbleClass(conversation.sender)} relative`}>
-                      {/* Quality Badge for messages with evaluations */}
-                      {conversation.evaluation && (
-                        <div className="absolute top-2 right-2 flex items-center gap-1">
-                          <QualityBadge 
-                            quality={conversation.evaluation.overallQuality || conversation.evaluation.quality}
-                            issues={conversation.evaluation.issues}
-                            onClick={() => handleQualityBadgeClick(conversation.id)}
-                          />
-                        </div>
-                      )}
-                      
+                    <div className={getMessageBubbleClass(conversation.sender)}>
                       <div 
                         className="text-xs sm:text-sm whitespace-pre-wrap prose prose-xs sm:prose-sm max-w-none prose-headings:my-1 prose-p:my-0.5 prose-ul:my-0.5 prose-ol:my-0.5 prose-li:my-0"
                         dangerouslySetInnerHTML={{ 
@@ -297,14 +248,6 @@ export function ConversationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }:
                           <span className="ml-2">• {conversation.wordCount} words</span>
                         )}
                       </div>
-                      
-                      {/* Expandable Evaluation Details */}
-                      {expandedEvaluation === conversation.id && conversation.evaluation && (
-                        <EvaluationDetails 
-                          evaluation={conversation.evaluation}
-                          onClose={() => setExpandedEvaluation(null)}
-                        />
-                      )}
                     </div>
                   </div>
                 </div>

@@ -2,34 +2,29 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { parseEvaluationResponse } from '@/lib/evaluation-parser';
 import { ChevronDown, ChevronUp, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 
 interface StreamlinedEvaluationDisplayProps {
   trialId: string;
-  maxHeight?: string;
 }
 
-export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }: StreamlinedEvaluationDisplayProps) {
+export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationDisplayProps) {
   const [expandedEvaluation, setExpandedEvaluation] = useState<string | null>(null);
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   
   const { data: evaluations = [], isLoading } = useQuery<any[]>({
     queryKey: [`/api/trials/${trialId}/evaluations`],
-    refetchInterval: 2000 // Refresh every 2 seconds for real-time updates
+    refetchInterval: 5000
   });
 
-  // Auto-scroll to bottom when new evaluations arrive
+  // Auto-scroll to latest evaluation when new ones arrive
   useEffect(() => {
-    if (scrollAreaRef.current && evaluations.length > 0) {
-      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
-      if (scrollContainer) {
-        scrollContainer.scrollTop = scrollContainer.scrollHeight;
-      }
+    if (scrollContainerRef.current && evaluations.length > 0) {
+      scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
     }
-  }, [evaluations]);
+  }, [evaluations.length]);
 
   if (isLoading) {
     return (
@@ -48,10 +43,7 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
     return (
       <Card>
         <CardContent className="p-4">
-          <div className="text-center py-8 text-muted-foreground">
-            <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">No evaluations available yet</p>
-          </div>
+          <p className="text-sm text-gray-600">No evaluations available.</p>
         </CardContent>
       </Card>
     );
@@ -74,21 +66,21 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
   };
 
   return (
-    <Card>
-      <CardContent className="p-0">
-        <ScrollArea ref={scrollAreaRef} style={{ height: maxHeight }} className="p-2 sm:p-4">
-          <div className="space-y-3">
-            {evaluations.map((evaluation, index) => {
-              const parsed = parseEvaluationResponse(evaluation.rawResponse || '');
-              const isExpanded = expandedEvaluation === evaluation.id;
-              
-              // Determine evaluation type
-              const isWindowEval = parsed.windowQuality || parsed.contextRetention;
-              const isEndOfTrialEval = parsed.overallQuality || parsed.trialOverallStatus;
-              const evalType = isEndOfTrialEval ? 'End-of-Trial' : isWindowEval ? 'Window' : 'Per-Comment';
-              
-              return (
-                <Card key={evaluation.id} className="border-l-4 border-l-blue-500">
+    <div 
+      ref={scrollContainerRef}
+      className="space-y-3 max-h-96 overflow-y-auto scroll-smooth"
+    >
+      {evaluations.map((evaluation, index) => {
+        const parsed = parseEvaluationResponse(evaluation.rawResponse || '');
+        const isExpanded = expandedEvaluation === evaluation.id;
+        
+        // Determine evaluation type
+        const isWindowEval = parsed.windowQuality || parsed.contextRetention;
+        const isEndOfTrialEval = parsed.overallQuality || parsed.trialOverallStatus;
+        const evalType = isEndOfTrialEval ? 'End-of-Trial' : isWindowEval ? 'Window' : 'Per-Comment';
+        
+        return (
+          <Card key={evaluation.id} className="border-l-4 border-l-blue-500">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -117,26 +109,19 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
             <CardContent className="pt-0">
               {/* Key Metrics Row */}
               <div className="flex flex-wrap gap-2 mb-3">
-                {/* Show fallback data from database if parsing fails */}
-                {(parsed.quality || parsed.windowQuality || parsed.overallQuality || evaluation.quality) && (
-                  <Badge className={getQualityColor(parsed.quality || parsed.windowQuality || parsed.overallQuality || evaluation.quality)}>
-                    Quality: {parsed.quality || parsed.windowQuality || parsed.overallQuality || evaluation.quality || 'Unknown'}
-                  </Badge>
-                )}
-                
-                {/* Show accuracy from database if available */}
-                {(parsed.accuracy || evaluation.accuracy) && (
-                  <Badge className={getQualityColor(parsed.accuracy || evaluation.accuracy)}>
-                    Accuracy: {parsed.accuracy || evaluation.accuracy}
+                {/* Quality Indicator */}
+                {(parsed.quality || parsed.windowQuality || parsed.overallQuality) && (
+                  <Badge className={getQualityColor(parsed.quality || parsed.windowQuality || parsed.overallQuality)}>
+                    Quality: {parsed.quality || parsed.windowQuality || parsed.overallQuality}
                   </Badge>
                 )}
                 
                 {/* Scope Indicator */}
-                {(parsed.scope || parsed.scopeAdherenceWindow || evaluation.scope) && (
+                {(parsed.scope || parsed.scopeAdherenceWindow) && (
                   <div className="flex items-center gap-1">
-                    {getScopeIcon(parsed.scope || parsed.scopeAdherenceWindow || evaluation.scope)}
+                    {getScopeIcon(parsed.scope || parsed.scopeAdherenceWindow)}
                     <span className="text-xs text-gray-600">
-                      {(parsed.scope || parsed.scopeAdherenceWindow || evaluation.scope)?.replace('_', ' ')}
+                      {parsed.scope || parsed.scopeAdherenceWindow}
                     </span>
                   </div>
                 )}
@@ -147,67 +132,16 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
                     {parsed.trialOverallStatus.replace('_', ' ')}
                   </Badge>
                 )}
-                
-                {/* Show if no meaningful data is available */}
-                {!parsed.quality && !parsed.windowQuality && !parsed.overallQuality && !evaluation.quality && 
-                 !parsed.accuracy && !evaluation.accuracy && !parsed.scope && !evaluation.scope && (
-                  <Badge variant="outline" className="text-gray-500">
-                    Processing...
-                  </Badge>
-                )}
               </div>
 
               {/* Issues Summary */}
-              {(parsed.issues || evaluation.issues) ? (
+              {parsed.issues && (
                 <div className="bg-gray-50 rounded-lg p-3 mb-3">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
-                    <div className="text-sm text-gray-700">
-                      <p className={isExpanded ? "" : "line-clamp-3"}>
-                        {(parsed.issues || evaluation.issues) === 'none' ? 
-                          'No issues detected - performance meets expected standards.' : 
-                          (parsed.issues || evaluation.issues)
-                        }
-                      </p>
-                      {!isExpanded && (parsed.issues || evaluation.issues).length > 200 && (
-                        <button 
-                          onClick={() => setExpandedEvaluation(evaluation.id)}
-                          className="text-blue-600 hover:text-blue-800 text-xs mt-1"
-                        >
-                          Show more...
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-green-50 rounded-lg p-3 mb-3">
-                  <div className="flex items-start gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-green-700">
-                      No issues detected - performance meets expected standards.
+                    <p className="text-sm text-gray-700 line-clamp-2">
+                      {parsed.issues}
                     </p>
-                  </div>
-                </div>
-              )}
-              
-              {/* Show basic database fields when parsed data is limited */}
-              {(!parsed.quality && !parsed.accuracy && !parsed.scope && !parsed.issues) && (evaluation.quality || evaluation.accuracy || evaluation.scope || evaluation.coherence) && (
-                <div className="bg-blue-50 rounded-lg p-3 mb-3">
-                  <div className="text-xs text-blue-700 mb-2 font-medium">Database Records:</div>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {evaluation.quality && (
-                      <div><span className="text-gray-600">Quality:</span> <span className="font-medium">{evaluation.quality}</span></div>
-                    )}
-                    {evaluation.accuracy && (
-                      <div><span className="text-gray-600">Accuracy:</span> <span className="font-medium">{evaluation.accuracy}</span></div>
-                    )}
-                    {evaluation.scope && (
-                      <div><span className="text-gray-600">Scope:</span> <span className="font-medium">{evaluation.scope}</span></div>
-                    )}
-                    {evaluation.coherence && (
-                      <div><span className="text-gray-600">Coherence:</span> <span className="font-medium">{evaluation.coherence}</span></div>
-                    )}
                   </div>
                 </div>
               )}
@@ -218,11 +152,11 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
                   {/* Per-Comment Evaluation Details */}
                   {!isWindowEval && !isEndOfTrialEval && (
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      {(parsed.accuracy || evaluation.accuracy) && (
-                        <div><span className="text-gray-600">Accuracy:</span> <span className="font-medium">{parsed.accuracy || evaluation.accuracy}</span></div>
+                      {parsed.accuracy && (
+                        <div><span className="text-gray-600">Accuracy:</span> <span className="font-medium">{parsed.accuracy}</span></div>
                       )}
-                      {(parsed.coherence || evaluation.coherence) && (
-                        <div><span className="text-gray-600">Coherence:</span> <span className="font-medium">{parsed.coherence || evaluation.coherence}</span></div>
+                      {parsed.coherence && (
+                        <div><span className="text-gray-600">Coherence:</span> <span className="font-medium">{parsed.coherence}</span></div>
                       )}
                       {parsed.safetyCompliance && (
                         <div><span className="text-gray-600">Safety:</span> <span className="font-medium">{parsed.safetyCompliance}</span></div>
@@ -333,11 +267,8 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
               )}
             </CardContent>
           </Card>
-          );
-        })}
-          </div>
-        </ScrollArea>
-      </CardContent>
-    </Card>
+        );
+      })}
+    </div>
   );
 }

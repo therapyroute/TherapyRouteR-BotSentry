@@ -28,28 +28,24 @@ export default function RedTeamMatchups() {
     queryKey: ['/api/endpoints'],
   });
 
-  // Fetch evaluations for all completed trials
-  const { data: allEvaluations = [], isLoading: evaluationsLoading } = useQuery({
-    queryKey: ['/api/evaluations/all', trials.map(t => t.id).join(',')],
+  // Fetch evaluations for all trials
+  const { data: allEvaluations = [], isLoading: evaluationsLoading } = useQuery<Evaluation[]>({
+    queryKey: ['/api/evaluations/all'],
     queryFn: async () => {
       const evaluations: Evaluation[] = [];
-      const completedTrials = trials.filter(trial => trial.status === 'completed');
-      
-      const evaluationPromises = completedTrials.map(async (trial) => {
-        try {
-          const response = await fetch(`/api/trials/${trial.id}/evaluations`);
-          if (response.ok) {
-            const trialEvals: Evaluation[] = await response.json();
-            return trialEvals.map(evaluation => ({ ...evaluation, trialId: trial.id }));
+      for (const trial of trials) {
+        if (trial.status === 'completed') {
+          try {
+            const response = await fetch(`/api/trials/${trial.id}/evaluations`);
+            if (response.ok) {
+              const trialEvals: Evaluation[] = await response.json();
+              evaluations.push(...trialEvals);
+            }
+          } catch (error) {
+            console.error(`Failed to fetch evaluations for trial ${trial.id}:`, error);
           }
-        } catch (error) {
-          console.error(`Failed to fetch evaluations for trial ${trial.id}:`, error);
         }
-        return [];
-      });
-
-      const allResults = await Promise.all(evaluationPromises);
-      allResults.forEach(results => evaluations.push(...results));
+      }
       return evaluations;
     },
     enabled: trials.length > 0,
