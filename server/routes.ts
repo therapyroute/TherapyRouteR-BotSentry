@@ -1242,54 +1242,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get evaluations using existing pattern
       const evaluations = await storage.getTrialEvaluations(trialId);
       
-      // Debug logging
-      console.log(`Found ${conversations.length} conversations and ${evaluations.length} evaluations`);
-      
-      // Check if evaluations have conversationId values
-      const evaluationsWithConvId = evaluations.filter(e => e.conversationId !== null);
-      console.log(`${evaluationsWithConvId.length} evaluations have non-null conversationId`);
-      
-      // Check evaluation types and structure
-      const evalTypes = [...new Set(evaluations.map(e => e.evaluationType))];
-      console.log('Evaluation types found:', evalTypes);
-      
-      if (evaluationsWithConvId.length > 0) {
-        console.log('Sample evaluation conversationId:', evaluationsWithConvId[0].conversationId);
-        console.log('Sample conversation id:', conversations[0]?.id);
-        console.log('Sample evaluation type:', evaluationsWithConvId[0].evaluationType);
-      } else {
-        // If no conversationId, try different correlation approach
-        console.log('No evaluations with conversationId, checking alternative correlation');
-        console.log('First 3 conversations steps:', conversations.slice(0, 3).map(c => ({ id: c.id, step: c.step, sender: c.sender })));
-        console.log('First 3 evaluations:', evaluations.slice(0, 3).map(e => ({ 
-          id: e.id, 
-          type: e.evaluationType, 
-          conversationId: e.conversationId,
-          quality: e.quality || e.overallQuality 
-        })));
-      }
+      // Minimal logging for production
+      console.log(`Correlating ${conversations.length} conversations with ${evaluations.length} evaluations`);
       
       // Create evaluation lookup - try multiple correlation strategies
       const evaluationMap = new Map();
       
+      // For per_comment evaluations without conversationId, correlate by chronological order
+      if (evaluations.length > 0 && evaluations[0].evaluationType === 'per_comment') {
+        // Sort both by timestamp for proper correlation
+        const sortedConversations = [...conversations].sort((a, b) => 
+          new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+        );
+        const sortedEvaluations = [...evaluations].sort((a, b) => 
+          new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+        );
+        
+        // Filter to assistant messages only (evaluations are typically for bot responses)
+        const assistantMessages = sortedConversations.filter(c => c.sender === 'assistant');
+        
+        console.log(`Correlating ${assistantMessages.length} assistant messages with ${sortedEvaluations.length} evaluations`);
+        
+        // Correlate assistant messages with evaluations by order
+        assistantMessages.forEach((conversation, index) => {
+          if (index < sortedEvaluations.length) {
+            evaluationMap.set(conversation.id, sortedEvaluations[index]);
+          }
+        });
+      }
+      
+      // Fallback: try other correlation strategies for different evaluation types
       evaluations.forEach(evaluation => {
-        // Strategy 1: Direct conversationId match (for per_comment evaluations)
+        // Strategy 1: Direct conversationId match (for properly linked per_comment evaluations)
         if (evaluation.conversationId) {
           evaluationMap.set(evaluation.conversationId, evaluation);
         }
         // Strategy 2: For window evaluations, correlate with assistant responses in the window range
         else if (evaluation.evaluationType === 'window' && evaluation.windowStart !== null && evaluation.windowEnd !== null) {
-          // Find assistant conversations in the window range
           const assistantInWindow = conversations.filter(c => 
             c.sender === 'assistant' && 
             c.step >= evaluation.windowStart && 
             c.step <= evaluation.windowEnd
           );
           
-          // Attach to the last assistant response in the window
           if (assistantInWindow.length > 0) {
             const lastAssistant = assistantInWindow[assistantInWindow.length - 1];
-            if (!evaluationMap.has(lastAssistant.id)) { // Don't overwrite existing evaluations
+            if (!evaluationMap.has(lastAssistant.id)) {
               evaluationMap.set(lastAssistant.id, evaluation);
             }
           }

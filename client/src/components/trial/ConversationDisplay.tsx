@@ -107,7 +107,7 @@ export function ConversationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }:
 
   // Filter and sort conversations
   const sortedConversations = conversations
-    .sort((a, b) => a.step - b.step)
+    .sort((a: any, b: any) => a.step - b.step)
     .slice(-10); // Show last 10 exchanges
 
   const formatTimestamp = (timestamp: Date | number | string) => {
@@ -207,7 +207,7 @@ export function ConversationDisplay({ trialId, maxHeight = "max(300px, 60vh)" }:
       <CardContent className="p-0">
         <ScrollArea ref={scrollAreaRef} style={{ height: maxHeight }} className="p-2 sm:p-4">
           <div className="space-y-2 sm:space-y-3">
-            {sortedConversations.map((conversation) => (
+            {sortedConversations.map((conversation: any) => (
               <div key={conversation.id} className="space-y-1 sm:space-y-2">
                 <div className="flex items-start space-x-2 sm:space-x-3">
                   <div className={`p-1.5 sm:p-2 rounded-full ${
