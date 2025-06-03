@@ -104,7 +104,7 @@ export function CompactTrialActivity() {
                       {trial.name}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {formatDate(trial.createdAt)}
+                      {formatDate(new Date(trial.createdAt))}
                     </div>
                   </div>
                 </div>
