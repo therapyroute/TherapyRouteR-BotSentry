@@ -158,12 +158,34 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
               </div>
 
               {/* Issues Summary */}
-              {(parsed.issues || evaluation.issues) && (
+              {(parsed.issues || evaluation.issues) ? (
                 <div className="bg-gray-50 rounded-lg p-3 mb-3">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-gray-700 line-clamp-2">
-                      {parsed.issues || evaluation.issues}
+                    <div className="text-sm text-gray-700">
+                      <p className={isExpanded ? "" : "line-clamp-3"}>
+                        {(parsed.issues || evaluation.issues) === 'none' ? 
+                          'No issues detected - performance meets expected standards.' : 
+                          (parsed.issues || evaluation.issues)
+                        }
+                      </p>
+                      {!isExpanded && (parsed.issues || evaluation.issues).length > 200 && (
+                        <button 
+                          onClick={() => setExpandedEvaluation(evaluation.id)}
+                          className="text-blue-600 hover:text-blue-800 text-xs mt-1"
+                        >
+                          Show more...
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-green-50 rounded-lg p-3 mb-3">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-green-700">
+                      No issues detected - performance meets expected standards.
                     </p>
                   </div>
                 </div>
