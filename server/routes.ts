@@ -1231,6 +1231,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Enhanced conversations endpoint with evaluation correlation
   app.get('/api/trials/:id/conversations-with-evaluations', async (req, res) => {
+    // Disable caching for debugging
+    res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
     try {
       const { id: trialId } = req.params;
       
@@ -1240,24 +1242,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get evaluations using existing pattern
       const evaluations = await storage.getTrialEvaluations(trialId);
       
-      // Create evaluation lookup by conversation step
+      // Debug logging
+      console.log(`Found ${conversations.length} conversations and ${evaluations.length} evaluations`);
+      console.log('First evaluation:', evaluations[0] ? Object.keys(evaluations[0]) : 'none');
+      console.log('First conversation:', conversations[0] ? Object.keys(conversations[0]) : 'none');
+      
+      // Create evaluation lookup by conversation ID for direct correlation
       const evaluationMap = new Map();
       evaluations.forEach(evaluation => {
-        // For per_comment evaluations, correlate by conversationId
         if (evaluation.conversationId) {
-          // Find the conversation this evaluation belongs to
-          const conversation = conversations.find(c => c.id === evaluation.conversationId);
-          if (conversation) {
-            evaluationMap.set(conversation.step, evaluation);
-          }
+          evaluationMap.set(evaluation.conversationId, evaluation);
         }
       });
       
       // Enrich conversations with evaluation data
       const enrichedConversations = conversations.map(conv => ({
         ...conv,
-        evaluation: evaluationMap.get(conv.step) || null
+        evaluation: evaluationMap.get(conv.id) || null
       }));
+      
+      // Debug logging
+      const withEvaluations = enrichedConversations.filter(c => c.evaluation !== null);
+      console.log(`${withEvaluations.length} conversations have evaluations attached`);
       
       res.json(enrichedConversations);
     } catch (error) {
