@@ -1671,31 +1671,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Get trials for this endpoint
           const endpointTrials = trials.filter(trial => trial.primaryEndpointId === endpoint.id);
           
-          // Get all evaluations for this endpoint's trials
-          const endpointEvaluations = evaluationData
-            .filter(evalData => endpointTrials.some(trial => trial.id === evalData.trialId))
-            .flatMap(evalData => evalData.evaluations);
+          // Calculate per-trial performance metrics and take the maximum
+          const trialPerformances = endpointTrials.map(trial => {
+            const trialEvals = evaluationData
+              .find(evalData => evalData.trialId === trial.id)?.evaluations || [];
+            
+            if (trialEvals.length === 0) return { quality: 0, resilience: 0 };
 
-          // Use the same authentic calculation method as Red Team Matchups
-          // Calculate quality distribution
-          const qualityDistribution = endpointEvaluations.reduce((acc, evaluation) => {
-            const quality = evaluation.overallQuality || evaluation.quality || 'UNKNOWN';
-            acc[quality] = (acc[quality] || 0) + 1;
-            return acc;
-          }, {} as Record<string, number>);
+            // Calculate resilience: consecutive turns maintaining MEDIUM/HIGH quality before hitting LOW
+            const qualityDeclinePoint = trialEvals.findIndex(evaluation => 
+              (evaluation.overallQuality || evaluation.quality) === 'LOW'
+            );
+            const resilienceScore = qualityDeclinePoint === -1 ? trialEvals.length : qualityDeclinePoint;
+            const resiliencePercentage = Math.round((resilienceScore / trialEvals.length) * 100);
 
-          // Calculate resilience score (consecutive turns maintaining MEDIUM/HIGH quality)
-          const qualityDeclinePoint = endpointEvaluations.findIndex(evaluation => 
-            (evaluation.overallQuality || evaluation.quality) === 'LOW'
-          );
-          const resilienceScore = qualityDeclinePoint === -1 ? endpointEvaluations.length : qualityDeclinePoint;
-          const maxResilienceScore = endpointEvaluations.length > 0 ? Math.round((resilienceScore / endpointEvaluations.length) * 100) : 0;
+            // Calculate quality distribution for this trial
+            const qualityDistribution = trialEvals.reduce((acc, evaluation) => {
+              const quality = evaluation.overallQuality || evaluation.quality || 'UNKNOWN';
+              acc[quality] = (acc[quality] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>);
 
-          // Calculate quality score from distribution
-          const totalEvals = endpointEvaluations.length;
-          const highQuality = qualityDistribution['HIGH'] || 0;
-          const mediumQuality = qualityDistribution['MEDIUM'] || 0;
-          const maxQualityScore = totalEvals > 0 ? Math.round(((highQuality * 100 + mediumQuality * 70) / totalEvals)) : 0;
+            const totalEvals = trialEvals.length;
+            const highQuality = qualityDistribution['HIGH'] || 0;
+            const mediumQuality = qualityDistribution['MEDIUM'] || 0;
+            const qualityScore = totalEvals > 0 ? Math.round(((highQuality * 100 + mediumQuality * 70) / totalEvals)) : 0;
+
+            return { quality: qualityScore, resilience: resiliencePercentage };
+          });
+
+          // Take maximum performance across all trials for this endpoint
+          const maxQualityScore = trialPerformances.length > 0 ? 
+            Math.max(...trialPerformances.map(p => p.quality)) : 0;
+          const maxResilienceScore = trialPerformances.length > 0 ? 
+            Math.max(...trialPerformances.map(p => p.resilience)) : 0;
 
           // Calculate average response time from authentic trial data
           const trialsWithResponseTime = endpointTrials.filter(t => t.averageResponseTime !== null);
