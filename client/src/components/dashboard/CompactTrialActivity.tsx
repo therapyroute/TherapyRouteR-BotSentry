@@ -40,8 +40,7 @@ export function CompactTrialActivity() {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+  const formatDate = (date: Date) => {
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
     const diffMins = Math.floor(diffMs / (1000 * 60));
@@ -76,7 +75,7 @@ export function CompactTrialActivity() {
   }
 
   const recentTrials = trials
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 6);
 
   return (
@@ -105,7 +104,7 @@ export function CompactTrialActivity() {
                       {trial.name}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {formatDate(trial.updatedAt)}
+                      {formatDate(trial.createdAt)}
                     </div>
                   </div>
                 </div>
