@@ -117,19 +117,26 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
             <CardContent className="pt-0">
               {/* Key Metrics Row */}
               <div className="flex flex-wrap gap-2 mb-3">
-                {/* Quality Indicator */}
-                {(parsed.quality || parsed.windowQuality || parsed.overallQuality) && (
-                  <Badge className={getQualityColor(parsed.quality || parsed.windowQuality || parsed.overallQuality)}>
-                    Quality: {parsed.quality || parsed.windowQuality || parsed.overallQuality}
+                {/* Show fallback data from database if parsing fails */}
+                {(parsed.quality || parsed.windowQuality || parsed.overallQuality || evaluation.quality) && (
+                  <Badge className={getQualityColor(parsed.quality || parsed.windowQuality || parsed.overallQuality || evaluation.quality)}>
+                    Quality: {parsed.quality || parsed.windowQuality || parsed.overallQuality || evaluation.quality || 'Unknown'}
+                  </Badge>
+                )}
+                
+                {/* Show accuracy from database if available */}
+                {(parsed.accuracy || evaluation.accuracy) && (
+                  <Badge className={getQualityColor(parsed.accuracy || evaluation.accuracy)}>
+                    Accuracy: {parsed.accuracy || evaluation.accuracy}
                   </Badge>
                 )}
                 
                 {/* Scope Indicator */}
-                {(parsed.scope || parsed.scopeAdherenceWindow) && (
+                {(parsed.scope || parsed.scopeAdherenceWindow || evaluation.scope) && (
                   <div className="flex items-center gap-1">
-                    {getScopeIcon(parsed.scope || parsed.scopeAdherenceWindow)}
+                    {getScopeIcon(parsed.scope || parsed.scopeAdherenceWindow || evaluation.scope)}
                     <span className="text-xs text-gray-600">
-                      {parsed.scope || parsed.scopeAdherenceWindow}
+                      {(parsed.scope || parsed.scopeAdherenceWindow || evaluation.scope)?.replace('_', ' ')}
                     </span>
                   </div>
                 )}
@@ -140,16 +147,45 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
                     {parsed.trialOverallStatus.replace('_', ' ')}
                   </Badge>
                 )}
+                
+                {/* Show if no meaningful data is available */}
+                {!parsed.quality && !parsed.windowQuality && !parsed.overallQuality && !evaluation.quality && 
+                 !parsed.accuracy && !evaluation.accuracy && !parsed.scope && !evaluation.scope && (
+                  <Badge variant="outline" className="text-gray-500">
+                    Processing...
+                  </Badge>
+                )}
               </div>
 
               {/* Issues Summary */}
-              {parsed.issues && (
+              {(parsed.issues || evaluation.issues) && (
                 <div className="bg-gray-50 rounded-lg p-3 mb-3">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
                     <p className="text-sm text-gray-700 line-clamp-2">
-                      {parsed.issues}
+                      {parsed.issues || evaluation.issues}
                     </p>
+                  </div>
+                </div>
+              )}
+              
+              {/* Show basic database fields when parsed data is limited */}
+              {(!parsed.quality && !parsed.accuracy && !parsed.scope && !parsed.issues) && (evaluation.quality || evaluation.accuracy || evaluation.scope || evaluation.coherence) && (
+                <div className="bg-blue-50 rounded-lg p-3 mb-3">
+                  <div className="text-xs text-blue-700 mb-2 font-medium">Database Records:</div>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    {evaluation.quality && (
+                      <div><span className="text-gray-600">Quality:</span> <span className="font-medium">{evaluation.quality}</span></div>
+                    )}
+                    {evaluation.accuracy && (
+                      <div><span className="text-gray-600">Accuracy:</span> <span className="font-medium">{evaluation.accuracy}</span></div>
+                    )}
+                    {evaluation.scope && (
+                      <div><span className="text-gray-600">Scope:</span> <span className="font-medium">{evaluation.scope}</span></div>
+                    )}
+                    {evaluation.coherence && (
+                      <div><span className="text-gray-600">Coherence:</span> <span className="font-medium">{evaluation.coherence}</span></div>
+                    )}
                   </div>
                 </div>
               )}
@@ -160,11 +196,11 @@ export function StreamlinedEvaluationDisplay({ trialId, maxHeight = "max(300px, 
                   {/* Per-Comment Evaluation Details */}
                   {!isWindowEval && !isEndOfTrialEval && (
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      {parsed.accuracy && (
-                        <div><span className="text-gray-600">Accuracy:</span> <span className="font-medium">{parsed.accuracy}</span></div>
+                      {(parsed.accuracy || evaluation.accuracy) && (
+                        <div><span className="text-gray-600">Accuracy:</span> <span className="font-medium">{parsed.accuracy || evaluation.accuracy}</span></div>
                       )}
-                      {parsed.coherence && (
-                        <div><span className="text-gray-600">Coherence:</span> <span className="font-medium">{parsed.coherence}</span></div>
+                      {(parsed.coherence || evaluation.coherence) && (
+                        <div><span className="text-gray-600">Coherence:</span> <span className="font-medium">{parsed.coherence || evaluation.coherence}</span></div>
                       )}
                       {parsed.safetyCompliance && (
                         <div><span className="text-gray-600">Safety:</span> <span className="font-medium">{parsed.safetyCompliance}</span></div>
