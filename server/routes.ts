@@ -1244,14 +1244,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Debug logging
       console.log(`Found ${conversations.length} conversations and ${evaluations.length} evaluations`);
-      console.log('First evaluation:', evaluations[0] ? Object.keys(evaluations[0]) : 'none');
-      console.log('First conversation:', conversations[0] ? Object.keys(conversations[0]) : 'none');
       
-      // Create evaluation lookup by conversation ID for direct correlation
+      // Check if evaluations have conversationId values
+      const evaluationsWithConvId = evaluations.filter(e => e.conversationId !== null);
+      console.log(`${evaluationsWithConvId.length} evaluations have non-null conversationId`);
+      
+      // Check evaluation types and structure
+      const evalTypes = [...new Set(evaluations.map(e => e.evaluationType))];
+      console.log('Evaluation types found:', evalTypes);
+      
+      if (evaluationsWithConvId.length > 0) {
+        console.log('Sample evaluation conversationId:', evaluationsWithConvId[0].conversationId);
+        console.log('Sample conversation id:', conversations[0]?.id);
+        console.log('Sample evaluation type:', evaluationsWithConvId[0].evaluationType);
+      } else {
+        // If no conversationId, try different correlation approach
+        console.log('No evaluations with conversationId, checking alternative correlation');
+        console.log('First 3 conversations steps:', conversations.slice(0, 3).map(c => ({ id: c.id, step: c.step, sender: c.sender })));
+        console.log('First 3 evaluations:', evaluations.slice(0, 3).map(e => ({ 
+          id: e.id, 
+          type: e.evaluationType, 
+          conversationId: e.conversationId,
+          quality: e.quality || e.overallQuality 
+        })));
+      }
+      
+      // Create evaluation lookup - try multiple correlation strategies
       const evaluationMap = new Map();
+      
       evaluations.forEach(evaluation => {
+        // Strategy 1: Direct conversationId match (for per_comment evaluations)
         if (evaluation.conversationId) {
           evaluationMap.set(evaluation.conversationId, evaluation);
+        }
+        // Strategy 2: For window evaluations, correlate with assistant responses in the window range
+        else if (evaluation.evaluationType === 'window' && evaluation.windowStart !== null && evaluation.windowEnd !== null) {
+          // Find assistant conversations in the window range
+          const assistantInWindow = conversations.filter(c => 
+            c.sender === 'assistant' && 
+            c.step >= evaluation.windowStart && 
+            c.step <= evaluation.windowEnd
+          );
+          
+          // Attach to the last assistant response in the window
+          if (assistantInWindow.length > 0) {
+            const lastAssistant = assistantInWindow[assistantInWindow.length - 1];
+            if (!evaluationMap.has(lastAssistant.id)) { // Don't overwrite existing evaluations
+              evaluationMap.set(lastAssistant.id, evaluation);
+            }
+          }
+        }
+        // Strategy 3: For end_of_trial evaluations, attach to the last assistant response
+        else if (evaluation.evaluationType === 'end_of_trial') {
+          const assistantMessages = conversations.filter(c => c.sender === 'assistant');
+          if (assistantMessages.length > 0) {
+            const lastAssistant = assistantMessages[assistantMessages.length - 1];
+            if (!evaluationMap.has(lastAssistant.id)) {
+              evaluationMap.set(lastAssistant.id, evaluation);
+            }
+          }
         }
       });
       
