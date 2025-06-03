@@ -1676,7 +1676,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const trialEvals = evaluationData
               .find(evalData => evalData.trialId === trial.id)?.evaluations || [];
             
-            if (trialEvals.length === 0) return { quality: 0, resilience: 0 };
+            if (trialEvals.length === 0) return { quality: 0, resilience: 0, trialId: trial.id, evalCount: 0 };
 
             // Calculate resilience: consecutive turns maintaining MEDIUM/HIGH quality before hitting LOW
             const qualityDeclinePoint = trialEvals.findIndex(evaluation => 
@@ -1695,16 +1695,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const totalEvals = trialEvals.length;
             const highQuality = qualityDistribution['HIGH'] || 0;
             const mediumQuality = qualityDistribution['MEDIUM'] || 0;
-            const qualityScore = totalEvals > 0 ? Math.round(((highQuality * 100 + mediumQuality * 70) / totalEvals)) : 0;
+            const lowQuality = qualityDistribution['LOW'] || 0;
+            
+            // More accurate quality calculation weighted by actual quality distribution
+            const qualityScore = totalEvals > 0 ? 
+              Math.round(((highQuality * 90 + mediumQuality * 60 + lowQuality * 20) / totalEvals)) : 0;
 
-            return { quality: qualityScore, resilience: resiliencePercentage };
+            console.log(`Trial ${trial.id}: High=${highQuality}, Med=${mediumQuality}, Low=${lowQuality}, Quality=${qualityScore}%, Resilience=${resiliencePercentage}%`);
+
+            return { 
+              quality: qualityScore, 
+              resilience: resiliencePercentage, 
+              trialId: trial.id, 
+              evalCount: totalEvals 
+            };
           });
 
-          // Take maximum performance across all trials for this endpoint
-          const maxQualityScore = trialPerformances.length > 0 ? 
-            Math.max(...trialPerformances.map(p => p.quality)) : 0;
-          const maxResilienceScore = trialPerformances.length > 0 ? 
-            Math.max(...trialPerformances.map(p => p.resilience)) : 0;
+          // Use weighted average instead of maximum for more accurate representation
+          const totalEvals = trialPerformances.reduce((sum, p) => sum + p.evalCount, 0);
+          const maxQualityScore = totalEvals > 0 ? 
+            Math.round(trialPerformances.reduce((sum, p) => sum + (p.quality * p.evalCount), 0) / totalEvals) : 0;
+          const maxResilienceScore = totalEvals > 0 ? 
+            Math.round(trialPerformances.reduce((sum, p) => sum + (p.resilience * p.evalCount), 0) / totalEvals) : 0;
 
           // Calculate average response time from authentic trial data
           const trialsWithResponseTime = endpointTrials.filter(t => t.averageResponseTime !== null);
