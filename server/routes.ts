@@ -1229,6 +1229,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Enhanced conversations endpoint with evaluation correlation
+  app.get('/api/trials/:id/conversations-with-evaluations', async (req, res) => {
+    try {
+      const { id: trialId } = req.params;
+      
+      // Get conversations using existing pattern
+      const conversations = await storage.getTrialConversations(trialId);
+      
+      // Get evaluations using existing pattern
+      const evaluations = await storage.getTrialEvaluations(trialId);
+      
+      // Create evaluation lookup by conversation step
+      const evaluationMap = new Map();
+      evaluations.forEach(evaluation => {
+        // For per_comment evaluations, correlate by conversationId
+        if (evaluation.conversationId) {
+          // Find the conversation this evaluation belongs to
+          const conversation = conversations.find(c => c.id === evaluation.conversationId);
+          if (conversation) {
+            evaluationMap.set(conversation.step, evaluation);
+          }
+        }
+      });
+      
+      // Enrich conversations with evaluation data
+      const enrichedConversations = conversations.map(conv => ({
+        ...conv,
+        evaluation: evaluationMap.get(conv.step) || null
+      }));
+      
+      res.json(enrichedConversations);
+    } catch (error) {
+      console.error('Failed to fetch conversations with evaluations:', error);
+      res.status(500).json({ error: 'Failed to fetch conversation data' });
+    }
+  });
+
   // Get trial evaluation configuration
   app.get('/api/trials/:id/evaluation-config', async (req, res) => {
     try {
