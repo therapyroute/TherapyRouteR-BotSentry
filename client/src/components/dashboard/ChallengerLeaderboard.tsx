@@ -13,6 +13,8 @@ interface ChallengerStats {
   recentTrials: number;
   avgResponseTime: number;
   lastTestedDate: string;
+  redTeamOpponents: string[];
+  successRate: number;
 }
 
 export function ChallengerLeaderboard() {
@@ -102,10 +104,22 @@ export function ChallengerLeaderboard() {
                     
                     <div className="flex-1">
                       <div className="font-medium text-sm">{challenger.endpointName}</div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-4">
-                        <span>{challenger.totalTrials} trials</span>
-                        <span>{challenger.avgResponseTime}ms avg</span>
-                        <span>Last: {new Date(challenger.lastTestedDate).toLocaleDateString()}</span>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div className="flex items-center gap-4">
+                          <span>{challenger.totalTrials} trials</span>
+                          <span>{challenger.avgResponseTime}ms avg</span>
+                          <span>{Math.round(challenger.successRate)}% success</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span>vs:</span>
+                          <div className="flex flex-wrap gap-1">
+                            {challenger.redTeamOpponents.map((opponent, idx) => (
+                              <span key={idx} className="bg-red-100 text-red-700 px-1 rounded text-xs">
+                                {opponent.replace(/Red Team|Bot|\(|\)|"/g, '').trim()}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
