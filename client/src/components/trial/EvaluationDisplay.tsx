@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { CheckCircle, XCircle, AlertCircle, Clock } from "lucide-react";
+import { useRef, useEffect } from "react";
 import type { Evaluation } from "@shared/schema";
 
 interface EvaluationDisplayProps {
@@ -12,6 +13,7 @@ interface EvaluationDisplayProps {
 }
 
 export function EvaluationDisplay({ trialId, maxHeight = "300px" }: EvaluationDisplayProps) {
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { data: evaluations = [], isLoading } = useQuery<Evaluation[]>({
     queryKey: [`/api/trials/${trialId}/evaluations`],
     refetchInterval: 2000 // Refresh every 2 seconds for real-time updates
@@ -19,6 +21,16 @@ export function EvaluationDisplay({ trialId, maxHeight = "300px" }: EvaluationDi
 
   // Listen for real-time evaluation updates
   const { lastMessage } = useWebSocket();
+
+  // Auto-scroll to bottom when new evaluations arrive
+  useEffect(() => {
+    if (scrollAreaRef.current && evaluations.length > 0) {
+      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
+    }
+  }, [evaluations.length]);
 
   const getQualityColor = (quality: string) => {
     switch (quality?.toUpperCase()) {
@@ -131,7 +143,7 @@ export function EvaluationDisplay({ trialId, maxHeight = "300px" }: EvaluationDi
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <ScrollArea style={{ height: maxHeight }} className="p-4">
+        <ScrollArea ref={scrollAreaRef} style={{ height: maxHeight }} className="p-4">
           <div className="space-y-3">
             {evaluations.map((evaluation, index) => (
               <div key={evaluation.id} className="border rounded-lg p-4 bg-gray-50/50 dark:bg-gray-800/50 hover:bg-gray-100/50 dark:hover:bg-gray-800/70 transition-colors">
