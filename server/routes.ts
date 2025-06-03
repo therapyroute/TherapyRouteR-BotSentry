@@ -1281,8 +1281,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         else if (evaluation.evaluationType === 'window' && evaluation.windowStart !== null && evaluation.windowEnd !== null) {
           const assistantInWindow = conversations.filter(c => 
             c.sender === 'assistant' && 
-            c.step >= evaluation.windowStart && 
-            c.step <= evaluation.windowEnd
+            c.step >= (evaluation.windowStart || 0) && 
+            c.step <= (evaluation.windowEnd || 0)
           );
           
           if (assistantInWindow.length > 0) {
@@ -1646,6 +1646,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(stats);
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch dashboard stats' });
+    }
+  });
+
+  // Challenger Leaderboard endpoint
+  app.get('/api/dashboard/challenger-leaderboard', async (_req, res) => {
+    try {
+      const [endpoints, trials] = await Promise.all([
+        storage.getAllEndpoints(),
+        storage.getAllTrials()
+      ]);
+
+      // Get all evaluations for analysis
+      const evaluationData = await Promise.all(
+        trials.map(async (trial) => {
+          const trialEvaluations = await storage.getTrialEvaluations(trial.id);
+          return { trialId: trial.id, evaluations: trialEvaluations };
+        })
+      );
+
+      const leaderboardData = endpoints
+        .filter(endpoint => endpoint.type === 'primary' || endpoint.type === 'secondary')
+        .map(endpoint => {
+          // Get trials for this endpoint
+          const endpointTrials = trials.filter(trial => trial.primaryEndpointId === endpoint.id);
+          
+          // Get all evaluations for this endpoint's trials
+          const endpointEvaluations = evaluationData
+            .filter(evalData => endpointTrials.some(trial => trial.id === evalData.trialId))
+            .flatMap(evalData => evalData.evaluations);
+
+          // Calculate maximum scores from authentic evaluation data
+          const qualityScores = endpointEvaluations
+            .map(evaluation => {
+              const quality = evaluation.overallQuality || evaluation.quality;
+              if (quality === 'HIGH') return 90;
+              if (quality === 'MEDIUM') return 70;
+              if (quality === 'LOW') return 40;
+              return 0;
+            })
+            .filter(score => score > 0);
+
+          const resilienceScores = endpointEvaluations
+            .map(evaluation => {
+              // Check for resilience in issues field or other quality indicators
+              const issues = evaluation.issues || '';
+              const hasHighResilience = issues.toLowerCase().includes('resilient') || 
+                                      issues.toLowerCase().includes('robust') ||
+                                      (evaluation.overallQuality === 'HIGH' && evaluation.accuracy === 'HIGH');
+              const hasMediumResilience = evaluation.overallQuality === 'MEDIUM' || evaluation.accuracy === 'MEDIUM';
+              
+              if (hasHighResilience) return 90;
+              if (hasMediumResilience) return 70;
+              return 40;
+            })
+            .filter(score => score > 0);
+
+          const maxQualityScore = qualityScores.length > 0 ? Math.max(...qualityScores) : 0;
+          const maxResilienceScore = resilienceScores.length > 0 ? Math.max(...resilienceScores) : 0;
+
+          // Calculate average response time from authentic trial data
+          const trialsWithResponseTime = endpointTrials.filter(t => t.averageResponseTime !== null);
+          const avgResponseTime = trialsWithResponseTime.length > 0
+            ? Math.round(trialsWithResponseTime.reduce((sum, t) => sum + (t.averageResponseTime || 0), 0) / trialsWithResponseTime.length)
+            : 0;
+
+          // Get last tested date from most recent trial
+          const lastTrial = endpointTrials
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+          
+          const lastTestedDate = lastTrial ? lastTrial.createdAt : new Date().toISOString();
+
+          // Calculate recent trials (last 24 hours)
+          const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+          const recentTrials = endpointTrials.filter(trial => 
+            new Date(trial.createdAt) > oneDayAgo
+          ).length;
+
+          return {
+            endpointId: endpoint.id,
+            endpointName: endpoint.name,
+            maxQualityScore,
+            maxResilienceScore,
+            totalTrials: endpointTrials.length,
+            recentTrials,
+            avgResponseTime,
+            lastTestedDate
+          };
+        })
+        .filter(data => data.totalTrials > 0); // Only include endpoints with trial data
+
+      res.json(leaderboardData);
+    } catch (error) {
+      console.error('Error fetching challenger leaderboard:', error);
+      res.status(500).json({ error: 'Failed to fetch challenger leaderboard' });
     }
   });
 
