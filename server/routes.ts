@@ -418,7 +418,8 @@ export function registerRoutes(app: Express): void {
       const sequence: ConversationStep[] = trial.conversationSequence ? 
         (typeof trial.conversationSequence === 'string' ? JSON.parse(trial.conversationSequence) : trial.conversationSequence) : [];
       
-      const isAutonomous = Boolean(trial.isAutonomous) && Boolean(trial.secondaryEndpointId);
+      // Fix autonomous mode detection - check mode field and secondary endpoint
+      const isAutonomous = (trial.mode === 'autonomous' || Boolean(trial.isAutonomous)) && Boolean(trial.secondaryEndpointId);
       
       const engine = new ConversationEngine(
         trial.id, 
