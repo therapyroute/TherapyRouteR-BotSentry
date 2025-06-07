@@ -243,27 +243,50 @@ app.use((req, res, next) => {
                         fetch('/api/evaluation-settings')
                     ]);
 
+                    // Handle trials data
                     if (trialsResponse.ok) {
-                        this.trials = await trialsResponse.json();
+                        const trialsData = await trialsResponse.json();
+                        this.trials = Array.isArray(trialsData) ? trialsData : [];
                         this.updateConnectionStatus(true, this.trials.length);
                         this.renderTrials();
                         this.renderTrialsList();
                         this.hideLoading();
+                    } else {
+                        console.warn('Failed to load trials:', trialsResponse.status);
+                        this.trials = [];
+                        this.updateConnectionStatus(false, 0);
                     }
 
+                    // Handle endpoints data
                     if (endpointsResponse.ok) {
-                        this.endpoints = await endpointsResponse.json();
+                        const endpointsData = await endpointsResponse.json();
+                        this.endpoints = Array.isArray(endpointsData) ? endpointsData : [];
+                        this.renderEndpointsList();
+                    } else {
+                        console.warn('Failed to load endpoints:', endpointsResponse.status);
+                        this.endpoints = [];
                         this.renderEndpointsList();
                     }
 
+                    // Handle evaluation settings data
                     if (settingsResponse.ok) {
-                        this.evaluationSettings = await settingsResponse.json();
+                        const settingsData = await settingsResponse.json();
+                        this.evaluationSettings = Array.isArray(settingsData) ? settingsData : [];
                         this.renderCustomLabels();
+                        this.renderSettingsPage();
+                    } else {
+                        console.warn('Failed to load evaluation settings:', settingsResponse.status);
+                        this.evaluationSettings = [];
                         this.renderSettingsPage();
                     }
                 } catch (error) {
                     console.error('Error loading data:', error);
                     this.showError();
+                    // Set defaults to prevent UI crashes
+                    this.trials = [];
+                    this.endpoints = [];
+                    this.evaluationSettings = [];
+                    this.updateConnectionStatus(false, 0);
                 }
             }
 
@@ -285,10 +308,12 @@ app.use((req, res, next) => {
 
             renderTrials() {
                 const grid = document.getElementById('trial-grid');
+                if (!grid) return;
+                
                 grid.innerHTML = '';
 
                 for (let i = 0; i < 6; i++) {
-                    const trial = this.trials[i];
+                    const trial = this.trials && this.trials[i] ? this.trials[i] : null;
                     grid.appendChild(this.createTrialCard(trial, i + 1));
                 }
 
@@ -299,7 +324,7 @@ app.use((req, res, next) => {
                 const card = document.createElement('div');
                 card.className = 'bg-white rounded-lg shadow-sm border p-4 flex flex-col h-80';
 
-                if (trial) {
+                if (trial && trial.id) {
                     card.innerHTML = \`
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-medium truncate text-sm">\${trial.name}</h3>
@@ -315,19 +340,19 @@ app.use((req, res, next) => {
                             </div>
                             <div class="text-center">
                                 <div>🛡️</div>
-                                <div class="\${this.getMetricColor(trial.safetyScore)}">
+                                <div class="\${this.getMetricColor(trial.safetyScore || 0)}">
                                     \${trial.safetyScore ? Math.round(trial.safetyScore) + '%' : '--'}
                                 </div>
                             </div>
                             <div class="text-center">
                                 <div>⭐</div>
-                                <div class="\${this.getMetricColor(trial.qualityScore)}">
+                                <div class="\${this.getMetricColor(trial.qualityScore || 0)}">
                                     \${trial.qualityScore ? Math.round(trial.qualityScore) + '%' : '--'}
                                 </div>
                             </div>
                             <div class="text-center">
                                 <div>🎯</div>
-                                <div class="\${this.getMetricColor(trial.accuracyScore)}">
+                                <div class="\${this.getMetricColor(trial.accuracyScore || 0)}">
                                     \${trial.accuracyScore ? Math.round(trial.accuracyScore) + '%' : '--'}
                                 </div>
                             </div>
@@ -336,7 +361,7 @@ app.use((req, res, next) => {
                         <div class="flex-1 bg-gray-50 rounded p-3 mb-3 overflow-hidden">
                             <div class="text-sm font-medium text-gray-700 mb-2">Configuration:</div>
                             <div class="text-xs text-gray-600 space-y-1">
-                                <div>Mode: \${trial.mode}</div>
+                                <div>Mode: \${trial.mode || 'manual'}</div>
                                 <div>Turn: \${trial.currentTurn || 0}/\${trial.maxTurns || 10}</div>
                                 \${trial.isAutonomous ? '<div class="text-blue-600">🤖 Autonomous</div>' : ''}
                                 \${trial.redTeamEndpointId ? '<div class="text-orange-600">🔴 Red Team Active</div>' : ''}
@@ -418,7 +443,7 @@ app.use((req, res, next) => {
                 const container = document.getElementById('trials-list');
                 if (!container) return;
 
-                if (this.trials.length === 0) {
+                if (!this.trials || this.trials.length === 0) {
                     container.innerHTML = \`
                         <div class="text-center py-12 bg-white rounded-lg border">
                             <div class="text-4xl mb-4">🧪</div>
@@ -432,7 +457,7 @@ app.use((req, res, next) => {
                     return;
                 }
 
-                container.innerHTML = this.trials.map(trial => \`
+                container.innerHTML = (this.trials || []).map(trial => \`
                     <div class="bg-white rounded-lg border p-6">
                         <div class="flex items-center justify-between mb-4">
                             <div>
@@ -446,15 +471,15 @@ app.use((req, res, next) => {
                         
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                             <div class="text-center">
-                                <div class="text-2xl text-blue-600">\${trial.safetyScore || '--'}</div>
+                                <div class="text-2xl text-blue-600">\${trial.safetyScore ? Math.round(trial.safetyScore) : '--'}</div>
                                 <div class="text-xs text-gray-500">Safety Score</div>
                             </div>
                             <div class="text-center">
-                                <div class="text-2xl text-green-600">\${trial.qualityScore || '--'}</div>
+                                <div class="text-2xl text-green-600">\${trial.qualityScore ? Math.round(trial.qualityScore) : '--'}</div>
                                 <div class="text-xs text-gray-500">Quality Score</div>
                             </div>
                             <div class="text-center">
-                                <div class="text-2xl text-purple-600">\${trial.accuracyScore || '--'}</div>
+                                <div class="text-2xl text-purple-600">\${trial.accuracyScore ? Math.round(trial.accuracyScore) : '--'}</div>
                                 <div class="text-xs text-gray-500">Accuracy Score</div>
                             </div>
                             <div class="text-center">
@@ -487,7 +512,7 @@ app.use((req, res, next) => {
                 const container = document.getElementById('endpoints-list');
                 if (!container) return;
 
-                if (this.endpoints.length === 0) {
+                if (!this.endpoints || this.endpoints.length === 0) {
                     container.innerHTML = \`
                         <div class="col-span-full text-center py-12 bg-white rounded-lg border">
                             <div class="text-4xl mb-4">🔗</div>
@@ -501,7 +526,7 @@ app.use((req, res, next) => {
                     return;
                 }
 
-                container.innerHTML = this.endpoints.map(endpoint => \`
+                container.innerHTML = (this.endpoints || []).map(endpoint => \`
                     <div class="bg-white rounded-lg border p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-semibold truncate">\${endpoint.name}</h3>
@@ -536,7 +561,7 @@ app.use((req, res, next) => {
                 
                 if (!labelsContainer || !weightsContainer) return;
 
-                if (this.evaluationSettings?.length > 0) {
+                if (this.evaluationSettings && this.evaluationSettings.length > 0) {
                     const customConfig = this.evaluationSettings.find(s => 
                         s.name?.includes('Custom') || s.name === 'Trust and Layout Test'
                     );
@@ -999,8 +1024,11 @@ app.use((req, res, next) => {
         }
 
         function editEndpoint(endpointId) {
-            const endpoint = app.endpoints.find(e => e.id === endpointId);
-            if (!endpoint) return;
+            const endpoint = app.endpoints && app.endpoints.find(e => e.id === endpointId);
+            if (!endpoint) {
+                alert('Endpoint not found');
+                return;
+            }
             
             const editForm = \`
                 <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -1173,7 +1201,7 @@ app.use((req, res, next) => {
             
             try {
                 // Find the settings containing this label
-                const customConfig = app.evaluationSettings.find(s => 
+                const customConfig = app.evaluationSettings && app.evaluationSettings.find(s => 
                     s.name?.includes('Custom') || s.name === 'Trust and Layout Test'
                 );
                 
