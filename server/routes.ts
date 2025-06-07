@@ -1662,5 +1662,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Import and register final report routes
+  const { registerFinalReportRoutes } = await import('./routes-final-reports');
+  registerFinalReportRoutes(app);
+
   return httpServer;
 }

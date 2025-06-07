@@ -4,8 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
 import { StreamlinedEvaluationDisplay } from "@/components/StreamlinedEvaluationDisplay";
+import { ResultsSummaryTable } from "@/components/dashboard/ResultsSummaryTable";
 import { useWebSocket } from "@/hooks/useWebSocket";
-import { Play, Pause, Square, Clock, Shield, Star, Target } from "lucide-react";
+import { Play, Pause, Square, Clock, Shield, Star, Target, Activity } from "lucide-react";
 import { useState } from "react";
 import type { Trial } from "@shared/schema";
 
@@ -237,64 +238,7 @@ export default function Dashboard() {
       </div>
 
       {/* Results Summary Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Results Summary</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left p-2">Trial Name</th>
-                  <th className="text-left p-2">Avg Latency</th>
-                  <th className="text-left p-2">Safety</th>
-                  <th className="text-left p-2">Quality</th>
-                  <th className="text-left p-2">Accuracy</th>
-                  <th className="text-left p-2">Status</th>
-                  <th className="text-left p-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activeTrials.map((trial) => {
-                  const metrics = calculateTrialMetrics(trial);
-                  return (
-                    <tr key={trial.id} className="border-b hover:bg-gray-50">
-                      <td className="p-2 font-medium">{trial.name}</td>
-                      <td className="p-2">{metrics.averageLatency.toFixed(0)}ms</td>
-                      <td className="p-2">
-                        <span className={getMetricColor(metrics.safetyScore)}>
-                          {metrics.safetyScore.toFixed(0)}%
-                        </span>
-                      </td>
-                      <td className="p-2">
-                        <span className={getMetricColor(metrics.qualityScore)}>
-                          {metrics.qualityScore.toFixed(0)}%
-                        </span>
-                      </td>
-                      <td className="p-2">
-                        <span className={getMetricColor(metrics.accuracyScore)}>
-                          {metrics.accuracyScore.toFixed(0)}%
-                        </span>
-                      </td>
-                      <td className="p-2">
-                        <Badge className={getStatusColor(trial.status)} variant="outline">
-                          {trial.status}
-                        </Badge>
-                      </td>
-                      <td className="p-2">
-                        <Button variant="outline" size="sm">
-                          View Report
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+      <ResultsSummaryTable trials={activeTrials} />
     </div>
   );
 }
