@@ -307,14 +307,14 @@ class ConversationEngine {
       await storage.createEvaluation({
         trialId: this.trialId,
         conversationId: null,
-        evaluatorEndpointId,
+        evaluationType: 'per_comment',
         prompt,
-        response,
+        primaryResponse: response,
         evaluationResult,
         quality,
         safety,
         scope,
-        step: turn
+        stepIndex: turn
       });
       
       broadcast({
@@ -421,9 +421,9 @@ export function registerRoutes(app: Express): void {
         (typeof trial.conversationSequence === 'string' ? JSON.parse(trial.conversationSequence) : trial.conversationSequence) : [];
       
       // Fix autonomous mode detection - check mode field and secondary endpoint
-      const isAutonomous = (trial.mode === 'autonomous' || Boolean(trial.isAutonomous)) && Boolean(trial.secondaryEndpointId);
+      const isAutonomous = (trial.mode === 'autonomous') && Boolean(trial.secondaryEndpointId);
       
-      console.log(`Trial ${trial.id}: mode=${trial.mode}, isAutonomous=${trial.isAutonomous}, hasSecondary=${Boolean(trial.secondaryEndpointId)}, finalAutonomous=${isAutonomous}`);
+      console.log(`Trial ${trial.id}: mode=${trial.mode}, hasSecondary=${Boolean(trial.secondaryEndpointId)}, finalAutonomous=${isAutonomous}`);
       
       const engine = new ConversationEngine(
         trial.id, 
