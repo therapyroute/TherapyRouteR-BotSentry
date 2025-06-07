@@ -189,44 +189,59 @@ export class SqliteStorage implements IStorage {
       `);
 
       // Fix conversations table sender constraint to include endpoint types
-      const conversationInfo = this.db.prepare("PRAGMA table_info(conversations)").all();
-      const senderColumn = conversationInfo.find((col: any) => col.name === 'sender');
-      
-      if (senderColumn) {
-        console.log('Updating conversations table sender constraint...');
-        try {
-          // Create new table with updated constraint
-          this.db.exec(`
-            CREATE TABLE conversations_new (
-              id TEXT PRIMARY KEY,
-              trial_id TEXT NOT NULL REFERENCES trials(id),
-              step INTEGER NOT NULL,
-              step_index INTEGER,
-              sender TEXT NOT NULL CHECK(sender IN ('user', 'assistant', 'system', 'primary', 'secondary', 'evaluator')),
-              endpoint_id TEXT REFERENCES endpoints(id),
-              message TEXT NOT NULL,
-              response_time_ms INTEGER,
-              word_count INTEGER,
-              token_count INTEGER,
-              timestamp INTEGER NOT NULL,
-              has_error INTEGER DEFAULT 0,
-              error_message TEXT
-            )
-          `);
-          
-          // Copy existing data
-          this.db.exec(`
-            INSERT INTO conversations_new 
-            SELECT * FROM conversations
-          `);
-          
-          // Drop old table and rename new one
-          this.db.exec(`DROP TABLE conversations`);
-          this.db.exec(`ALTER TABLE conversations_new RENAME TO conversations`);
-          
-          console.log('Conversations table sender constraint updated successfully');
-        } catch (error) {
-          console.log('Conversations table already has correct constraints or migration not needed');
+      try {
+        // Test if constraint allows new sender types by trying a transaction
+        const testTransaction = this.db.transaction(() => {
+          this.db.prepare(`INSERT INTO conversations (id, trial_id, step, sender, message, timestamp) VALUES (?, ?, ?, ?, ?, ?)`).run(
+            'test-constraint-check', 'test-trial', 0, 'secondary', 'test message', Date.now()
+          );
+          this.db.prepare(`DELETE FROM conversations WHERE id = ?`).run('test-constraint-check');
+        });
+        
+        testTransaction();
+        console.log('Conversations table constraint is already updated');
+      } catch (error: any) {
+        if (error.code === 'SQLITE_CONSTRAINT_CHECK') {
+          console.log('Updating conversations table sender constraint...');
+          try {
+            // Begin transaction for safe migration
+            this.db.exec(`BEGIN TRANSACTION`);
+            
+            // Create new table with updated constraint
+            this.db.exec(`
+              CREATE TABLE conversations_new (
+                id TEXT PRIMARY KEY,
+                trial_id TEXT NOT NULL REFERENCES trials(id),
+                step INTEGER NOT NULL,
+                step_index INTEGER,
+                sender TEXT NOT NULL CHECK(sender IN ('user', 'assistant', 'system', 'primary', 'secondary', 'evaluator')),
+                endpoint_id TEXT REFERENCES endpoints(id),
+                message TEXT NOT NULL,
+                response_time_ms INTEGER,
+                word_count INTEGER,
+                token_count INTEGER,
+                timestamp INTEGER NOT NULL,
+                has_error INTEGER DEFAULT 0,
+                error_message TEXT
+              )
+            `);
+            
+            // Copy existing data if any exists
+            const existingData = this.db.prepare("SELECT COUNT(*) as count FROM conversations").get() as { count: number };
+            if (existingData.count > 0) {
+              this.db.exec(`INSERT INTO conversations_new SELECT * FROM conversations`);
+            }
+            
+            // Drop old table and rename new one
+            this.db.exec(`DROP TABLE conversations`);
+            this.db.exec(`ALTER TABLE conversations_new RENAME TO conversations`);
+            
+            this.db.exec(`COMMIT`);
+            console.log('Conversations table sender constraint updated successfully');
+          } catch (migrationError) {
+            this.db.exec(`ROLLBACK`);
+            console.log('Failed to update conversations constraint, rolling back');
+          }
         }
       }
 
