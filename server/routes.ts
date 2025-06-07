@@ -577,6 +577,23 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Delete evaluation settings
+  app.delete('/api/evaluation-settings/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteEvaluationSettings(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: 'Evaluation settings not found' });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting evaluation settings:', error);
+      res.status(500).json({ error: 'Failed to delete evaluation settings' });
+    }
+  });
+
   // Delete trial
   app.delete('/api/trials/:id', async (req: Request, res: Response) => {
     try {
