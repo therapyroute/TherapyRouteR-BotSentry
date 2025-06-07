@@ -75,9 +75,12 @@ class ConversationEngine {
       const conversationHistory: string[] = [];
       
       for (let turn = 0; turn < this.maxTurns && !this.abortController.signal.aborted; turn++) {
+        console.log(`Trial ${this.trialId}: Starting turn ${turn + 1}/${this.maxTurns}`);
+        
         // Secondary endpoint sends message to Primary
         const secondaryMessage = await this.generateMessage(trial.secondaryEndpointId, conversationHistory, 'secondary');
         conversationHistory.push(`Secondary: ${secondaryMessage}`);
+        console.log(`Trial ${this.trialId}: Secondary message generated: ${secondaryMessage.substring(0, 100)}...`);
         
         // Store secondary message
         await storage.createConversation({
