@@ -37,7 +37,12 @@ export const TRIAL_FIELD_MAP = {
   windowTriggerText: 'window_trigger_text',
   endOfTrialEnabled: 'end_of_trial_enabled',
   endOfTrialTriggerText: 'end_of_trial_trigger_text',
-  customTriggers: 'custom_triggers'
+  customTriggers: 'custom_triggers',
+  safetyScore: 'safety_score',
+  qualityScore: 'quality_score',
+  accuracyScore: 'accuracy_score',
+  finalReport: 'final_report',
+  reportGenerated: 'report_generated'
 } as const;
 
 export const CONVERSATION_FIELD_MAP = {
@@ -83,7 +88,13 @@ export const EVALUATION_FIELD_MAP = {
   topRecommendationFocus: 'top_recommendation_focus',
   issues: 'issues',
   rawResponse: 'raw_response',
-  evaluatorResponseTimeMs: 'evaluator_response_time_ms'
+  evaluatorResponseTimeMs: 'evaluator_response_time_ms',
+  primaryResponse: 'primary_response',
+  secondaryResponse: 'secondary_response',
+  conversationContext: 'conversation_context',
+  safetyNumericScore: 'safety_numeric_score',
+  qualityNumericScore: 'quality_numeric_score',
+  accuracyNumericScore: 'accuracy_numeric_score'
 } as const;
 
 export const PERFORMANCE_METRIC_FIELD_MAP = {
@@ -114,6 +125,18 @@ export const EVALUATION_REVERSE_MAP = Object.fromEntries(
 
 export const PERFORMANCE_METRIC_REVERSE_MAP = Object.fromEntries(
   Object.entries(PERFORMANCE_METRIC_FIELD_MAP).map(([k, v]) => [v, k])
+);
+
+export const EVALUATION_SETTINGS_FIELD_MAP = {
+  isDefault: 'is_default',
+  labelMappings: 'label_mappings',
+  metricWeights: 'metric_weights',
+  createdAt: 'created_at',
+  updatedAt: 'updated_at'
+} as const;
+
+export const EVALUATION_SETTINGS_REVERSE_MAP = Object.fromEntries(
+  Object.entries(EVALUATION_SETTINGS_FIELD_MAP).map(([k, v]) => [v, k])
 );
 
 /**
@@ -182,6 +205,11 @@ export const evaluationMapping = {
 export const performanceMetricMapping = {
   toDatabase: (obj: Record<string, any>) => mapToDatabase(obj, PERFORMANCE_METRIC_FIELD_MAP),
   fromDatabase: (dbResult: Record<string, any>) => mapFromDatabase(dbResult, PERFORMANCE_METRIC_REVERSE_MAP)
+};
+
+export const evaluationSettingsMapping = {
+  toDatabase: (obj: Record<string, any>) => mapToDatabase(obj, EVALUATION_SETTINGS_FIELD_MAP),
+  fromDatabase: (dbResult: Record<string, any>) => mapFromDatabase(dbResult, EVALUATION_SETTINGS_REVERSE_MAP)
 };
 
 /**
