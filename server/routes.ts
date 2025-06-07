@@ -2,7 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { insertEndpointSchema, updateEndpointSchema, insertTrialSchema, type ConversationStep, type TrialConfig } from "@shared/schema";
+import { insertEndpointSchema, updateEndpointSchema, insertTrialSchema, insertEvaluationSettingsSchema, type ConversationStep, type TrialConfig } from "@shared/schema";
+import { DEFAULT_EVALUATION_SETTINGS, calculateMetricScore, calculateEvaluationScores } from "@shared/default-evaluation-config";
 import { nanoid } from "nanoid";
 import multer from "multer";
 
@@ -630,10 +631,10 @@ class ConversationEngine {
   }
 
   /**
-   * Evaluate chatbot response using configured evaluator endpoint
-   * Single responsibility: Send response to evaluator and process results
+   * Enhanced evaluation with dual inputs (primary + secondary responses)
+   * Single responsibility: Send both responses to evaluator and process results with numeric scoring
    */
-  private async evaluateResponse(responseText: string, evaluatorEndpointId: string, stepIndex: number): Promise<void> {
+  private async evaluateResponse(primaryResponse: string, secondaryResponse: string, evaluatorEndpointId: string, stepIndex: number): Promise<void> {
     const startTime = Date.now();
     
     console.log('=== EVALUATION STARTED ===');

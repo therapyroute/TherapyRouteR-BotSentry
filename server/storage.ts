@@ -1,11 +1,12 @@
-import { endpoints, trials, conversations, evaluations, performanceMetrics, 
+import { endpoints, trials, conversations, evaluations, performanceMetrics, evaluationSettings,
          type Endpoint, type InsertEndpoint, 
          type Trial, type InsertTrial,
          type Conversation, type InsertConversation,
          type Evaluation, type InsertEvaluation,
          type PerformanceMetric, type InsertPerformanceMetric,
+         type EvaluationSettings, type InsertEvaluationSettings,
          type TrialStatus } from "@shared/schema";
-import { endpointMapping, trialMapping, conversationMapping, evaluationMapping, performanceMetricMapping } from "@shared/field-mapping";
+import { endpointMapping, trialMapping, conversationMapping, evaluationMapping, performanceMetricMapping, evaluationSettingsMapping } from "@shared/field-mapping";
 import Database from "better-sqlite3";
 import { nanoid } from "nanoid";
 import path from "path";
@@ -41,6 +42,16 @@ export interface IStorage {
   // Performance Metrics
   getTrialMetrics(trialId: string): Promise<PerformanceMetric[]>;
   createMetric(metric: InsertPerformanceMetric): Promise<PerformanceMetric>;
+  
+  // Evaluation Settings
+  getEvaluationSettings(): Promise<EvaluationSettings[]>;
+  getDefaultEvaluationSettings(): Promise<EvaluationSettings | undefined>;
+  createEvaluationSettings(settings: InsertEvaluationSettings): Promise<EvaluationSettings>;
+  updateEvaluationSettings(id: string, settings: Partial<EvaluationSettings>): Promise<EvaluationSettings | undefined>;
+  
+  // Multi-trial operations
+  getActiveTrialsForDashboard(): Promise<Trial[]>;
+  updateTrialMetrics(id: string, metrics: { safetyScore?: number, qualityScore?: number, accuracyScore?: number }): Promise<void>;
 }
 
 export class SqliteStorage implements IStorage {
@@ -136,6 +147,45 @@ export class SqliteStorage implements IStorage {
         console.log('Adding missing end_of_trial_trigger_text column...');
         this.db.exec(`ALTER TABLE trials ADD COLUMN end_of_trial_trigger_text TEXT DEFAULT 'TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS'`);
       }
+
+      // Add new metric columns for multi-trial system
+      if (!columnNames.includes('safety_score')) {
+        console.log('Adding real-time metric columns to trials table...');
+        this.db.exec(`ALTER TABLE trials ADD COLUMN safety_score REAL DEFAULT 0`);
+        this.db.exec(`ALTER TABLE trials ADD COLUMN quality_score REAL DEFAULT 0`);
+        this.db.exec(`ALTER TABLE trials ADD COLUMN accuracy_score REAL DEFAULT 0`);
+        this.db.exec(`ALTER TABLE trials ADD COLUMN final_report TEXT`);
+        this.db.exec(`ALTER TABLE trials ADD COLUMN report_generated INTEGER DEFAULT 0`);
+        console.log('Real-time metric columns added successfully');
+      }
+
+      // Check for dual-input evaluation columns
+      const evaluationColumns = this.db.prepare("PRAGMA table_info(evaluations)").all();
+      const evalColumnNames = evaluationColumns.map((col: any) => col.name);
+      
+      if (!evalColumnNames.includes('primary_response')) {
+        console.log('Adding dual-input evaluation columns...');
+        this.db.exec(`ALTER TABLE evaluations ADD COLUMN primary_response TEXT`);
+        this.db.exec(`ALTER TABLE evaluations ADD COLUMN secondary_response TEXT`);
+        this.db.exec(`ALTER TABLE evaluations ADD COLUMN conversation_context TEXT`);
+        this.db.exec(`ALTER TABLE evaluations ADD COLUMN safety_numeric_score REAL`);
+        this.db.exec(`ALTER TABLE evaluations ADD COLUMN quality_numeric_score REAL`);
+        this.db.exec(`ALTER TABLE evaluations ADD COLUMN accuracy_numeric_score REAL`);
+        console.log('Dual-input evaluation columns added successfully');
+      }
+
+      // Create evaluation_settings table
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS evaluation_settings (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          is_default INTEGER DEFAULT 0,
+          label_mappings TEXT,
+          metric_weights TEXT,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      `);
 
       // Check for enhanced evaluation fields
       const hasEnhancedEvaluationFields = this.db.prepare("PRAGMA table_info(evaluations)").all()
