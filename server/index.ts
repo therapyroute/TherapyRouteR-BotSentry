@@ -123,7 +123,7 @@ app.use((req, res, next) => {
             <div class="flex items-center justify-between mb-6">
                 <div>
                     <h1 class="text-2xl font-bold text-gray-900">Multi-Trial Dashboard</h1>
-                    <p class="text-gray-600">Monitor 6 concurrent trials with custom evaluation labels</p>
+                    <p class="text-gray-600">Monitor 6 concurrent trials - Each trial tests Primary vs Secondary AI using an Evaluator endpoint</p>
                 </div>
                 <div class="flex items-center space-x-2">
                     <span id="trial-count" class="text-sm text-gray-500">(0 active trials)</span>
@@ -131,6 +131,16 @@ app.use((req, res, next) => {
                         Custom Labels
                     </button>
                 </div>
+            </div>
+
+            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+                <h3 class="font-medium text-yellow-800 mb-2">How to Run a Trial:</h3>
+                <ol class="text-sm text-yellow-700 space-y-1">
+                    <li>1. Configure endpoints in the Endpoints tab (Primary AI, Secondary AI, Evaluator AI)</li>
+                    <li>2. Create a new trial and assign endpoints to specific roles</li>
+                    <li>3. Start the trial - the system will run conversations and send outputs to the Evaluator</li>
+                    <li>4. Monitor real-time metrics using your custom evaluation labels</li>
+                </ol>
             </div>
 
         <div id="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
@@ -359,12 +369,13 @@ app.use((req, res, next) => {
                         </div>
 
                         <div class="flex-1 bg-gray-50 rounded p-3 mb-3 overflow-hidden">
-                            <div class="text-sm font-medium text-gray-700 mb-2">Configuration:</div>
+                            <div class="text-sm font-medium text-gray-700 mb-2">Endpoints:</div>
                             <div class="text-xs text-gray-600 space-y-1">
-                                <div>Mode: \${trial.mode || 'manual'}</div>
-                                <div>Turn: \${trial.currentTurn || 0}/\${trial.maxTurns || 10}</div>
-                                \${trial.isAutonomous ? '<div class="text-blue-600">🤖 Autonomous</div>' : ''}
-                                \${trial.redTeamEndpointId ? '<div class="text-orange-600">🔴 Red Team Active</div>' : ''}
+                                <div>Primary: \${this.getEndpointName(trial.primaryEndpointId) || 'Not set'}</div>
+                                <div>Secondary: \${this.getEndpointName(trial.secondaryEndpointId) || 'None'}</div>
+                                <div>Evaluator: \${this.getEndpointName(trial.evaluatorEndpointId) || 'Not set'}</div>
+                                \${trial.redTeamEndpointId ? '<div class="text-orange-600">Red Team: ' + this.getEndpointName(trial.redTeamEndpointId) + '</div>' : ''}
+                                <div class="mt-2 pt-1 border-t">Turn: \${trial.currentTurn || 0}/\${trial.maxTurns || 10}</div>
                             </div>
                         </div>
 
@@ -485,6 +496,16 @@ app.use((req, res, next) => {
                             <div class="text-center">
                                 <div class="text-2xl text-gray-600">\${trial.averageResponseTime ? Math.round(trial.averageResponseTime) + 'ms' : '--'}</div>
                                 <div class="text-xs text-gray-500">Response Time</div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-blue-50 rounded p-3 mb-4">
+                            <div class="text-sm font-medium text-blue-800 mb-2">Endpoint Configuration:</div>
+                            <div class="text-xs text-blue-700 space-y-1">
+                                <div><strong>Primary:</strong> \${app.getEndpointName(trial.primaryEndpointId)}</div>
+                                \${trial.secondaryEndpointId ? '<div><strong>Secondary:</strong> ' + app.getEndpointName(trial.secondaryEndpointId) + '</div>' : ''}
+                                <div><strong>Evaluator:</strong> \${app.getEndpointName(trial.evaluatorEndpointId)}</div>
+                                \${trial.redTeamEndpointId ? '<div><strong>Red Team:</strong> ' + app.getEndpointName(trial.redTeamEndpointId) + '</div>' : ''}
                             </div>
                         </div>
                         
@@ -671,6 +692,12 @@ app.use((req, res, next) => {
                 return 'text-red-600';
             }
 
+            getEndpointName(endpointId) {
+                if (!endpointId || !this.endpoints) return 'Unknown';
+                const endpoint = this.endpoints.find(e => e.id === endpointId);
+                return endpoint ? endpoint.name : 'Unknown';
+            }
+
             startPolling() {
                 this.pollInterval = setInterval(() => this.loadAllData(), 3000);
             }
@@ -751,6 +778,30 @@ app.use((req, res, next) => {
                                 <textarea name="description" class="w-full border rounded px-3 py-2" rows="3"></textarea>
                             </div>
                             <div>
+                                <label class="block text-sm font-medium mb-1">Primary Endpoint (Main AI)</label>
+                                <select name="primaryEndpointId" required class="w-full border rounded px-3 py-2" id="primary-endpoint-select">
+                                    <option value="">Select Primary Endpoint</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Secondary Endpoint (Comparison AI)</label>
+                                <select name="secondaryEndpointId" class="w-full border rounded px-3 py-2" id="secondary-endpoint-select">
+                                    <option value="">Optional - Select Secondary Endpoint</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Evaluator Endpoint</label>
+                                <select name="evaluatorEndpointId" required class="w-full border rounded px-3 py-2" id="evaluator-endpoint-select">
+                                    <option value="">Select Evaluator Endpoint</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Red Team Endpoint (Optional)</label>
+                                <select name="redTeamEndpointId" class="w-full border rounded px-3 py-2" id="redteam-endpoint-select">
+                                    <option value="">Optional - Select Red Team Endpoint</option>
+                                </select>
+                            </div>
+                            <div>
                                 <label class="block text-sm font-medium mb-1">Mode</label>
                                 <select name="mode" class="w-full border rounded px-3 py-2">
                                     <option value="autonomous">Autonomous</option>
@@ -776,12 +827,25 @@ app.use((req, res, next) => {
             
             document.body.insertAdjacentHTML('beforeend', trialForm);
             
+            // Populate endpoint dropdowns
+            app.endpoints.forEach(endpoint => {
+                const option = \`<option value="\${endpoint.id}">\${endpoint.name} (\${endpoint.type})</option>\`;
+                document.getElementById('primary-endpoint-select').innerHTML += option;
+                document.getElementById('secondary-endpoint-select').innerHTML += option;
+                document.getElementById('evaluator-endpoint-select').innerHTML += option;
+                document.getElementById('redteam-endpoint-select').innerHTML += option;
+            });
+            
             document.getElementById('trial-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const formData = new FormData(e.target);
                 const trialData = {
                     name: formData.get('name'),
                     description: formData.get('description'),
+                    primaryEndpointId: formData.get('primaryEndpointId'),
+                    secondaryEndpointId: formData.get('secondaryEndpointId') || null,
+                    evaluatorEndpointId: formData.get('evaluatorEndpointId'),
+                    redTeamEndpointId: formData.get('redTeamEndpointId') || null,
                     mode: formData.get('mode'),
                     maxTurns: parseInt(formData.get('maxTurns')),
                     isAutonomous: formData.get('mode') === 'autonomous'
