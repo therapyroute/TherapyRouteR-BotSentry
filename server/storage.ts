@@ -825,6 +825,12 @@ export class SqliteStorage implements IStorage {
     return undefined;
   }
 
+  async getAllEvaluations(): Promise<Evaluation[]> {
+    const stmt = this.db.prepare('SELECT * FROM evaluations ORDER BY timestamp DESC');
+    const results = stmt.all() as any[];
+    return results.map(result => evaluationMapping.fromDatabase(result)) as Evaluation[];
+  }
+
   async getTrialEvaluations(trialId: string): Promise<Evaluation[]> {
     const stmt = this.db.prepare('SELECT * FROM evaluations WHERE trial_id = ? ORDER BY timestamp ASC');
     const results = stmt.all(trialId) as any[];

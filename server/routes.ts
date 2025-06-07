@@ -584,4 +584,15 @@ export function registerRoutes(app: Express): void {
       res.status(500).json({ error: 'Failed to delete trial' });
     }
   });
+
+  // Add missing endpoint for all evaluations
+  app.get('/api/evaluations/all', async (req: Request, res: Response) => {
+    try {
+      const evaluations = await storage.getAllEvaluations();
+      res.json(evaluations);
+    } catch (error) {
+      console.error('Error fetching all evaluations:', error);
+      res.status(500).json({ error: 'Failed to fetch evaluations' });
+    }
+  });
 }
