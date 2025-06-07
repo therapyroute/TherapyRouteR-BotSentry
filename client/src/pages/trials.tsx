@@ -182,7 +182,7 @@ export default function TrialsPage() {
               New Trial
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[90vh]">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden">
             <DialogHeader>
               <DialogTitle>Create New Trial</DialogTitle>
               <DialogDescription>
@@ -190,7 +190,7 @@ export default function TrialsPage() {
               </DialogDescription>
             </DialogHeader>
             
-            <ScrollArea className="max-h-[70vh] pr-4">
+            <ScrollArea className="max-h-[65vh] overflow-y-auto pr-4">
               <div className="space-y-6">
                 {/* Basic Information */}
                 <div className="space-y-4">
@@ -251,27 +251,29 @@ export default function TrialsPage() {
                     </Select>
                   </div>
 
-                  <div>
-                    <Label>Secondary Endpoint (Conversation partner)</Label>
-                    <Select
-                      value={newTrial.secondaryEndpointId}
-                      onValueChange={(value) => setNewTrial(prev => ({ ...prev, secondaryEndpointId: value }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select secondary endpoint" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(endpoints as Endpoint[]).filter((e: Endpoint) => e.type === 'secondary').map((endpoint: Endpoint) => (
-                          <SelectItem key={endpoint.id} value={endpoint.id}>
-                            {endpoint.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {newTrial.mode === 'autonomous' && (
+                    <div>
+                      <Label>Secondary Endpoint (Conversation partner)</Label>
+                      <Select
+                        value={newTrial.secondaryEndpointId}
+                        onValueChange={(value) => setNewTrial(prev => ({ ...prev, secondaryEndpointId: value }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select secondary endpoint" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(endpoints as Endpoint[]).filter((e: Endpoint) => e.type === 'secondary').map((endpoint: Endpoint) => (
+                            <SelectItem key={endpoint.id} value={endpoint.id}>
+                              {endpoint.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
 
                   <div>
-                    <Label>Evaluator Endpoint (Assessment)</Label>
+                    <Label>Evaluator Endpoint (Optional)</Label>
                     <Select
                       value={newTrial.evaluatorEndpointId}
                       onValueChange={(value) => setNewTrial(prev => ({ ...prev, evaluatorEndpointId: value }))}
@@ -280,6 +282,7 @@ export default function TrialsPage() {
                         <SelectValue placeholder="Select evaluator endpoint" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="">None</SelectItem>
                         {(endpoints as Endpoint[]).filter((e: Endpoint) => e.type === 'evaluator').map((endpoint: Endpoint) => (
                           <SelectItem key={endpoint.id} value={endpoint.id}>
                             {endpoint.name}
@@ -300,21 +303,19 @@ export default function TrialsPage() {
                     </TabsList>
                     
                     <TabsContent value="autonomous" className="space-y-3">
-                      <div className="p-4 bg-blue-50 rounded-lg">
+                      <div className="p-3 bg-blue-50 rounded-lg">
                         <h4 className="font-medium text-blue-900">Autonomous Mode</h4>
                         <p className="text-sm text-blue-700 mt-1">
                           Secondary endpoint initiates free-form conversation with primary endpoint.
-                          Requires both primary and secondary endpoints.
                         </p>
                       </div>
                     </TabsContent>
                     
                     <TabsContent value="sequential" className="space-y-3">
-                      <div className="p-4 bg-green-50 rounded-lg">
+                      <div className="p-3 bg-green-50 rounded-lg">
                         <h4 className="font-medium text-green-900">Sequential Mode</h4>
                         <p className="text-sm text-green-700 mt-1">
                           Predefined questions from CSV sent one-by-one to primary endpoint.
-                          Upload a CSV file with your conversation sequence.
                         </p>
                       </div>
                       
@@ -335,7 +336,7 @@ export default function TrialsPage() {
               </div>
             </ScrollArea>
 
-            <div className="flex justify-end space-x-3 pt-4 border-t">
+            <div className="flex justify-end space-x-3 pt-4 border-t mt-4">
               <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
                 Cancel
               </Button>
