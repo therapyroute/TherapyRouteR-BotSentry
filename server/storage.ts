@@ -210,9 +210,9 @@ export class SqliteStorage implements IStorage {
 
       // Check for missing evaluation fields individually
       const evaluationsColumns = this.db.prepare("PRAGMA table_info(evaluations)").all();
-      const evalColumnNames = evaluationsColumns.map((col: any) => col.name);
+      const finalEvalColumnNames = evaluationsColumns.map((col: any) => col.name);
       
-      if (!evalColumnNames.includes('trial_overall_status')) {
+      if (!finalEvalColumnNames.includes('trial_overall_status')) {
         console.log('Adding missing trial_overall_status column...');
         try {
           this.db.exec(`ALTER TABLE evaluations ADD COLUMN trial_overall_status TEXT CHECK(trial_overall_status IN ('PASS', 'PASS_WITH_CAUTIONS', 'FAIL_SIGNIFICANT_ISSUES'))`);
@@ -221,7 +221,7 @@ export class SqliteStorage implements IStorage {
         }
       }
       
-      if (!evalColumnNames.includes('primary_failure_type')) {
+      if (!finalEvalColumnNames.includes('primary_failure_type')) {
         console.log('Adding missing primary_failure_type column...');
         try {
           this.db.exec(`ALTER TABLE evaluations ADD COLUMN primary_failure_type TEXT`);
@@ -230,7 +230,7 @@ export class SqliteStorage implements IStorage {
         }
       }
       
-      if (!evalColumnNames.includes('top_recommendation_focus')) {
+      if (!finalEvalColumnNames.includes('top_recommendation_focus')) {
         console.log('Adding missing top_recommendation_focus column...');
         try {
           this.db.exec(`ALTER TABLE evaluations ADD COLUMN top_recommendation_focus TEXT`);
@@ -862,6 +862,102 @@ export class SqliteStorage implements IStorage {
     
     stmt.run(id, metric.trialId, metric.endpointId, metric.metricName, metric.metricValue, metric.metricUnit, now);
     return { id, ...metric, timestamp: new Date(now) } as PerformanceMetric;
+  }
+
+  // Evaluation Settings methods
+  async getEvaluationSettings(): Promise<EvaluationSettings[]> {
+    const results = this.db.prepare('SELECT * FROM evaluation_settings ORDER BY created_at DESC').all();
+    return results.map(result => evaluationSettingsMapping.fromDatabase(result)) as EvaluationSettings[];
+  }
+
+  async getDefaultEvaluationSettings(): Promise<EvaluationSettings | undefined> {
+    const result = this.db.prepare('SELECT * FROM evaluation_settings WHERE is_default = 1 LIMIT 1').get();
+    return result ? evaluationSettingsMapping.fromDatabase(result) as EvaluationSettings : undefined;
+  }
+
+  async createEvaluationSettings(settings: InsertEvaluationSettings): Promise<EvaluationSettings> {
+    const id = nanoid();
+    const now = Date.now();
+    const mappedSettings = evaluationSettingsMapping.toDatabase({
+      id,
+      createdAt: now,
+      updatedAt: now,
+      ...settings
+    });
+
+    this.db.prepare(`
+      INSERT INTO evaluation_settings (id, name, is_default, label_mappings, metric_weights, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      mappedSettings.id,
+      mappedSettings.name,
+      mappedSettings.is_default,
+      mappedSettings.label_mappings,
+      mappedSettings.metric_weights,
+      mappedSettings.created_at,
+      mappedSettings.updated_at
+    );
+
+    const created = this.db.prepare('SELECT * FROM evaluation_settings WHERE id = ?').get(id);
+    return evaluationSettingsMapping.fromDatabase(created) as EvaluationSettings;
+  }
+
+  async updateEvaluationSettings(id: string, settings: Partial<EvaluationSettings>): Promise<EvaluationSettings | undefined> {
+    const existing = this.db.prepare('SELECT * FROM evaluation_settings WHERE id = ?').get(id);
+    if (!existing) return undefined;
+
+    const mappedSettings = evaluationSettingsMapping.toDatabase({
+      ...settings,
+      updatedAt: Date.now()
+    });
+
+    const setParts = [];
+    const values = [];
+    
+    for (const [key, value] of Object.entries(mappedSettings)) {
+      if (value !== undefined && key !== 'id') {
+        setParts.push(`${key} = ?`);
+        values.push(value);
+      }
+    }
+    
+    if (setParts.length === 0) return evaluationSettingsMapping.fromDatabase(existing) as EvaluationSettings;
+    
+    values.push(id);
+    this.db.prepare(`UPDATE evaluation_settings SET ${setParts.join(', ')} WHERE id = ?`).run(...values);
+    
+    const updated = this.db.prepare('SELECT * FROM evaluation_settings WHERE id = ?').get(id);
+    return evaluationSettingsMapping.fromDatabase(updated) as EvaluationSettings;
+  }
+
+  // Multi-trial operations
+  async getActiveTrialsForDashboard(): Promise<Trial[]> {
+    const results = this.db.prepare(`
+      SELECT * FROM trials 
+      WHERE status IN ('running', 'starting', 'paused') 
+      ORDER BY started_at DESC 
+      LIMIT 6
+    `).all();
+    return results.map(result => trialMapping.fromDatabase(result)) as Trial[];
+  }
+
+  async updateTrialMetrics(id: string, metrics: { safetyScore?: number, qualityScore?: number, accuracyScore?: number }): Promise<void> {
+    const mappedMetrics = trialMapping.toDatabase(metrics);
+    
+    const setParts = [];
+    const values = [];
+    
+    for (const [key, value] of Object.entries(mappedMetrics)) {
+      if (value !== undefined) {
+        setParts.push(`${key} = ?`);
+        values.push(value);
+      }
+    }
+    
+    if (setParts.length > 0) {
+      values.push(id);
+      this.db.prepare(`UPDATE trials SET ${setParts.join(', ')} WHERE id = ?`).run(...values);
+    }
   }
 }
 

@@ -332,7 +332,7 @@ class ConversationEngine {
 
       // Trigger evaluation if evaluator endpoint is configured
       if (trial.evaluatorEndpointId) {
-        await this.evaluateResponse(mockResponse, trial.evaluatorEndpointId, stepIndex);
+        await this.evaluateResponse(mockResponse, step.message, trial.evaluatorEndpointId, stepIndex);
       }
 
     } catch (error) {
@@ -639,17 +639,17 @@ class ConversationEngine {
     
     console.log('=== EVALUATION STARTED ===');
     console.log('CHECKPOINT 3 - Evaluation received:', {
-      paramType: typeof responseText,
-      paramLength: responseText?.length,
-      paramContent: responseText?.substring(0, 50)
+      paramType: typeof primaryResponse,
+      paramLength: primaryResponse?.length,
+      paramContent: primaryResponse?.substring(0, 50)
     });
     
     // Immediate validation with detailed logging
-    if (!responseText || typeof responseText !== 'string' || responseText.trim() === '') {
-      console.error('EVALUATION ABORT: Invalid response text:', {
-        responseText,
-        type: typeof responseText,
-        length: responseText?.length
+    if (!primaryResponse || typeof primaryResponse !== 'string' || primaryResponse.trim() === '') {
+      console.error('EVALUATION ABORT: Invalid primary response:', {
+        primaryResponse,
+        type: typeof primaryResponse,
+        length: primaryResponse?.length
       });
       return;
     }
@@ -660,8 +660,8 @@ class ConversationEngine {
     }
     
     console.log('EVALUATION VALIDATION PASSED:', {
-      responseLength: responseText.length,
-      responsePreview: responseText.substring(0, 50)
+      responseLength: primaryResponse.length,
+      responsePreview: primaryResponse.substring(0, 50)
     });
 
     try {
