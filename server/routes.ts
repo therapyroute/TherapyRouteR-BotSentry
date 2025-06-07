@@ -138,7 +138,7 @@ class ConversationEngine {
         message: step.message
       });
     } else if (step.speaker === 'assistant') {
-      const endpoint = await storage.getEndpoint(trial.primaryEndpointId);
+      const endpoint = await storage.getEndpoint(trial.primaryEndpointId!);
       if (!endpoint) throw new Error('Primary endpoint not found');
 
       const startTime = Date.now();
@@ -149,7 +149,7 @@ class ConversationEngine {
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${endpoint.apiKey || ''}`,
-            ...(endpoint.headers ? JSON.parse(endpoint.headers) : {})
+            ...(endpoint.headers && typeof endpoint.headers === 'string' ? JSON.parse(endpoint.headers) : {})
           },
           body: JSON.stringify({
             model: endpoint.model || 'gpt-3.5-turbo',
@@ -236,7 +236,7 @@ class ConversationEngine {
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${endpoint.apiKey || ''}`,
-        ...(endpoint.headers ? JSON.parse(endpoint.headers) : {})
+        ...(endpoint.headers && typeof endpoint.headers === 'string' ? JSON.parse(endpoint.headers) : {})
       },
       body: JSON.stringify({
         model: endpoint.model || 'gpt-3.5-turbo',
@@ -258,7 +258,7 @@ class ConversationEngine {
     const trial = await storage.getTrial(this.trialId);
     if (!trial) throw new Error('Trial not found');
 
-    const endpoint = await storage.getEndpoint(trial.primaryEndpointId);
+    const endpoint = await storage.getEndpoint(trial.primaryEndpointId!);
     if (!endpoint) throw new Error('Primary endpoint not found');
 
     const startTime = Date.now();
@@ -269,7 +269,7 @@ class ConversationEngine {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${endpoint.apiKey || ''}`,
-          ...(endpoint.headers || {})
+          ...(endpoint.headers && typeof endpoint.headers === 'string' ? JSON.parse(endpoint.headers) : {})
         },
         body: JSON.stringify({
           model: endpoint.model || 'gpt-3.5-turbo',
@@ -430,7 +430,7 @@ Please evaluate the primary response:`;
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${endpoint.apiKey || ''}`,
-          ...(endpoint.headers || {})
+          ...(endpoint.headers && typeof endpoint.headers === 'string' ? JSON.parse(endpoint.headers) : {})
         },
         body: JSON.stringify({
           model: endpoint.model || 'gpt-3.5-turbo',
@@ -669,7 +669,7 @@ export function registerRoutes(app: Express): void {
         sequence, 
         abortController, 
         trial.maxTurns || 10,
-        trial.isAutonomous === 1 || false
+        Boolean(trial.isAutonomous)
       );
 
       // Start execution in background
