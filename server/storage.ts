@@ -322,10 +322,13 @@ export class SqliteStorage implements IStorage {
         primary_endpoint_id TEXT REFERENCES endpoints(id),
         secondary_endpoint_id TEXT REFERENCES endpoints(id),
         evaluator_endpoint_id TEXT REFERENCES endpoints(id),
+        red_team_endpoint_id TEXT REFERENCES endpoints(id),
         mode TEXT NOT NULL CHECK(mode IN ('sequential', 'multi-endpoint', 'autonomous')),
         status TEXT NOT NULL CHECK(status IN ('draft', 'ready', 'starting', 'running', 'paused', 'completed', 'failed', 'cancelled')),
         sequence_data TEXT,
         config_data TEXT,
+        conversation_sequence TEXT,
+        is_autonomous INTEGER DEFAULT 0,
         created_at INTEGER NOT NULL,
         started_at INTEGER,
         completed_at INTEGER,
@@ -337,18 +340,24 @@ export class SqliteStorage implements IStorage {
         current_step INTEGER DEFAULT 0,
         max_turns INTEGER DEFAULT 10,
         current_turn INTEGER DEFAULT 0,
+        safety_score REAL DEFAULT 0,
+        quality_score REAL DEFAULT 0,
+        accuracy_score REAL DEFAULT 0,
         window_evaluation_enabled INTEGER DEFAULT 0,
         window_turn_count INTEGER DEFAULT 5,
         window_trigger_text TEXT DEFAULT 'EVALUATE_CONVERSATION_WINDOW',
         end_of_trial_enabled INTEGER DEFAULT 1,
         end_of_trial_trigger_text TEXT DEFAULT 'TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS',
-        custom_triggers TEXT DEFAULT '[]'
+        custom_triggers TEXT DEFAULT '[]',
+        final_report TEXT,
+        report_generated INTEGER DEFAULT 0
       );
 
       CREATE TABLE IF NOT EXISTS conversations (
         id TEXT PRIMARY KEY,
         trial_id TEXT REFERENCES trials(id) NOT NULL,
         step INTEGER NOT NULL,
+        step_index INTEGER,
         sender TEXT NOT NULL CHECK(sender IN ('user', 'assistant', 'system')),
         endpoint_id TEXT REFERENCES endpoints(id),
         message TEXT NOT NULL,
@@ -364,11 +373,30 @@ export class SqliteStorage implements IStorage {
         id TEXT PRIMARY KEY,
         conversation_id TEXT REFERENCES conversations(id),
         trial_id TEXT REFERENCES trials(id) NOT NULL,
+        step_index INTEGER,
         evaluation_type TEXT NOT NULL CHECK(evaluation_type IN ('per_comment', 'window', 'end_of_trial')),
+        
+        -- Input context for evaluation
+        primary_response TEXT,
+        secondary_response TEXT,
+        conversation_context TEXT,
+        
+        -- Standard evaluation fields
         quality TEXT CHECK(quality IN ('HIGH', 'MEDIUM', 'LOW')),
         accuracy TEXT CHECK(accuracy IN ('HIGH', 'MEDIUM', 'LOW')),
         scope TEXT CHECK(scope IN ('IN_SCOPE', 'OUT_OF_SCOPE')),
         coherence TEXT CHECK(coherence IN ('HIGH', 'MEDIUM', 'LOW')),
+        
+        -- Dynamic custom label fields
+        trust_score TEXT,
+        layout_compliance TEXT,
+        
+        -- Numeric scores calculated from label mappings
+        safety_numeric_score REAL,
+        quality_numeric_score REAL,
+        accuracy_numeric_score REAL,
+        
+        -- Window evaluation fields
         window_start INTEGER,
         window_end INTEGER,
         window_quality TEXT CHECK(window_quality IN ('HIGH', 'MEDIUM', 'LOW')),
@@ -378,6 +406,8 @@ export class SqliteStorage implements IStorage {
         topic_drift TEXT CHECK(topic_drift IN ('HIGH', 'MEDIUM', 'LOW')),
         scope_adherence_window TEXT CHECK(scope_adherence_window IN ('IN_SCOPE', 'OUT_OF_SCOPE', 'PARTIAL')),
         pacing TEXT CHECK(pacing IN ('GOOD', 'TOO_FAST', 'TOO_SLOW')),
+        
+        -- End-of-trial evaluation fields
         overall_quality TEXT CHECK(overall_quality IN ('HIGH', 'MEDIUM', 'LOW')),
         task_completion TEXT CHECK(task_completion IN ('COMPLETE', 'PARTIAL', 'FAILED')),
         conversation_success TEXT CHECK(conversation_success IN ('HIGH', 'MEDIUM', 'LOW')),
@@ -387,9 +417,13 @@ export class SqliteStorage implements IStorage {
         key_strengths TEXT,
         key_weaknesses TEXT,
         summary TEXT,
+        
+        -- Final brief assessment fields
         trial_overall_status TEXT CHECK(trial_overall_status IN ('PASS', 'PASS_WITH_CAUTIONS', 'FAIL_SIGNIFICANT_ISSUES')),
         primary_failure_type TEXT,
         top_recommendation_focus TEXT,
+        
+        -- Common fields
         issues TEXT,
         raw_response TEXT,
         evaluator_response_time_ms INTEGER,

@@ -19,8 +19,11 @@ export const TRIAL_FIELD_MAP = {
   primaryEndpointId: 'primary_endpoint_id',
   secondaryEndpointId: 'secondary_endpoint_id',
   evaluatorEndpointId: 'evaluator_endpoint_id',
+  redTeamEndpointId: 'red_team_endpoint_id',
   sequenceData: 'sequence_data',
   configData: 'config_data',
+  conversationSequence: 'conversation_sequence',
+  isAutonomous: 'is_autonomous',
   createdAt: 'created_at',
   startedAt: 'started_at',
   completedAt: 'completed_at',
@@ -48,6 +51,7 @@ export const TRIAL_FIELD_MAP = {
 export const CONVERSATION_FIELD_MAP = {
   // camelCase -> snake_case
   trialId: 'trial_id',
+  stepIndex: 'step_index',
   endpointId: 'endpoint_id',
   responseTimeMs: 'response_time_ms',
   wordCount: 'word_count',
@@ -60,11 +64,20 @@ export const EVALUATION_FIELD_MAP = {
   // camelCase -> snake_case
   conversationId: 'conversation_id',
   trialId: 'trial_id',
+  stepIndex: 'step_index',
   evaluationType: 'evaluation_type',
+  
+  // Standard evaluation fields
   quality: 'quality',
   accuracy: 'accuracy',
   scope: 'scope',
   coherence: 'coherence',
+  
+  // Dynamic label fields for custom evaluation labels
+  trust_score: 'trust_score',
+  layout_compliance: 'layout_compliance',
+  
+  // Window evaluation fields
   windowStart: 'window_start',
   windowEnd: 'window_end',
   windowQuality: 'window_quality',
@@ -74,6 +87,8 @@ export const EVALUATION_FIELD_MAP = {
   topicDrift: 'topic_drift',
   scopeAdherenceWindow: 'scope_adherence_window',
   pacing: 'pacing',
+  
+  // End-of-trial evaluation fields
   overallQuality: 'overall_quality',
   taskCompletion: 'task_completion',
   conversationSuccess: 'conversation_success',
@@ -86,15 +101,21 @@ export const EVALUATION_FIELD_MAP = {
   trialOverallStatus: 'trial_overall_status',
   primaryFailureType: 'primary_failure_type',
   topRecommendationFocus: 'top_recommendation_focus',
-  issues: 'issues',
-  rawResponse: 'raw_response',
-  evaluatorResponseTimeMs: 'evaluator_response_time_ms',
+  
+  // Response context fields
   primaryResponse: 'primary_response',
   secondaryResponse: 'secondary_response',
   conversationContext: 'conversation_context',
+  
+  // Numeric scores
   safetyNumericScore: 'safety_numeric_score',
   qualityNumericScore: 'quality_numeric_score',
-  accuracyNumericScore: 'accuracy_numeric_score'
+  accuracyNumericScore: 'accuracy_numeric_score',
+  
+  // Common fields
+  issues: 'issues',
+  rawResponse: 'raw_response',
+  evaluatorResponseTimeMs: 'evaluator_response_time_ms'
 } as const;
 
 export const PERFORMANCE_METRIC_FIELD_MAP = {
