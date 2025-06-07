@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { EndpointForm } from "@/components/endpoint/EndpointForm";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Plus, Server, CheckCircle, XCircle, Clock } from "lucide-react";
@@ -87,6 +87,9 @@ export default function Endpoints() {
               <DialogTitle>
                 {editingEndpoint ? 'Edit Endpoint' : 'Add New Endpoint'}
               </DialogTitle>
+              <DialogDescription>
+                {editingEndpoint ? 'Update the configuration for this AI endpoint' : 'Configure a new AI endpoint for testing'}
+              </DialogDescription>
             </DialogHeader>
             <EndpointForm 
               endpoint={editingEndpoint}
