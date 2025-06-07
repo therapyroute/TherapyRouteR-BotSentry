@@ -10,8 +10,10 @@ interface WebSocketMessage {
 export function useWebSocket() {
   const [isConnected, setIsConnected] = useState(false);
   const [lastMessage, setLastMessage] = useState<WebSocketMessage | null>(null);
+  const [pollingFallback, setPollingFallback] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectAttempts = useRef(0);
   const maxReconnectAttempts = 5;
 
@@ -21,8 +23,8 @@ export function useWebSocket() {
     }
 
     try {
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
+      // Connect directly to backend port instead of using window.location.host
+      const wsUrl = `ws://localhost:5000/ws`;
       
       wsRef.current = new WebSocket(wsUrl);
 

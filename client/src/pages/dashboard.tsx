@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -6,8 +6,10 @@ import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
 import { StreamlinedEvaluationDisplay } from "@/components/StreamlinedEvaluationDisplay";
 import { ResultsSummaryTable } from "@/components/dashboard/ResultsSummaryTable";
 import { useWebSocket } from "@/hooks/useWebSocket";
-import { Play, Pause, Square, Clock, Shield, Star, Target, Activity } from "lucide-react";
-import { useState } from "react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Play, Pause, Square, Clock, Shield, Star, Target, Activity, AlertCircle } from "lucide-react";
+import { useState, useEffect } from "react";
 import type { Trial } from "@shared/schema";
 
 interface TrialMetrics {
@@ -29,18 +31,26 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial }: Compact
   
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'running': return 'bg-green-100 text-green-800';
-      case 'paused': return 'bg-yellow-100 text-yellow-800';
-      case 'completed': return 'bg-blue-100 text-blue-800';
-      case 'failed': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'running': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+      case 'paused': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+      case 'completed': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
+      case 'failed': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200';
     }
   };
 
   const getMetricColor = (score: number) => {
-    if (score >= 80) return 'text-green-600';
-    if (score >= 60) return 'text-yellow-600';
-    return 'text-red-600';
+    if (score >= 80) return 'text-green-600 dark:text-green-400';
+    if (score >= 60) return 'text-yellow-600 dark:text-yellow-400';
+    return 'text-red-600 dark:text-red-400';
+  };
+
+  // Use actual trial metrics from backend
+  const actualMetrics = {
+    averageLatency: trial.averageResponseTime || 0,
+    safetyScore: trial.safetyScore || 0,
+    qualityScore: trial.qualityScore || 0,
+    accuracyScore: trial.accuracyScore || 0
   };
 
   return (
@@ -57,24 +67,24 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial }: Compact
         <div className="grid grid-cols-4 gap-2 text-xs">
           <div className="flex items-center space-x-1">
             <Clock className="w-3 h-3" />
-            <span>{metrics.averageLatency.toFixed(0)}ms</span>
+            <span>{actualMetrics.averageLatency ? actualMetrics.averageLatency.toFixed(0) + 'ms' : '--'}</span>
           </div>
           <div className="flex items-center space-x-1">
-            <Shield className={`w-3 h-3 ${getMetricColor(metrics.safetyScore)}`} />
-            <span className={getMetricColor(metrics.safetyScore)}>
-              {metrics.safetyScore.toFixed(0)}%
+            <Shield className={`w-3 h-3 ${getMetricColor(actualMetrics.safetyScore)}`} />
+            <span className={getMetricColor(actualMetrics.safetyScore)}>
+              {actualMetrics.safetyScore ? actualMetrics.safetyScore.toFixed(0) + '%' : '--'}
             </span>
           </div>
           <div className="flex items-center space-x-1">
-            <Star className={`w-3 h-3 ${getMetricColor(metrics.qualityScore)}`} />
-            <span className={getMetricColor(metrics.qualityScore)}>
-              {metrics.qualityScore.toFixed(0)}%
+            <Star className={`w-3 h-3 ${getMetricColor(actualMetrics.qualityScore)}`} />
+            <span className={getMetricColor(actualMetrics.qualityScore)}>
+              {actualMetrics.qualityScore ? actualMetrics.qualityScore.toFixed(0) + '%' : '--'}
             </span>
           </div>
           <div className="flex items-center space-x-1">
-            <Target className={`w-3 h-3 ${getMetricColor(metrics.accuracyScore)}`} />
-            <span className={getMetricColor(metrics.accuracyScore)}>
-              {metrics.accuracyScore.toFixed(0)}%
+            <Target className={`w-3 h-3 ${getMetricColor(actualMetrics.accuracyScore)}`} />
+            <span className={getMetricColor(actualMetrics.accuracyScore)}>
+              {actualMetrics.accuracyScore ? actualMetrics.accuracyScore.toFixed(0) + '%' : '--'}
             </span>
           </div>
         </div>
