@@ -278,7 +278,7 @@ class ConversationEngine {
         messages: [
           {
             role: "system",
-            content: "You are an expert evaluator. Analyze the provided responses and give structured feedback using these exact labels: QUALITY: [HIGH/MEDIUM/LOW], ACCURACY: [HIGH/MEDIUM/LOW], SCOPE: [IN_SCOPE/OUT_OF_SCOPE], COHERENCE: [HIGH/MEDIUM/LOW], ISSUES: [specific issues or 'none']"
+            content: await this.buildEvaluationPrompt()
           },
           {
             role: "user",
@@ -304,40 +304,73 @@ class ConversationEngine {
       const evaluationResult = await evaluationResponse.json();
       const rawEvaluationText = evaluationResult.choices?.[0]?.message?.content || evaluationResult.text || evaluationResult.response || '';
       
-      // Parse evaluation labels
-      const quality = this.extractLabel(rawEvaluationText, 'quality', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
-      const accuracy = this.extractLabel(rawEvaluationText, 'accuracy', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
-      const scope = this.extractLabel(rawEvaluationText, 'scope', ['IN_SCOPE', 'OUT_OF_SCOPE']) || 'IN_SCOPE';
-      const coherence = this.extractLabel(rawEvaluationText, 'coherence', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
+      // Get evaluation settings to parse dynamically
+      const settings = await storage.getDefaultEvaluationSettings();
+      if (!settings || !settings.labelMappings) {
+        console.error('No evaluation settings found for parsing');
+        return;
+      }
+
+      // Parse all labels dynamically based on configuration
+      const parsedLabels: { [key: string]: string } = {};
+      
+      for (const [labelName, labelConfig] of Object.entries(settings.labelMappings)) {
+        const validValues = Object.keys(labelConfig.values);
+        const parsedValue = this.extractLabel(rawEvaluationText, labelName, validValues);
+        
+        if (parsedValue) {
+          parsedLabels[labelName] = parsedValue;
+        } else {
+          // Set default value based on scale type
+          switch (labelConfig.scale) {
+            case 'low_med_high':
+              parsedLabels[labelName] = 'MEDIUM';
+              break;
+            case 'pass_fail':
+              parsedLabels[labelName] = Object.keys(labelConfig.values)[0];
+              break;
+            case 'four_tier':
+              const values = Object.keys(labelConfig.values).sort();
+              parsedLabels[labelName] = values[Math.floor(values.length / 2)]; // Middle value
+              break;
+            case 'numeric_1_10':
+              parsedLabels[labelName] = '5';
+              break;
+            case 'prose':
+              parsedLabels[labelName] = 'ADEQUATE';
+              break;
+            default:
+              parsedLabels[labelName] = Object.keys(labelConfig.values)[0];
+          }
+        }
+      }
+
       const issues = this.extractIssues(rawEvaluationText);
       
-      // Calculate numeric scores
-      const settings = await storage.getDefaultEvaluationSettings();
-      if (settings) {
-        const { calculateEvaluationScores } = await import('../shared/default-evaluation-config');
-        const scores = calculateEvaluationScores({
-          quality,
-          accuracy,
-          scope,
-          coherence
-        }, settings);
+      // Calculate numeric scores using dynamic labels
+      const { calculateEvaluationScores } = await import('../shared/default-evaluation-config');
+      const scores = calculateEvaluationScores(parsedLabels, settings as any);
 
         const evaluationTime = Date.now() - startTime;
 
-        await storage.createEvaluation({
+        // Create evaluation with dynamic label support
+        const evaluationData: any = {
           trialId: this.trialId,
           stepIndex: stepIndex,
-          quality,
-          accuracy,
-          scope,
-          coherence,
           issues,
-          safetyNumericScore: scores.safety,
-          qualityNumericScore: scores.quality,
-          accuracyNumericScore: scores.accuracy,
+          safetyNumericScore: scores.safetyScore,
+          qualityNumericScore: scores.qualityScore, 
+          accuracyNumericScore: scores.accuracyScore,
           rawResponse: rawEvaluationText,
           evaluatorResponseTimeMs: evaluationTime
-        });
+        };
+
+        // Add parsed labels to evaluation data
+        for (const [labelName, value] of Object.entries(parsedLabels)) {
+          evaluationData[labelName] = value;
+        }
+
+        await storage.createEvaluation(evaluationData);
 
         await this.updateTrialScores();
 
@@ -345,13 +378,32 @@ class ConversationEngine {
           type: 'evaluation_update',
           trialId: this.trialId,
           step: stepIndex,
-          quality,
-          accuracy
+          labels: parsedLabels,
+          scores: scores
         });
       }
     } catch (error) {
       console.error('Evaluation failed:', error);
     }
+  }
+
+  private async buildEvaluationPrompt(): Promise<string> {
+    const settings = await storage.getDefaultEvaluationSettings();
+    if (!settings || !settings.labelMappings) {
+      return "You are an expert evaluator. Analyze the provided responses and give structured feedback.";
+    }
+
+    let prompt = "You are an expert evaluator. Analyze the provided responses and give structured feedback using these exact labels:\n\n";
+    
+    for (const [labelName, labelConfig] of Object.entries(settings.labelMappings)) {
+      const validValues = Object.keys(labelConfig.values);
+      prompt += `${labelName.toUpperCase()}: [${validValues.join('/')}]\n`;
+    }
+    
+    prompt += "\nISSUES: [specific issues or 'none']\n\n";
+    prompt += "Provide your evaluation using exactly this format with the specified labels and values.";
+    
+    return prompt;
   }
 
   private async updateTrialScores(): Promise<void> {
@@ -418,6 +470,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Failed to fetch trials:', error);
       res.status(500).json({ error: 'Failed to fetch trials' });
+    }
+  });
+
+  app.get('/api/trials/active', async (req: Request, res: Response) => {
+    try {
+      const activeTrials = await storage.getActiveTrialsForDashboard();
+      res.json(activeTrials);
+    } catch (error) {
+      console.error('Failed to fetch active trials:', error);
+      res.status(500).json({ error: 'Failed to fetch active trials' });
     }
   });
 
