@@ -36,6 +36,7 @@ export interface IStorage {
   
   // Evaluations
   getEvaluation(id: string): Promise<Evaluation | undefined>;
+  getAllEvaluations(): Promise<Evaluation[]>;
   getTrialEvaluations(trialId: string): Promise<Evaluation[]>;
   createEvaluation(evaluation: InsertEvaluation): Promise<Evaluation>;
   
@@ -967,7 +968,7 @@ export class SqliteStorage implements IStorage {
   }
 
   async updateEvaluationSettings(id: string, settings: Partial<EvaluationSettings>): Promise<EvaluationSettings | undefined> {
-    const existing = this.db.prepare('SELECT * FROM evaluation_settings WHERE id = ?').get(id);
+    const existing = this.db.prepare('SELECT * FROM evaluation_settings WHERE id = ?').get(id) as Record<string, any>;
     if (!existing) return undefined;
 
     const mappedSettings = evaluationSettingsMapping.toDatabase({
@@ -991,7 +992,7 @@ export class SqliteStorage implements IStorage {
     this.db.prepare(`UPDATE evaluation_settings SET ${setParts.join(', ')} WHERE id = ?`).run(...values);
     
     const updated = this.db.prepare('SELECT * FROM evaluation_settings WHERE id = ?').get(id);
-    return evaluationSettingsMapping.fromDatabase(updated) as EvaluationSettings;
+    return evaluationSettingsMapping.fromDatabase(updated as Record<string, any>) as EvaluationSettings;
   }
 
   // Multi-trial operations
@@ -1001,7 +1002,7 @@ export class SqliteStorage implements IStorage {
       WHERE status IN ('running', 'starting', 'paused') 
       ORDER BY started_at DESC 
       LIMIT 6
-    `).all();
+    `).all() as Record<string, any>[];
     return results.map(result => trialMapping.fromDatabase(result)) as Trial[];
   }
 
