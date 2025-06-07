@@ -40,10 +40,10 @@ class ConversationEngine {
       await storage.updateTrialStatus(this.trialId, 'running');
       
       if (this.isAutonomous) {
-        console.log(`ConversationEngine: Executing autonomous conversation for trial ${this.trialId}`);
+        console.log(`ConversationEngine: Executing autonomous conversation for trial ${this.trialId} (secondary endpoint initiates)`);
         await this.executeAutonomousConversation();
       } else {
-        console.log(`ConversationEngine: Executing sequential conversation for trial ${this.trialId}`);
+        console.log(`ConversationEngine: Executing sequential conversation for trial ${this.trialId} (CSV questions one-by-one)`);
         await this.executeSequentialConversation();
       }
       
@@ -112,6 +112,8 @@ class ConversationEngine {
       if (!trial.secondaryEndpointId || !trial.primaryEndpointId) {
         throw new Error('Autonomous mode requires both primary and secondary endpoints');
       }
+      
+      console.log(`ConversationEngine: Starting autonomous mode with ${trial.maxTurns} turns`);
       
       const conversationHistory: string[] = [];
       
@@ -420,6 +422,8 @@ export function registerRoutes(app: Express): void {
       
       // Fix autonomous mode detection - check mode field and secondary endpoint
       const isAutonomous = (trial.mode === 'autonomous' || Boolean(trial.isAutonomous)) && Boolean(trial.secondaryEndpointId);
+      
+      console.log(`Trial ${trial.id}: mode=${trial.mode}, isAutonomous=${trial.isAutonomous}, hasSecondary=${Boolean(trial.secondaryEndpointId)}, finalAutonomous=${isAutonomous}`);
       
       const engine = new ConversationEngine(
         trial.id, 
