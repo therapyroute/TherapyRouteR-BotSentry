@@ -849,12 +849,17 @@ app.use((req, res, next) => {
             }
         }
 
+        function showTrialDetails(trialId) {
+            app.showTrialDetails(trialId);
+        }
+
         // Make functions globally available - must be after function definitions
         window.showPage = showPage;
         window.showCustomLabels = showCustomLabels;
         window.createNewTrial = createNewTrial;
         window.createNewEndpoint = createNewEndpoint;
         window.closeModal = closeModal;
+        window.showTrialDetails = showTrialDetails;
 
         function closeModal() {
             const modals = document.querySelectorAll('.fixed.inset-0');
