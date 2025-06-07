@@ -530,6 +530,24 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Delete endpoint
+  app.delete('/api/endpoints/:id', async (req: Request, res: Response) => {
+    try {
+      const endpointId = req.params.id;
+      const deleted = await storage.deleteEndpoint(endpointId);
+      
+      if (!deleted) {
+        res.status(404).json({ error: 'Endpoint not found' });
+        return;
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting endpoint:', error);
+      res.status(500).json({ error: 'Failed to delete endpoint' });
+    }
+  });
+
   // Get evaluation settings
   app.get('/api/evaluation-settings', async (req: Request, res: Response) => {
     try {
