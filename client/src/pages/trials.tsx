@@ -142,8 +142,9 @@ export default function TrialsPage() {
     }
   });
 
-  const getEndpointName = (endpointId: string) => {
-    const endpoint = endpoints.find((e: Endpoint) => e.id === endpointId);
+  const getEndpointName = (endpointId: string | null) => {
+    if (!endpointId) return 'None';
+    const endpoint = (endpoints as Endpoint[]).find((e: Endpoint) => e.id === endpointId);
     return endpoint?.name || 'Unknown';
   };
 
@@ -160,7 +161,7 @@ export default function TrialsPage() {
   const isFormValid = () => {
     return newTrial.name.trim() && 
            newTrial.primaryEndpointId && 
-           (newTrial.mode === 'autonomous' ? newTrial.secondaryEndpointId : newTrial.sequence.length > 0) &&
+           (newTrial.mode === 'autonomous' ? newTrial.secondaryEndpointId : (newTrial.sequence?.length || 0) > 0) &&
            newTrial.maxTurns > 0;
   };
 
@@ -241,7 +242,7 @@ export default function TrialsPage() {
                         <SelectValue placeholder="Select primary endpoint" />
                       </SelectTrigger>
                       <SelectContent>
-                        {endpoints.filter((e: Endpoint) => e.type === 'primary').map((endpoint: Endpoint) => (
+                        {(endpoints as Endpoint[]).filter((e: Endpoint) => e.type === 'primary').map((endpoint: Endpoint) => (
                           <SelectItem key={endpoint.id} value={endpoint.id}>
                             {endpoint.name}
                           </SelectItem>
@@ -260,7 +261,7 @@ export default function TrialsPage() {
                         <SelectValue placeholder="Select secondary endpoint" />
                       </SelectTrigger>
                       <SelectContent>
-                        {endpoints.filter((e: Endpoint) => e.type === 'secondary').map((endpoint: Endpoint) => (
+                        {(endpoints as Endpoint[]).filter((e: Endpoint) => e.type === 'secondary').map((endpoint: Endpoint) => (
                           <SelectItem key={endpoint.id} value={endpoint.id}>
                             {endpoint.name}
                           </SelectItem>
@@ -279,7 +280,7 @@ export default function TrialsPage() {
                         <SelectValue placeholder="Select evaluator endpoint" />
                       </SelectTrigger>
                       <SelectContent>
-                        {endpoints.filter((e: Endpoint) => e.type === 'evaluator').map((endpoint: Endpoint) => (
+                        {(endpoints as Endpoint[]).filter((e: Endpoint) => e.type === 'evaluator').map((endpoint: Endpoint) => (
                           <SelectItem key={endpoint.id} value={endpoint.id}>
                             {endpoint.name}
                           </SelectItem>
@@ -353,7 +354,7 @@ export default function TrialsPage() {
       <div className="grid gap-4">
         {trialsLoading ? (
           <div className="text-center py-8">Loading trials...</div>
-        ) : trials.length === 0 ? (
+        ) : (trials as Trial[]).length === 0 ? (
           <Card>
             <CardContent className="text-center py-12">
               <MessageSquare className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
@@ -368,7 +369,7 @@ export default function TrialsPage() {
             </CardContent>
           </Card>
         ) : (
-          trials.map((trial: Trial) => (
+          (trials as Trial[]).map((trial: Trial) => (
             <Card key={trial.id} className="hover:shadow-md transition-shadow">
               <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">

@@ -557,4 +557,31 @@ export function registerRoutes(app: Express): void {
       res.status(500).json({ error: 'Failed to create evaluation settings' });
     }
   });
+
+  // Delete trial
+  app.delete('/api/trials/:id', async (req: Request, res: Response) => {
+    try {
+      const trialId = req.params.id;
+      
+      // Stop trial if it's running
+      const controller = activeTrials.get(trialId);
+      if (controller) {
+        controller.abort();
+        activeTrials.delete(trialId);
+      }
+      
+      // Delete from database
+      const deleted = await storage.deleteTrial(trialId);
+      if (!deleted) {
+        res.status(404).json({ error: 'Trial not found' });
+        return;
+      }
+      
+      broadcast({ type: 'trial_deleted', trialId });
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting trial:', error);
+      res.status(500).json({ error: 'Failed to delete trial' });
+    }
+  });
 }
