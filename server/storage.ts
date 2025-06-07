@@ -49,6 +49,7 @@ export interface IStorage {
   getDefaultEvaluationSettings(): Promise<EvaluationSettings | undefined>;
   createEvaluationSettings(settings: InsertEvaluationSettings): Promise<EvaluationSettings>;
   updateEvaluationSettings(id: string, settings: Partial<EvaluationSettings>): Promise<EvaluationSettings | undefined>;
+  deleteEvaluationSettings(id: string): Promise<boolean>;
   
   // Multi-trial operations
   getActiveTrialsForDashboard(): Promise<Trial[]>;
@@ -1056,6 +1057,19 @@ export class SqliteStorage implements IStorage {
     
     const updated = this.db.prepare('SELECT * FROM evaluation_settings WHERE id = ?').get(id);
     return evaluationSettingsMapping.fromDatabase(updated as Record<string, any>) as EvaluationSettings;
+  }
+
+  async deleteEvaluationSettings(id: string): Promise<boolean> {
+    // Prevent deletion of default settings
+    const existing = this.db.prepare('SELECT * FROM evaluation_settings WHERE id = ?').get(id) as Record<string, any>;
+    if (!existing) return false;
+    
+    if (existing.is_default) {
+      throw new Error('Cannot delete default evaluation settings');
+    }
+    
+    const result = this.db.prepare('DELETE FROM evaluation_settings WHERE id = ?').run(id);
+    return result.changes > 0;
   }
 
   // Multi-trial operations
