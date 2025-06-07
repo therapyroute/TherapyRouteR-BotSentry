@@ -1558,5 +1558,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Evaluation Settings API Routes
+  app.get('/api/evaluation-settings', async (req, res) => {
+    try {
+      const settings = await storage.getEvaluationSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error('Get evaluation settings error:', error);
+      res.status(500).json({ error: 'Failed to get evaluation settings' });
+    }
+  });
+
+  app.get('/api/evaluation-settings/default', async (req, res) => {
+    try {
+      const defaultSettings = await storage.getDefaultEvaluationSettings();
+      if (!defaultSettings) {
+        return res.status(404).json({ error: 'No default evaluation settings found' });
+      }
+      res.json(defaultSettings);
+    } catch (error) {
+      console.error('Get default evaluation settings error:', error);
+      res.status(500).json({ error: 'Failed to get default evaluation settings' });
+    }
+  });
+
+  app.post('/api/evaluation-settings', async (req, res) => {
+    try {
+      const settingsData = req.body;
+      const settings = await storage.createEvaluationSettings(settingsData);
+      res.status(201).json(settings);
+    } catch (error) {
+      console.error('Create evaluation settings error:', error);
+      res.status(400).json({ error: 'Failed to create evaluation settings' });
+    }
+  });
+
+  app.put('/api/evaluation-settings/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const settings = await storage.updateEvaluationSettings(id, updates);
+      
+      if (!settings) {
+        return res.status(404).json({ error: 'Evaluation settings not found' });
+      }
+      
+      res.json(settings);
+    } catch (error) {
+      console.error('Update evaluation settings error:', error);
+      res.status(400).json({ error: 'Failed to update evaluation settings' });
+    }
+  });
+
+  // Batch Trial Operations
+  app.post('/api/trials/batch-start', async (req, res) => {
+    try {
+      const { trialIds } = req.body;
+      
+      if (!Array.isArray(trialIds) || trialIds.length === 0) {
+        return res.status(400).json({ error: 'trialIds must be a non-empty array' });
+      }
+
+      const results = [];
+      for (const trialId of trialIds) {
+        try {
+          await storage.updateTrialStatus(trialId, 'running');
+          results.push({ trialId, status: 'started', success: true });
+        } catch (error) {
+          results.push({ trialId, status: 'failed', success: false, error: error.message });
+        }
+      }
+
+      res.json({ 
+        message: `Batch operation completed: ${results.filter(r => r.success).length}/${results.length} trials started`,
+        results 
+      });
+    } catch (error) {
+      console.error('Batch start trials error:', error);
+      res.status(500).json({ error: 'Failed to start trials in batch' });
+    }
+  });
+
+  app.get('/api/trials/active/multi', async (req, res) => {
+    try {
+      const activeTrials = await storage.getActiveTrials();
+      const trialData = await Promise.all(activeTrials.map(async (trial) => {
+        const conversations = await storage.getTrialConversations(trial.id);
+        const evaluations = await storage.getTrialEvaluations(trial.id);
+        return {
+          ...trial,
+          conversationCount: conversations.length,
+          evaluationCount: evaluations.length,
+          lastActivity: conversations.length > 0 
+            ? Math.max(...conversations.map(c => new Date(c.timestamp).getTime()))
+            : null
+        };
+      }));
+      
+      res.json(trialData);
+    } catch (error) {
+      console.error('Get active multi-trials error:', error);
+      res.status(500).json({ error: 'Failed to get active trials data' });
+    }
+  });
+
   return httpServer;
 }
