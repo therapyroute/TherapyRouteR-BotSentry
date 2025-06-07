@@ -344,12 +344,12 @@ app.use((req, res, next) => {
                         </div>
 
                         <div class="flex space-x-2">
-                            <button onclick="dashboard.controlTrial('\${trial.id}', 'start')" 
+                            <button onclick="app.controlTrial('\${trial.id}', 'start')" 
                                     class="flex-1 px-3 py-1 text-xs bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50"
                                     \${trial.status === 'running' ? 'disabled' : ''}>
                                 \${trial.status === 'running' ? 'Running' : 'Start'}
                             </button>
-                            <button onclick="dashboard.controlTrial('\${trial.id}', 'stop')" 
+                            <button onclick="app.controlTrial('\${trial.id}', 'stop')" 
                                     class="flex-1 px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200 disabled:opacity-50"
                                     \${trial.status !== 'running' ? 'disabled' : ''}>
                                 Stop
@@ -467,7 +467,7 @@ app.use((req, res, next) => {
                             <button onclick="app.controlTrial('\${trial.id}', 'start')" 
                                     class="flex-1 px-3 py-2 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50"
                                     \${trial.status === 'running' ? 'disabled' : ''}>
-                                \${trial.status === 'running' ? 'Running' : 'Start Trial'}
+                                \${trial.status === 'running' ? 'Running...' : 'Start Trial'}
                             </button>
                             <button onclick="app.controlTrial('\${trial.id}', 'stop')" 
                                     class="flex-1 px-3 py-2 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200 disabled:opacity-50"
@@ -612,13 +612,20 @@ app.use((req, res, next) => {
             async controlTrial(trialId, action) {
                 try {
                     const response = await fetch(\`/api/trials/\${trialId}/\${action}\`, {
-                        method: 'POST'
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
                     });
-                    if (response.ok) {
-                        await this.loadData();
+                    
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(\`\${response.status}: \${errorText}\`);
                     }
+                    
+                    await this.loadAllData();
+                    console.log(\`Trial \${action} successful\`);
                 } catch (error) {
                     console.error(\`Error \${action}ing trial:\`, error);
+                    alert(\`Failed to \${action} trial: \${error.message}\`);
                 }
             }
 
@@ -765,8 +772,10 @@ app.use((req, res, next) => {
                     if (response.ok) {
                         closeModal();
                         await app.loadAllData();
+                        alert('Trial created successfully!');
                     } else {
-                        alert('Failed to create trial');
+                        const errorText = await response.text();
+                        alert('Failed to create trial: ' + errorText);
                     }
                 } catch (error) {
                     alert('Error creating trial: ' + error.message);
@@ -842,8 +851,10 @@ app.use((req, res, next) => {
                     if (response.ok) {
                         closeModal();
                         await app.loadAllData();
+                        alert('Endpoint created successfully!');
                     } else {
-                        alert('Failed to create endpoint');
+                        const errorText = await response.text();
+                        alert('Failed to create endpoint: ' + errorText);
                     }
                 } catch (error) {
                     alert('Error creating endpoint: ' + error.message);
@@ -957,8 +968,10 @@ app.use((req, res, next) => {
                     if (response.ok) {
                         closeModal();
                         await app.loadAllData();
+                        alert('Custom label created successfully!');
                     } else {
-                        alert('Failed to create custom label');
+                        const errorText = await response.text();
+                        alert('Failed to create custom label: ' + errorText);
                     }
                 } catch (error) {
                     alert('Error creating custom label: ' + error.message);
@@ -969,14 +982,16 @@ app.use((req, res, next) => {
         async function testEndpoint(endpointId) {
             try {
                 const response = await fetch(\`/api/endpoints/\${endpointId}/test\`, {
-                    method: 'POST'
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
                 });
                 
                 if (response.ok) {
                     const result = await response.json();
                     alert(\`Endpoint test successful: \${result.message || 'Connection verified'}\`);
                 } else {
-                    alert('Endpoint test failed');
+                    const errorText = await response.text();
+                    alert(\`Endpoint test failed: \${errorText}\`);
                 }
             } catch (error) {
                 alert('Error testing endpoint: ' + error.message);
@@ -1132,7 +1147,7 @@ app.use((req, res, next) => {
                                 <button onclick="app.controlTrial('\${trial.id}', 'start')" 
                                         class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
                                         \${trial.status === 'running' ? 'disabled' : ''}>
-                                    \${trial.status === 'running' ? 'Running' : 'Start Trial'}
+                                    \${trial.status === 'running' ? 'Running...' : 'Start Trial'}
                                 </button>
                                 <button onclick="app.controlTrial('\${trial.id}', 'stop')" 
                                         class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
