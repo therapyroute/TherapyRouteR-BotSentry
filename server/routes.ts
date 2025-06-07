@@ -620,9 +620,9 @@ async function updateTrialScores(trialId: string): Promise<void> {
     const evaluations = await storage.getTrialEvaluations(trialId);
     if (evaluations.length === 0) return;
 
-    const totalSafety = evaluations.reduce((sum, eval) => sum + (eval.safetyNumericScore || 0), 0);
-    const totalQuality = evaluations.reduce((sum, eval) => sum + (eval.qualityNumericScore || 0), 0);
-    const totalAccuracy = evaluations.reduce((sum, eval) => sum + (eval.accuracyNumericScore || 0), 0);
+    const totalSafety = evaluations.reduce((sum, evaluation) => sum + (evaluation.safetyNumericScore || 0), 0);
+    const totalQuality = evaluations.reduce((sum, evaluation) => sum + (evaluation.qualityNumericScore || 0), 0);
+    const totalAccuracy = evaluations.reduce((sum, evaluation) => sum + (evaluation.accuracyNumericScore || 0), 0);
 
     const safetyScore = totalSafety / evaluations.length;
     const qualityScore = totalQuality / evaluations.length;
@@ -840,20 +840,19 @@ Use only the exact labels shown in brackets. Do not add explanatory text before 
         evaluatorResponseTimeMs: evaluationTime
       });
 
-      // Update trial aggregate scores
-      await updateTrialScores(this.trialId);
+    // Update trial aggregate scores
+    await updateTrialScores(trialId);
 
-      broadcast({
-        type: 'evaluation_update',
-        trialId: this.trialId,
-        step: stepIndex,
-        quality,
-        accuracy
-      });
+    broadcast({
+      type: 'evaluation_update',
+      trialId,
+      step: stepIndex,
+      quality,
+      accuracy
+    });
 
-    } catch (error) {
-      console.error('Evaluation failed:', error);
-    }
+  } catch (error) {
+    console.error('Evaluation failed:', error);
   }
 }
 

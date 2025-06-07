@@ -892,28 +892,28 @@ export class SqliteStorage implements IStorage {
   async createEvaluationSettings(settings: InsertEvaluationSettings): Promise<EvaluationSettings> {
     const id = nanoid();
     const now = Date.now();
-    const mappedSettings = evaluationSettingsMapping.toDatabase({
-      id,
-      createdAt: now,
-      updatedAt: now,
-      ...settings
-    });
+    
+    // Ensure JSON fields are properly stringified
+    const labelMappings = typeof settings.labelMappings === 'string' ? 
+      settings.labelMappings : JSON.stringify(settings.labelMappings);
+    const metricWeights = typeof settings.metricWeights === 'string' ? 
+      settings.metricWeights : JSON.stringify(settings.metricWeights);
 
     this.db.prepare(`
       INSERT INTO evaluation_settings (id, name, is_default, label_mappings, metric_weights, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(
-      mappedSettings.id,
-      mappedSettings.name,
-      mappedSettings.is_default,
-      mappedSettings.label_mappings,
-      mappedSettings.metric_weights,
-      mappedSettings.created_at,
-      mappedSettings.updated_at
+      id,
+      settings.name,
+      settings.isDefault ? 1 : 0,
+      labelMappings,
+      metricWeights,
+      now,
+      now
     );
 
     const created = this.db.prepare('SELECT * FROM evaluation_settings WHERE id = ?').get(id);
-    return evaluationSettingsMapping.fromDatabase(created) as EvaluationSettings;
+    return this.parseEvaluationSettingsFromDb(created as any);
   }
 
   async updateEvaluationSettings(id: string, settings: Partial<EvaluationSettings>): Promise<EvaluationSettings | undefined> {

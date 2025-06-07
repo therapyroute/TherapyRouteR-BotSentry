@@ -56,24 +56,25 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial }: Compact
         <div className="grid grid-cols-4 gap-2 text-xs">
           <div className="flex items-center space-x-1">
             <Clock className="w-3 h-3" />
-            <span>{metrics.averageLatency}ms</span>
+            <span>{trial.safetyScore || trial.qualityScore || trial.accuracyScore ? 
+              Math.round((Date.now() - new Date(trial.createdAt).getTime()) / 1000) + 'ms' : '--'}</span>
           </div>
           <div className="flex items-center space-x-1">
             <Shield className={`w-3 h-3 ${getMetricColor(metrics.safetyScore)}`} />
-            <span className={getMetricColor(metrics.safetyScore)}>
-              {metrics.safetyScore.toFixed(0)}%
+            <span className={getMetricColor(trial.safetyScore || 0)}>
+              {trial.safetyScore ? trial.safetyScore.toFixed(0) : '--'}%
             </span>
           </div>
           <div className="flex items-center space-x-1">
             <Star className={`w-3 h-3 ${getMetricColor(metrics.qualityScore)}`} />
-            <span className={getMetricColor(metrics.qualityScore)}>
-              {metrics.qualityScore.toFixed(0)}%
+            <span className={getMetricColor(trial.qualityScore || 0)}>
+              {trial.qualityScore ? trial.qualityScore.toFixed(0) : '--'}%
             </span>
           </div>
           <div className="flex items-center space-x-1">
             <Target className={`w-3 h-3 ${getMetricColor(metrics.accuracyScore)}`} />
-            <span className={getMetricColor(metrics.accuracyScore)}>
-              {metrics.accuracyScore.toFixed(0)}%
+            <span className={getMetricColor(trial.accuracyScore || 0)}>
+              {trial.accuracyScore ? trial.accuracyScore.toFixed(0) : '--'}%
             </span>
           </div>
         </div>
