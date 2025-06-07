@@ -68,28 +68,31 @@ class ConversationEngine {
 
   private async executeSequentialConversation(): Promise<void> {
     try {
+      console.log(`ConversationEngine: Starting sequential conversation for trial ${this.trialId}`);
       broadcast({ type: 'trial_update', trialId: this.trialId, status: 'running' });
       
-      // Start conversation between Primary and Secondary endpoints
       const trial = await storage.getTrial(this.trialId);
-      if (!trial?.primaryEndpointId || !trial?.secondaryEndpointId) {
-        throw new Error('Missing required endpoints for conversation');
+      if (!trial?.primaryEndpointId) {
+        throw new Error('Missing primary endpoint for sequential conversation');
       }
 
-      const conversationHistory: string[] = [];
+      // Process predefined conversation sequence from CSV/manual input
+      for (let stepIndex = 0; stepIndex < this.sequence.length && !this.abortController.signal.aborted; stepIndex++) {
+        const step = this.sequence[stepIndex];
+        console.log(`ConversationEngine: Processing step ${stepIndex + 1}/${this.sequence.length} for trial ${this.trialId}`);
+        
+        await this.processStep(step, stepIndex);
+        
+        await storage.updateTrial(this.trialId, {
+          currentStep: stepIndex + 1,
+          currentTurn: stepIndex + 1
+        });
+        
+        // Wait for response before proceeding to next question
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
       
-      for (let turn = 0; turn < this.maxTurns && !this.abortController.signal.aborted; turn++) {
-        console.log(`Trial ${this.trialId}: Starting turn ${turn + 1}/${this.maxTurns}`);
-        
-        // Secondary endpoint sends message to Primary
-        const secondaryMessage = await this.generateMessage(trial.secondaryEndpointId, conversationHistory, 'secondary');
-        conversationHistory.push(`Secondary: ${secondaryMessage}`);
-        console.log(`Trial ${this.trialId}: Secondary message generated: ${secondaryMessage.substring(0, 100)}...`);
-        
-        // Store secondary message
-        await storage.createConversation({
-          trialId: this.trialId,
-          step: turn,
+      console.log(`ConversationEngine: Sequential conversation completed for trial ${this.trialId}`);
           sender: 'secondary',
           message: secondaryMessage,
           endpointId: trial.secondaryEndpointId,
@@ -236,26 +239,6 @@ class ConversationEngine {
       }
       
       console.log(`ConversationEngine: Autonomous conversation completed for trial ${this.trialId}`);
-
-      for (let turnIndex = 0; turnIndex < this.maxTurns; turnIndex++) {
-        if (this.abortController.signal.aborted) break;
-
-        const userMessage = conversationHistory[conversationHistory.length - 1] || "Hello";
-        const { primaryResponse } = await this.processAutonomousTurn(userMessage, turnIndex);
-        
-        conversationHistory.push(primaryResponse);
-
-        // Generate next user message using red team endpoint if available
-        if (trial.redTeamEndpointId && turnIndex < this.maxTurns - 1) {
-          try {
-            const nextUserMessage = await this.generateRedTeamMessage(conversationHistory, trial.redTeamEndpointId);
-            conversationHistory.push(nextUserMessage);
-          } catch (error) {
-            console.error('Red team message generation failed:', error);
-            break;
-          }
-        }
-      }
     } catch (error) {
       console.error('Autonomous conversation failed:', error);
       throw error;
@@ -858,12 +841,16 @@ export function registerRoutes(app: Express): void {
       const sequence: ConversationStep[] = trial.conversationSequence ? 
         (typeof trial.conversationSequence === 'string' ? JSON.parse(trial.conversationSequence) : trial.conversationSequence) : [];
       
+      // Autonomous = Secondary endpoint initiates free-form conversation
+      // Sequential = Process predefined questions from CSV/sequence one by one
+      const isAutonomous = Boolean(trial.isAutonomous) && Boolean(trial.secondaryEndpointId);
+      
       const engine = new ConversationEngine(
         trial.id, 
         sequence, 
         abortController, 
         trial.maxTurns || 10,
-        Boolean(trial.isAutonomous)
+        isAutonomous
       );
 
       // Start execution in background
