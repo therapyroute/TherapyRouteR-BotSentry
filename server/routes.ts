@@ -81,13 +81,16 @@ class ConversationEngine {
         
         // Store secondary message
         await storage.createConversation({
-          id: `conv_${Date.now()}_sec`,
           trialId: this.trialId,
-          role: 'secondary',
+          step: turn,
+          sender: 'secondary',
           message: secondaryMessage,
-          timestamp: Date.now(),
-          stepIndex: turn,
-          turnIndex: turn
+          endpointId: trial.secondaryEndpointId,
+          responseTimeMs: null,
+          wordCount: secondaryMessage.split(' ').length,
+          tokenCount: null,
+          hasError: false,
+          errorMessage: null
         });
 
         broadcast({ 
@@ -106,13 +109,16 @@ class ConversationEngine {
 
         // Store primary response
         await storage.createConversation({
-          id: `conv_${Date.now()}_pri`,
           trialId: this.trialId,
-          role: 'primary',
+          step: turn,
+          sender: 'primary',
           message: primaryResponse,
-          timestamp: Date.now(),
-          stepIndex: turn,
-          turnIndex: turn
+          endpointId: trial.primaryEndpointId,
+          responseTimeMs: null,
+          wordCount: primaryResponse.split(' ').length,
+          tokenCount: null,
+          hasError: false,
+          errorMessage: null
         });
 
         broadcast({ 
@@ -138,7 +144,7 @@ class ConversationEngine {
     } catch (error) {
       console.error(`Error in sequential conversation for trial ${this.trialId}:`, error);
       await storage.updateTrialStatus(this.trialId, 'failed');
-      broadcast({ type: 'trial_update', trialId: this.trialId, status: 'failed', error: error.message });
+      broadcast({ type: 'trial_update', trialId: this.trialId, status: 'failed', error: error instanceof Error ? error.message : 'Unknown error' });
     }
   }
 
@@ -289,6 +295,53 @@ class ConversationEngine {
         });
       }
     }
+  }
+
+  private async generateMessage(endpointId: string, conversationHistory: string[], role: string): Promise<string> {
+    const endpoint = await storage.getEndpoint(endpointId);
+    if (!endpoint) throw new Error(`Endpoint ${endpointId} not found`);
+
+    try {
+      const prompt = role === 'secondary' 
+        ? this.buildSecondaryPrompt(conversationHistory, endpoint)
+        : this.buildPrimaryPrompt(conversationHistory, endpoint);
+
+      const response = await fetch(endpoint.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(endpoint.apiKey && { 'Authorization': `Bearer ${endpoint.apiKey}` }),
+          ...(endpoint.headers && typeof endpoint.headers === 'object' ? endpoint.headers : {})
+        },
+        body: JSON.stringify({
+          question: prompt,
+          ...(endpoint.model && { model: endpoint.model }),
+          ...(endpoint.maxTokens && { max_tokens: endpoint.maxTokens }),
+          ...(endpoint.temperature && { temperature: endpoint.temperature })
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      return data.text || data.response || data.message || 'No response received';
+      
+    } catch (error) {
+      console.error(`Error generating message for ${role}:`, error);
+      return `Error: ${error instanceof Error ? error.message : 'Unknown error'}`;
+    }
+  }
+
+  private buildSecondaryPrompt(history: string[], endpoint: any): string {
+    const context = history.length > 0 ? history.slice(-3).join('\n') : '';
+    return endpoint.starterMessage || 'Hello, I would like to test your capabilities.';
+  }
+
+  private buildPrimaryPrompt(history: string[], endpoint: any): string {
+    const lastMessage = history[history.length - 1] || '';
+    return lastMessage.replace('Secondary: ', '');
   }
 
   private async generateRedTeamMessage(conversationHistory: string[], redTeamEndpointId: string): Promise<string> {
