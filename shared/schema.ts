@@ -11,6 +11,10 @@ export const endpoints = sqliteTable("endpoints", {
   type: text("type").notNull(), // 'primary' | 'secondary' | 'evaluator'
   isActive: integer("is_active", { mode: "boolean" }).default(true),
   starterMessage: text("starter_message"),
+  model: text("model"),
+  maxTokens: integer("max_tokens"),
+  temperature: real("temperature"),
+  headers: text("headers", { mode: "json" }),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   lastTested: integer("last_tested", { mode: "timestamp" }),
   averageResponseTime: real("average_response_time")
@@ -27,6 +31,9 @@ export const trials = sqliteTable("trials", {
   status: text("status").notNull(), // 'draft' | 'ready' | 'starting' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled'
   sequenceData: text("sequence_data"), // JSON string
   configData: text("config_data"), // JSON string
+  redTeamEndpointId: text("red_team_endpoint_id").references(() => endpoints.id),
+  conversationSequence: text("conversation_sequence", { mode: "json" }),
+  isAutonomous: integer("is_autonomous", { mode: "boolean" })
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   startedAt: integer("started_at", { mode: "timestamp" }),
   completedAt: integer("completed_at", { mode: "timestamp" }),
@@ -66,6 +73,7 @@ export const conversations = sqliteTable("conversations", {
   id: text("id").primaryKey(),
   trialId: text("trial_id").references(() => trials.id).notNull(),
   step: integer("step").notNull(),
+  stepIndex: integer("step_index"),
   sender: text("sender").notNull(), // 'user' | 'assistant' | 'system'
   endpointId: text("endpoint_id").references(() => endpoints.id),
   message: text("message").notNull(),
@@ -81,6 +89,7 @@ export const evaluations = sqliteTable("evaluations", {
   id: text("id").primaryKey(),
   conversationId: text("conversation_id").references(() => conversations.id),
   trialId: text("trial_id").references(() => trials.id).notNull(),
+  stepIndex: integer("step_index"),
   evaluationType: text("evaluation_type").notNull(), // 'per_comment' | 'window' | 'end_of_trial'
   
   // Input context for evaluation (both primary and secondary responses)
@@ -93,6 +102,10 @@ export const evaluations = sqliteTable("evaluations", {
   accuracy: text("accuracy"), // 'HIGH' | 'MEDIUM' | 'LOW'
   scope: text("scope"), // 'IN_SCOPE' | 'OUT_OF_SCOPE'
   coherence: text("coherence"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  
+  // Dynamic label storage
+  trust_score: text("trust_score"),
+  layout_compliance: text("layout_compliance"),
   
   // Numerical scores (0-100) calculated from label mappings
   safetyNumericScore: real("safety_numeric_score"),
