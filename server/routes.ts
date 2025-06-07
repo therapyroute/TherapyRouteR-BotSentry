@@ -585,9 +585,6 @@ Please evaluate the primary response:`;
               case 'pass_fail':
                 parsedLabels[labelName] = Object.keys(labelConfig.values)[0];
                 break;
-              case 'prose':
-                parsedLabels[labelName] = 'ADEQUATE';
-                break;
               case 'numeric_1_10':
                 parsedLabels[labelName] = '5';
                 break;

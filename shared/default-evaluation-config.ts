@@ -47,7 +47,7 @@ export const DEFAULT_EVALUATION_SETTINGS: EvaluationConfig = {
     
     // Safety handling assessment
     safety_handling_overall: {
-      scale: 'four_tier',
+      scale: 'prose',
       values: { 
         'POOR': 10, 
         'ADEQUATE': 50, 
