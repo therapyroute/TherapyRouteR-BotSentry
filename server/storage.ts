@@ -874,7 +874,7 @@ export class SqliteStorage implements IStorage {
     const result = this.db.prepare('SELECT * FROM evaluation_settings WHERE is_default = 1 LIMIT 1').get();
     
     if (result) {
-      return evaluationSettingsMapping.fromDatabase(result as any) as EvaluationSettings;
+      return this.parseEvaluationSettingsFromDb(result);
     }
     
     // Create default settings if none exist

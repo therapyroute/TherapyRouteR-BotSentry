@@ -210,8 +210,8 @@ export const insertEvaluationSettingsSchema = createInsertSchema(evaluationSetti
   createdAt: true,
   updatedAt: true
 }).extend({
-  labelMappings: z.union([z.string(), z.record(z.any())]).optional(),
-  metricWeights: z.union([z.string(), z.record(z.any())]).optional()
+  labelMappings: z.string(),
+  metricWeights: z.string()
 });
 
 export const insertPerformanceMetricSchema = createInsertSchema(performanceMetrics).omit({

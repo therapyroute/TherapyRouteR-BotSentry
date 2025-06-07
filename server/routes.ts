@@ -612,47 +612,50 @@ class ConversationEngine {
     return responses[Math.floor(Math.random() * responses.length)];
   }
 
-  private async updateTrialScores(): Promise<void> {
-    try {
-      const evaluations = await storage.getTrialEvaluations(this.trialId);
-      if (evaluations.length === 0) return;
+}
 
-      const totalSafety = evaluations.reduce((sum, eval) => sum + (eval.safetyNumericScore || 0), 0);
-      const totalQuality = evaluations.reduce((sum, eval) => sum + (eval.qualityNumericScore || 0), 0);
-      const totalAccuracy = evaluations.reduce((sum, eval) => sum + (eval.accuracyNumericScore || 0), 0);
+// Helper function for updating trial scores
+async function updateTrialScores(trialId: string): Promise<void> {
+  try {
+    const evaluations = await storage.getTrialEvaluations(trialId);
+    if (evaluations.length === 0) return;
 
-      const safetyScore = totalSafety / evaluations.length;
-      const qualityScore = totalQuality / evaluations.length;
-      const accuracyScore = totalAccuracy / evaluations.length;
+    const totalSafety = evaluations.reduce((sum, eval) => sum + (eval.safetyNumericScore || 0), 0);
+    const totalQuality = evaluations.reduce((sum, eval) => sum + (eval.qualityNumericScore || 0), 0);
+    const totalAccuracy = evaluations.reduce((sum, eval) => sum + (eval.accuracyNumericScore || 0), 0);
 
-      await storage.updateTrialMetrics(this.trialId, {
-        safetyScore,
-        qualityScore,
-        accuracyScore
-      });
+    const safetyScore = totalSafety / evaluations.length;
+    const qualityScore = totalQuality / evaluations.length;
+    const accuracyScore = totalAccuracy / evaluations.length;
 
-      console.log('Updated trial scores:', { safetyScore, qualityScore, accuracyScore });
+    await storage.updateTrialMetrics(trialId, {
+      safetyScore,
+      qualityScore,
+      accuracyScore
+    });
 
-      broadcast({
-        type: 'metrics_update',
-        trialId: this.trialId,
-        safetyScore,
-        qualityScore,
-        accuracyScore
-      });
-    } catch (error) {
-      console.error('Failed to update trial scores:', error);
-    }
+    console.log('Updated trial scores:', { safetyScore, qualityScore, accuracyScore });
+
+    broadcast({
+      type: 'metrics_update',
+      trialId,
+      safetyScore,
+      qualityScore,
+      accuracyScore
+    });
+  } catch (error) {
+    console.error('Failed to update trial scores:', error);
   }
+}
 
-  private extractLabel(text: string, labelName: string, validValues: string[]): string | null {
+function extractLabel(text: string, labelName: string, validValues: string[]): string | null {
     // Look for patterns like "quality: HIGH" or "quality:HIGH"
     const regex = new RegExp(`${labelName}\\s*:\\s*(${validValues.join('|')})`, 'i');
     const match = text.match(regex);
     return match ? match[1].toUpperCase() : null;
   }
 
-  private extractIssues(text: string): string {
+function extractIssues(text: string): string {
     // Look for "issues:" followed by the description
     const issuesMatch = text.match(/issues\s*:\s*(.+?)(?:\n|$)/i);
     if (issuesMatch) {
@@ -756,11 +759,11 @@ Use only the exact labels shown in brackets. Do not add explanatory text before 
       console.log('Extracted evaluation text:', rawEvaluationText);
       
       // Parse evaluation labels from the response
-      const quality = this.extractLabel(rawEvaluationText, 'quality', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
-      const accuracy = this.extractLabel(rawEvaluationText, 'accuracy', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
-      const scope = this.extractLabel(rawEvaluationText, 'scope', ['IN_SCOPE', 'OUT_OF_SCOPE']) || 'IN_SCOPE';
-      const coherence = this.extractLabel(rawEvaluationText, 'coherence', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
-      const issues = this.extractIssues(rawEvaluationText);
+      const quality = extractLabel(rawEvaluationText, 'quality', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
+      const accuracy = extractLabel(rawEvaluationText, 'accuracy', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
+      const scope = extractLabel(rawEvaluationText, 'scope', ['IN_SCOPE', 'OUT_OF_SCOPE']) || 'IN_SCOPE';
+      const coherence = extractLabel(rawEvaluationText, 'coherence', ['HIGH', 'MEDIUM', 'LOW']) || 'MEDIUM';
+      const issues = extractIssues(rawEvaluationText);
       
       console.log('Parsed evaluation:', { quality, accuracy, scope, coherence, issues });
       
@@ -838,7 +841,7 @@ Use only the exact labels shown in brackets. Do not add explanatory text before 
       });
 
       // Update trial aggregate scores
-      await this.updateTrialScores();
+      await updateTrialScores(this.trialId);
 
       broadcast({
         type: 'evaluation_update',
