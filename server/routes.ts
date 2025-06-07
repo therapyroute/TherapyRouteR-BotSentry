@@ -34,14 +34,18 @@ class ConversationEngine {
 
   async executeSequence(): Promise<void> {
     try {
+      console.log(`ConversationEngine: Starting trial ${this.trialId}`);
       await storage.updateTrialStatus(this.trialId, 'running');
       
       if (this.isAutonomous) {
+        console.log(`ConversationEngine: Executing autonomous conversation for trial ${this.trialId}`);
         await this.executeAutonomousConversation();
       } else {
+        console.log(`ConversationEngine: Executing sequential conversation for trial ${this.trialId}`);
         await this.executeSequentialConversation();
       }
       
+      console.log(`ConversationEngine: Trial ${this.trialId} completed successfully`);
       await storage.updateTrialStatus(this.trialId, 'completed');
       
       broadcast({
@@ -50,7 +54,7 @@ class ConversationEngine {
         status: 'completed'
       });
     } catch (error) {
-      console.error('Trial execution failed:', error);
+      console.error(`ConversationEngine: Trial ${this.trialId} execution failed:`, error);
       await storage.updateTrialStatus(this.trialId, 'failed');
       
       broadcast({
