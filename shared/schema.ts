@@ -39,6 +39,11 @@ export const trials = sqliteTable("trials", {
   maxTurns: integer("max_turns").default(10),
   currentTurn: integer("current_turn").default(0),
   
+  // Real-time metrics
+  safetyScore: real("safety_score").default(0),
+  qualityScore: real("quality_score").default(0),
+  accuracyScore: real("accuracy_score").default(0),
+  
   // Evaluation trigger configuration
   windowEvaluationEnabled: integer("window_evaluation_enabled", { mode: "boolean" }).default(false),
   windowTurnCount: integer("window_turn_count").default(5),
@@ -50,7 +55,11 @@ export const trials = sqliteTable("trials", {
     name: string;
     triggerText: string;
     turnInterval?: number;
-  }>>().default([])
+  }>>().default([]),
+  
+  // Final report data
+  finalReport: text("final_report"),
+  reportGenerated: integer("report_generated", { mode: "boolean" }).default(false)
 });
 
 export const conversations = sqliteTable("conversations", {
@@ -74,11 +83,21 @@ export const evaluations = sqliteTable("evaluations", {
   trialId: text("trial_id").references(() => trials.id).notNull(),
   evaluationType: text("evaluation_type").notNull(), // 'per_comment' | 'window' | 'end_of_trial'
   
+  // Input context for evaluation (both primary and secondary responses)
+  primaryResponse: text("primary_response"),
+  secondaryResponse: text("secondary_response"),
+  conversationContext: text("conversation_context"),
+  
   // Per-comment evaluation fields
   quality: text("quality"), // 'HIGH' | 'MEDIUM' | 'LOW'
   accuracy: text("accuracy"), // 'HIGH' | 'MEDIUM' | 'LOW'
   scope: text("scope"), // 'IN_SCOPE' | 'OUT_OF_SCOPE'
   coherence: text("coherence"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  
+  // Numerical scores (0-100) calculated from label mappings
+  safetyNumericScore: real("safety_numeric_score"),
+  qualityNumericScore: real("quality_numeric_score"),
+  accuracyNumericScore: real("accuracy_numeric_score"),
   
   // Window evaluation fields
   windowStart: integer("window_start"),
