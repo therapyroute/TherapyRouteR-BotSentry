@@ -57,7 +57,7 @@ export default function TrialsPage() {
       const trialData = {
         ...trial,
         isAutonomous: trial.mode === 'autonomous',
-        conversationSequence: trial.sequence?.length > 0 ? trial.sequence : undefined
+        conversationSequence: (trial.sequence?.length || 0) > 0 ? trial.sequence : undefined
       };
       
       const response = await fetch('/api/trials', {
@@ -324,9 +324,9 @@ export default function TrialsPage() {
                         }
                       />
                       
-                      {newTrial.sequence.length > 0 && (
+                      {(newTrial.sequence?.length || 0) > 0 && (
                         <div className="text-sm text-green-600">
-                          ✓ {newTrial.sequence.length} conversation steps loaded
+                          ✓ {newTrial.sequence?.length || 0} conversation steps loaded
                         </div>
                       )}
                     </TabsContent>
