@@ -74,7 +74,7 @@ export const conversations = sqliteTable("conversations", {
   trialId: text("trial_id").references(() => trials.id).notNull(),
   step: integer("step").notNull(),
   stepIndex: integer("step_index"),
-  sender: text("sender").notNull(), // 'user' | 'assistant' | 'system'
+  sender: text("sender").notNull(), // 'user' | 'assistant' | 'system' | 'primary' | 'secondary' | 'evaluator'
   endpointId: text("endpoint_id").references(() => endpoints.id),
   message: text("message").notNull(),
   responseTimeMs: integer("response_time_ms"),

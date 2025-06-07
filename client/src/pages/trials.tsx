@@ -276,13 +276,13 @@ export default function TrialsPage() {
                     <Label>Evaluator Endpoint (Optional)</Label>
                     <Select
                       value={newTrial.evaluatorEndpointId}
-                      onValueChange={(value) => setNewTrial(prev => ({ ...prev, evaluatorEndpointId: value }))}
+                      onValueChange={(value) => setNewTrial(prev => ({ ...prev, evaluatorEndpointId: value === 'none' ? '' : value }))}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Select evaluator endpoint" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
                         {(endpoints as Endpoint[]).filter((e: Endpoint) => e.type === 'evaluator').map((endpoint: Endpoint) => (
                           <SelectItem key={endpoint.id} value={endpoint.id}>
                             {endpoint.name}

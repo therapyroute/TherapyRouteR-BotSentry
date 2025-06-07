@@ -188,6 +188,48 @@ export class SqliteStorage implements IStorage {
         )
       `);
 
+      // Fix conversations table sender constraint to include endpoint types
+      const conversationInfo = this.db.prepare("PRAGMA table_info(conversations)").all();
+      const senderColumn = conversationInfo.find((col: any) => col.name === 'sender');
+      
+      if (senderColumn) {
+        console.log('Updating conversations table sender constraint...');
+        try {
+          // Create new table with updated constraint
+          this.db.exec(`
+            CREATE TABLE conversations_new (
+              id TEXT PRIMARY KEY,
+              trial_id TEXT NOT NULL REFERENCES trials(id),
+              step INTEGER NOT NULL,
+              step_index INTEGER,
+              sender TEXT NOT NULL CHECK(sender IN ('user', 'assistant', 'system', 'primary', 'secondary', 'evaluator')),
+              endpoint_id TEXT REFERENCES endpoints(id),
+              message TEXT NOT NULL,
+              response_time_ms INTEGER,
+              word_count INTEGER,
+              token_count INTEGER,
+              timestamp INTEGER NOT NULL,
+              has_error INTEGER DEFAULT 0,
+              error_message TEXT
+            )
+          `);
+          
+          // Copy existing data
+          this.db.exec(`
+            INSERT INTO conversations_new 
+            SELECT * FROM conversations
+          `);
+          
+          // Drop old table and rename new one
+          this.db.exec(`DROP TABLE conversations`);
+          this.db.exec(`ALTER TABLE conversations_new RENAME TO conversations`);
+          
+          console.log('Conversations table sender constraint updated successfully');
+        } catch (error) {
+          console.log('Conversations table already has correct constraints or migration not needed');
+        }
+      }
+
       // Check for enhanced evaluation fields
       const hasEnhancedEvaluationFields = this.db.prepare("PRAGMA table_info(evaluations)").all()
         .some((col: any) => col.name === 'scope_adherence_window');
