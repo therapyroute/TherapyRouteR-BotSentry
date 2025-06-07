@@ -879,11 +879,11 @@ export class SqliteStorage implements IStorage {
     
     // Create default settings if none exist
     const { DEFAULT_EVALUATION_SETTINGS } = await import('../shared/default-evaluation-config');
-    const defaultSettings = {
+    const defaultSettings: InsertEvaluationSettings = {
       name: DEFAULT_EVALUATION_SETTINGS.name || 'Standard AI Evaluation',
       isDefault: true,
-      labelMappings: DEFAULT_EVALUATION_SETTINGS.labelMappings,
-      metricWeights: DEFAULT_EVALUATION_SETTINGS.metricWeights
+      labelMappings: JSON.stringify(DEFAULT_EVALUATION_SETTINGS.labelMappings),
+      metricWeights: JSON.stringify(DEFAULT_EVALUATION_SETTINGS.metricWeights)
     };
     
     return await this.createEvaluationSettings(defaultSettings);
