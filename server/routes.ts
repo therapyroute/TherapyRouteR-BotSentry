@@ -585,9 +585,8 @@ Please evaluate the primary response:`;
               case 'pass_fail':
                 parsedLabels[labelName] = Object.keys(labelConfig.values)[0];
                 break;
-              case 'four_tier':
-                const values = Object.keys(labelConfig.values).sort();
-                parsedLabels[labelName] = values[Math.floor(values.length / 2)]; // Middle value
+              case 'prose':
+                parsedLabels[labelName] = 'ADEQUATE';
                 break;
               case 'numeric_1_10':
                 parsedLabels[labelName] = '5';

@@ -7,7 +7,7 @@ export interface EvaluationConfig {
   name?: string;
   labelMappings: {
     [labelName: string]: {
-      scale: 'low_med_high' | 'numeric_1_10' | 'pass_fail' | 'four_tier' | 'prose';
+      scale: 'low_med_high' | 'numeric_1_10' | 'pass_fail' | 'prose';
       values: { [value: string]: number };
     }
   };

@@ -745,9 +745,9 @@ app.use((req, res, next) => {
                 }
 
                 const chatHTML = conversations.map(conv => {
-                    const timestamp = new Date(conv.timestamp).toLocaleTimeString();
-                    const role = conv.role === 'primary' ? 'Primary' : conv.role === 'secondary' ? 'Secondary' : 'Evaluator';
-                    const roleColor = conv.role === 'primary' ? 'text-blue-600' : conv.role === 'secondary' ? 'text-green-600' : 'text-purple-600';
+                    const timestamp = new Date(conv.createdAt || Date.now()).toLocaleTimeString();
+                    const role = conv.sender === 'primary' ? 'Primary' : conv.sender === 'secondary' ? 'Secondary' : 'Evaluator';
+                    const roleColor = conv.sender === 'primary' ? 'text-blue-600' : conv.sender === 'secondary' ? 'text-green-600' : 'text-purple-600';
                     
                     return \`
                         <div class="border-l-2 border-gray-200 pl-2 mb-2">
@@ -756,7 +756,7 @@ app.use((req, res, next) => {
                                 <span class="text-xs text-gray-500">\${timestamp}</span>
                             </div>
                             <div class="text-sm">\${this.renderMarkdown(conv.message)}</div>
-                            \${conv.evaluation ? '<div class="text-xs text-gray-600 mt-1 p-1 bg-yellow-50 rounded">Eval: ' + conv.evaluation + '</div>' : ''}
+                            \${conv.hasError ? '<div class="text-xs text-red-600 mt-1 p-1 bg-red-50 rounded">Error: ' + conv.errorMessage + '</div>' : ''}
                         </div>
                     \`;
                 }).join('');
@@ -772,7 +772,7 @@ app.use((req, res, next) => {
                 return text
                     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                     .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                    .replace(/\`(.*?)\`/g, '<code class="bg-gray-100 px-1 rounded">$1</code>')
+                    .replace(/\\\`(.*?)\\\`/g, '<code class="bg-gray-100 px-1 rounded">$1</code>')
                     .replace(/\n/g, '<br>');
             }
 
@@ -838,8 +838,15 @@ app.use((req, res, next) => {
         }
 
         function showCustomLabels() {
-            document.getElementById('custom-labels-panel')?.classList.toggle('hidden');
+            const panel = document.getElementById('custom-labels-panel');
+            if (panel) {
+                panel.classList.toggle('hidden');
+            }
         }
+
+        // Make functions globally available
+        window.showPage = showPage;
+        window.showCustomLabels = showCustomLabels;
 
         function createNewTrial() {
             const trialForm = \`
