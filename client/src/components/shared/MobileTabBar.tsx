@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { BarChart3, Server, Activity } from "lucide-react";
+import { BarChart3, Server, Activity, Settings } from "lucide-react";
 import { Link } from "wouter";
 import type { Trial } from "@shared/schema";
 
@@ -34,13 +34,20 @@ export function MobileTabBar() {
       icon: Activity,
       current: location === '/trials',
       badge: activeTrials.length > 0 ? activeTrials.length : null
+    },
+    {
+      name: 'Settings',
+      path: '/settings',
+      icon: Settings,
+      current: location === '/settings',
+      badge: null
     }
   ];
 
   return (
     <div className="mobile-nav md:hidden fixed bottom-0 left-0 right-0 z-40">
       <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-border/50 shadow-lg">
-        <div className="flex justify-around px-2 py-2 safe-area-pb">
+        <div className="grid grid-cols-4 px-2 py-2 safe-area-pb">
           {tabs.map((tab) => (
             <Link key={tab.name} href={tab.path}>
               <button className={`flex flex-col items-center space-y-1 p-3 min-w-[64px] rounded-lg transition-all duration-200 touch-target ${

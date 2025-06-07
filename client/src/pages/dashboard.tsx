@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
 import { StreamlinedEvaluationDisplay } from "@/components/StreamlinedEvaluationDisplay";
 import { useWebSocket } from "@/hooks/useWebSocket";
-import { Play, Pause, Square, Activity, Clock, Shield, Star, Target } from "lucide-react";
+import { Play, Pause, Square, Clock, Shield, Star, Target } from "lucide-react";
 import { useState } from "react";
 import type { Trial } from "@shared/schema";
 

@@ -20,7 +20,8 @@ export function AppHeader() {
   const navigation = [
     { name: 'Dashboard', path: '/', current: location === '/' },
     { name: 'Endpoints', path: '/endpoints', current: location === '/endpoints' },
-    { name: 'Trials', path: '/trials', current: location === '/trials' }
+    { name: 'Trials', path: '/trials', current: location === '/trials' },
+    { name: 'Settings', path: '/settings', current: location === '/settings' }
   ];
 
   const NavItems = ({ mobile = false }) => (

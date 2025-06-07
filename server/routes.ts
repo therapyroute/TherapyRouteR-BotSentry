@@ -1625,7 +1625,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await storage.updateTrialStatus(trialId, 'running');
           results.push({ trialId, status: 'started', success: true });
         } catch (error) {
-          results.push({ trialId, status: 'failed', success: false, error: error.message });
+          results.push({ trialId, status: 'failed', success: false, error: error instanceof Error ? error.message : 'Unknown error' });
         }
       }
 
