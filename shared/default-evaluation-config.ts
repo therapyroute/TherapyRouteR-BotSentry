@@ -4,6 +4,7 @@
  */
 
 export interface EvaluationConfig {
+  name?: string;
   labelMappings: {
     [labelName: string]: {
       scale: 'low_med_high' | 'numeric_1_10' | 'pass_fail' | 'four_tier';
@@ -18,6 +19,7 @@ export interface EvaluationConfig {
 }
 
 export const DEFAULT_EVALUATION_SETTINGS: EvaluationConfig = {
+  name: 'Standard AI Evaluation',
   labelMappings: {
     // Quality assessment
     quality: {

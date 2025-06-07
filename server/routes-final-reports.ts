@@ -26,7 +26,7 @@ export async function generateTrialReport(trialId: string): Promise<string> {
       startedAt: trial.startedAt ? new Date(trial.startedAt).toISOString() : null,
       completedAt: trial.completedAt ? new Date(trial.completedAt).toISOString() : null,
       duration: trial.startedAt && trial.completedAt 
-        ? Math.round(((trial.completedAt as number) - (trial.startedAt as number)) / 1000) 
+        ? Math.round((trial.completedAt - trial.startedAt) / 1000) 
         : null
     },
     
@@ -261,7 +261,7 @@ export function registerFinalReportRoutes(app: Express): void {
           name: trial.name,
           status: trial.status,
           duration: trial.startedAt && trial.completedAt 
-            ? Math.round(((trial.completedAt as number) - (trial.startedAt as number)) / 1000) 
+            ? Math.round((trial.completedAt - trial.startedAt) / 1000) 
             : null,
           messageCount: conversations.length,
           evaluationCount: evaluations.length,

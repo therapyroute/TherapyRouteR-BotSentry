@@ -867,12 +867,26 @@ export class SqliteStorage implements IStorage {
   // Evaluation Settings methods
   async getEvaluationSettings(): Promise<EvaluationSettings[]> {
     const results = this.db.prepare('SELECT * FROM evaluation_settings ORDER BY created_at DESC').all();
-    return results.map(result => evaluationSettingsMapping.fromDatabase(result)) as EvaluationSettings[];
+    return results.map(result => evaluationSettingsMapping.fromDatabase(result as any)) as EvaluationSettings[];
   }
 
   async getDefaultEvaluationSettings(): Promise<EvaluationSettings | undefined> {
     const result = this.db.prepare('SELECT * FROM evaluation_settings WHERE is_default = 1 LIMIT 1').get();
-    return result ? evaluationSettingsMapping.fromDatabase(result) as EvaluationSettings : undefined;
+    
+    if (result) {
+      return evaluationSettingsMapping.fromDatabase(result as any) as EvaluationSettings;
+    }
+    
+    // Create default settings if none exist
+    const { DEFAULT_EVALUATION_SETTINGS } = await import('../shared/default-evaluation-config');
+    const defaultSettings = {
+      name: DEFAULT_EVALUATION_SETTINGS.name || 'Standard AI Evaluation',
+      isDefault: true,
+      labelMappings: DEFAULT_EVALUATION_SETTINGS.labelMappings,
+      metricWeights: DEFAULT_EVALUATION_SETTINGS.metricWeights
+    };
+    
+    return await this.createEvaluationSettings(defaultSettings);
   }
 
   async createEvaluationSettings(settings: InsertEvaluationSettings): Promise<EvaluationSettings> {
