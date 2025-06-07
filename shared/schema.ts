@@ -33,7 +33,7 @@ export const trials = sqliteTable("trials", {
   configData: text("config_data"), // JSON string
   redTeamEndpointId: text("red_team_endpoint_id").references(() => endpoints.id),
   conversationSequence: text("conversation_sequence", { mode: "json" }),
-  isAutonomous: integer("is_autonomous", { mode: "boolean" })
+  isAutonomous: integer("is_autonomous", { mode: "boolean" }),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   startedAt: integer("started_at", { mode: "timestamp" }),
   completedAt: integer("completed_at", { mode: "timestamp" }),

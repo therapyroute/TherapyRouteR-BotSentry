@@ -149,7 +149,7 @@ class ConversationEngine {
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${endpoint.apiKey || ''}`,
-            ...(endpoint.headers || {})
+            ...(endpoint.headers ? JSON.parse(endpoint.headers) : {})
           },
           body: JSON.stringify({
             model: endpoint.model || 'gpt-3.5-turbo',
@@ -236,7 +236,7 @@ class ConversationEngine {
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${endpoint.apiKey || ''}`,
-        ...(endpoint.headers || {})
+        ...(endpoint.headers ? JSON.parse(endpoint.headers) : {})
       },
       body: JSON.stringify({
         model: endpoint.model || 'gpt-3.5-turbo',
@@ -662,14 +662,14 @@ export function registerRoutes(app: Express): void {
       await storage.updateTrialStatus(trial.id, 'starting');
 
       const sequence: ConversationStep[] = trial.conversationSequence ? 
-        JSON.parse(trial.conversationSequence) : [];
+        (typeof trial.conversationSequence === 'string' ? JSON.parse(trial.conversationSequence) : trial.conversationSequence) : [];
       
       const engine = new ConversationEngine(
         trial.id, 
         sequence, 
         abortController, 
         trial.maxTurns || 10,
-        trial.isAutonomous || false
+        trial.isAutonomous === 1 || false
       );
 
       // Start execution in background
