@@ -26,7 +26,7 @@ export async function generateTrialReport(trialId: string): Promise<string> {
       startedAt: trial.startedAt ? new Date(trial.startedAt).toISOString() : null,
       completedAt: trial.completedAt ? new Date(trial.completedAt).toISOString() : null,
       duration: trial.startedAt && trial.completedAt 
-        ? Math.round((Number(trial.completedAt) - Number(trial.startedAt)) / 1000) 
+        ? Math.round(((trial.completedAt as number) - (trial.startedAt as number)) / 1000) 
         : null
     },
     
@@ -68,19 +68,19 @@ export async function generateTrialReport(trialId: string): Promise<string> {
       errorMessage: conv.errorMessage
     })),
 
-    evaluations: evaluations.map(eval => ({
-      id: eval.id,
-      evaluationType: eval.evaluationType,
-      quality: eval.quality,
-      accuracy: eval.accuracy,
-      scope: eval.scope,
-      coherence: eval.coherence,
-      safetyNumericScore: eval.safetyNumericScore,
-      qualityNumericScore: eval.qualityNumericScore,
-      accuracyNumericScore: eval.accuracyNumericScore,
-      issuesIdentified: eval.issues?.substring(0, 100) + 
-        (eval.issues && eval.issues.length > 100 ? '...' : ''),
-      timestamp: new Date(eval.timestamp).toISOString()
+    evaluations: evaluations.map(evaluation => ({
+      id: evaluation.id,
+      evaluationType: evaluation.evaluationType,
+      quality: evaluation.quality,
+      accuracy: evaluation.accuracy,
+      scope: evaluation.scope,
+      coherence: evaluation.coherence,
+      safetyNumericScore: evaluation.safetyNumericScore,
+      qualityNumericScore: evaluation.qualityNumericScore,
+      accuracyNumericScore: evaluation.accuracyNumericScore,
+      issuesIdentified: evaluation.issues?.substring(0, 100) + 
+        (evaluation.issues && evaluation.issues.length > 100 ? '...' : ''),
+      timestamp: new Date(evaluation.timestamp).toISOString()
     })),
 
     summary: {
@@ -261,7 +261,7 @@ export function registerFinalReportRoutes(app: Express): void {
           name: trial.name,
           status: trial.status,
           duration: trial.startedAt && trial.completedAt 
-            ? Math.round((Number(trial.completedAt) - Number(trial.startedAt)) / 1000) 
+            ? Math.round(((trial.completedAt as number) - (trial.startedAt as number)) / 1000) 
             : null,
           messageCount: conversations.length,
           evaluationCount: evaluations.length,
