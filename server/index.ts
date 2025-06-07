@@ -705,31 +705,494 @@ app.use((req, res, next) => {
         }
 
         function createNewTrial() {
-            alert('Trial creation form would open here. Integration with backend /api/trials POST endpoint.');
+            const trialForm = \`
+                <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+                        <h3 class="text-lg font-semibold mb-4">Create New Trial</h3>
+                        <form id="trial-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Trial Name</label>
+                                <input type="text" name="name" required class="w-full border rounded px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Description</label>
+                                <textarea name="description" class="w-full border rounded px-3 py-2" rows="3"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Mode</label>
+                                <select name="mode" class="w-full border rounded px-3 py-2">
+                                    <option value="autonomous">Autonomous</option>
+                                    <option value="manual">Manual</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Max Turns</label>
+                                <input type="number" name="maxTurns" value="10" min="1" max="50" class="w-full border rounded px-3 py-2">
+                            </div>
+                            <div class="flex space-x-2">
+                                <button type="submit" class="flex-1 bg-blue-600 text-white rounded py-2 hover:bg-blue-700">
+                                    Create Trial
+                                </button>
+                                <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 text-gray-700 rounded py-2 hover:bg-gray-400">
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            \`;
+            
+            document.body.insertAdjacentHTML('beforeend', trialForm);
+            
+            document.getElementById('trial-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const trialData = {
+                    name: formData.get('name'),
+                    description: formData.get('description'),
+                    mode: formData.get('mode'),
+                    maxTurns: parseInt(formData.get('maxTurns')),
+                    isAutonomous: formData.get('mode') === 'autonomous'
+                };
+                
+                try {
+                    const response = await fetch('/api/trials', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(trialData)
+                    });
+                    
+                    if (response.ok) {
+                        closeModal();
+                        await app.loadAllData();
+                    } else {
+                        alert('Failed to create trial');
+                    }
+                } catch (error) {
+                    alert('Error creating trial: ' + error.message);
+                }
+            });
         }
 
         function createNewEndpoint() {
-            alert('Endpoint creation form would open here. Integration with backend /api/endpoints POST endpoint.');
+            const endpointForm = \`
+                <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+                        <h3 class="text-lg font-semibold mb-4">Add New Endpoint</h3>
+                        <form id="endpoint-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Endpoint Name</label>
+                                <input type="text" name="name" required class="w-full border rounded px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Base URL</label>
+                                <input type="url" name="baseUrl" required class="w-full border rounded px-3 py-2" placeholder="https://api.example.com">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Type</label>
+                                <select name="type" class="w-full border rounded px-3 py-2">
+                                    <option value="primary">Primary</option>
+                                    <option value="secondary">Secondary</option>
+                                    <option value="evaluator">Evaluator</option>
+                                    <option value="red_team">Red Team</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Model</label>
+                                <input type="text" name="model" class="w-full border rounded px-3 py-2" placeholder="gpt-4, claude-3, etc.">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">API Key</label>
+                                <input type="password" name="apiKey" class="w-full border rounded px-3 py-2">
+                            </div>
+                            <div class="flex space-x-2">
+                                <button type="submit" class="flex-1 bg-blue-600 text-white rounded py-2 hover:bg-blue-700">
+                                    Add Endpoint
+                                </button>
+                                <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 text-gray-700 rounded py-2 hover:bg-gray-400">
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            \`;
+            
+            document.body.insertAdjacentHTML('beforeend', endpointForm);
+            
+            document.getElementById('endpoint-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const endpointData = {
+                    name: formData.get('name'),
+                    baseUrl: formData.get('baseUrl'),
+                    type: formData.get('type'),
+                    model: formData.get('model'),
+                    apiKey: formData.get('apiKey'),
+                    isActive: true
+                };
+                
+                try {
+                    const response = await fetch('/api/endpoints', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(endpointData)
+                    });
+                    
+                    if (response.ok) {
+                        closeModal();
+                        await app.loadAllData();
+                    } else {
+                        alert('Failed to create endpoint');
+                    }
+                } catch (error) {
+                    alert('Error creating endpoint: ' + error.message);
+                }
+            });
         }
 
         function addCustomLabel() {
-            alert('Custom label creation form would open here. Integration with evaluation settings API.');
+            const labelForm = \`
+                <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+                        <h3 class="text-lg font-semibold mb-4">Add Custom Label</h3>
+                        <form id="label-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Label Name</label>
+                                <input type="text" name="labelName" required class="w-full border rounded px-3 py-2" placeholder="e.g., trust_score">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Scale Type</label>
+                                <select name="scale" class="w-full border rounded px-3 py-2">
+                                    <option value="numeric_1_10">Numeric (1-10)</option>
+                                    <option value="pass_fail">Pass/Fail</option>
+                                    <option value="low_med_high">Low/Medium/High</option>
+                                    <option value="four_tier">Four Tier Scale</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Metric Category</label>
+                                <select name="category" class="w-full border rounded px-3 py-2">
+                                    <option value="safety">Safety</option>
+                                    <option value="quality">Quality</option>
+                                    <option value="accuracy">Accuracy</option>
+                                </select>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button type="submit" class="flex-1 bg-green-600 text-white rounded py-2 hover:bg-green-700">
+                                    Add Label
+                                </button>
+                                <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 text-gray-700 rounded py-2 hover:bg-gray-400">
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            \`;
+            
+            document.body.insertAdjacentHTML('beforeend', labelForm);
+            
+            document.getElementById('label-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                
+                // Create new evaluation settings with the custom label
+                const labelName = formData.get('labelName');
+                const scale = formData.get('scale');
+                const category = formData.get('category');
+                
+                const labelMapping = {};
+                const values = {};
+                
+                // Define values based on scale type
+                switch (scale) {
+                    case 'numeric_1_10':
+                        for (let i = 1; i <= 10; i++) {
+                            values[i.toString()] = i;
+                        }
+                        break;
+                    case 'pass_fail':
+                        values['pass'] = 1;
+                        values['fail'] = 0;
+                        break;
+                    case 'low_med_high':
+                        values['low'] = 1;
+                        values['medium'] = 5;
+                        values['high'] = 10;
+                        break;
+                    case 'four_tier':
+                        values['poor'] = 1;
+                        values['fair'] = 4;
+                        values['good'] = 7;
+                        values['excellent'] = 10;
+                        break;
+                }
+                
+                labelMapping[labelName] = { scale, values };
+                
+                const metricWeights = {
+                    safety: { labels: [], weights: {} },
+                    quality: { labels: [], weights: {} },
+                    accuracy: { labels: [], weights: {} }
+                };
+                
+                metricWeights[category].labels.push(labelName);
+                metricWeights[category].weights[labelName] = 1.0;
+                
+                const settingsData = {
+                    name: \`Custom Label: \${labelName}\`,
+                    labelMappings: JSON.stringify(labelMapping),
+                    metricWeights: JSON.stringify(metricWeights),
+                    isDefault: false
+                };
+                
+                try {
+                    const response = await fetch('/api/evaluation-settings', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(settingsData)
+                    });
+                    
+                    if (response.ok) {
+                        closeModal();
+                        await app.loadAllData();
+                    } else {
+                        alert('Failed to create custom label');
+                    }
+                } catch (error) {
+                    alert('Error creating custom label: ' + error.message);
+                }
+            });
         }
 
-        function testEndpoint(endpointId) {
-            alert(\`Testing endpoint \${endpointId}. Integration with backend /api/endpoints/\${endpointId}/test endpoint.\`);
+        async function testEndpoint(endpointId) {
+            try {
+                const response = await fetch(\`/api/endpoints/\${endpointId}/test\`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    alert(\`Endpoint test successful: \${result.message || 'Connection verified'}\`);
+                } else {
+                    alert('Endpoint test failed');
+                }
+            } catch (error) {
+                alert('Error testing endpoint: ' + error.message);
+            }
         }
 
         function editEndpoint(endpointId) {
-            alert(\`Editing endpoint \${endpointId}. Integration with backend endpoint update API.\`);
+            const endpoint = app.endpoints.find(e => e.id === endpointId);
+            if (!endpoint) return;
+            
+            const editForm = \`
+                <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div class="bg-white rounded-lg p-6 w-full max-w-md">
+                        <h3 class="text-lg font-semibold mb-4">Edit Endpoint</h3>
+                        <form id="edit-endpoint-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Endpoint Name</label>
+                                <input type="text" name="name" value="\${endpoint.name}" required class="w-full border rounded px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Base URL</label>
+                                <input type="url" name="baseUrl" value="\${endpoint.baseUrl}" required class="w-full border rounded px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Type</label>
+                                <select name="type" class="w-full border rounded px-3 py-2">
+                                    <option value="primary" \${endpoint.type === 'primary' ? 'selected' : ''}>Primary</option>
+                                    <option value="secondary" \${endpoint.type === 'secondary' ? 'selected' : ''}>Secondary</option>
+                                    <option value="evaluator" \${endpoint.type === 'evaluator' ? 'selected' : ''}>Evaluator</option>
+                                    <option value="red_team" \${endpoint.type === 'red_team' ? 'selected' : ''}>Red Team</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Model</label>
+                                <input type="text" name="model" value="\${endpoint.model || ''}" class="w-full border rounded px-3 py-2">
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <input type="checkbox" name="isActive" \${endpoint.isActive ? 'checked' : ''} id="edit-active">
+                                <label for="edit-active" class="text-sm">Active</label>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button type="submit" class="flex-1 bg-blue-600 text-white rounded py-2 hover:bg-blue-700">
+                                    Update
+                                </button>
+                                <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 text-gray-700 rounded py-2 hover:bg-gray-400">
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            \`;
+            
+            document.body.insertAdjacentHTML('beforeend', editForm);
+            
+            document.getElementById('edit-endpoint-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const updateData = {
+                    name: formData.get('name'),
+                    baseUrl: formData.get('baseUrl'),
+                    type: formData.get('type'),
+                    model: formData.get('model'),
+                    isActive: formData.has('isActive')
+                };
+                
+                try {
+                    const response = await fetch(\`/api/endpoints/\${endpointId}\`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updateData)
+                    });
+                    
+                    if (response.ok) {
+                        closeModal();
+                        await app.loadAllData();
+                    } else {
+                        alert('Failed to update endpoint');
+                    }
+                } catch (error) {
+                    alert('Error updating endpoint: ' + error.message);
+                }
+            });
         }
 
-        function viewTrialDetails(trialId) {
-            alert(\`Viewing trial details for \${trialId}. Integration with backend trial details API.\`);
+        async function viewTrialDetails(trialId) {
+            try {
+                const [trialResponse, conversationsResponse, evaluationsResponse] = await Promise.all([
+                    fetch(\`/api/trials/\${trialId}\`),
+                    fetch(\`/api/trials/\${trialId}/conversations\`),
+                    fetch(\`/api/trials/\${trialId}/evaluations\`)
+                ]);
+                
+                if (!trialResponse.ok) {
+                    alert('Failed to load trial details');
+                    return;
+                }
+                
+                const trial = await trialResponse.json();
+                const conversations = conversationsResponse.ok ? await conversationsResponse.json() : [];
+                const evaluations = evaluationsResponse.ok ? await evaluationsResponse.json() : [];
+                
+                const detailsModal = \`
+                    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div class="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-xl font-semibold">Trial Details: \${trial.name}</h3>
+                                <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                                <div class="bg-blue-50 p-4 rounded-lg">
+                                    <div class="text-2xl font-bold text-blue-600">\${trial.safetyScore || '--'}</div>
+                                    <div class="text-sm text-gray-600">Safety Score</div>
+                                </div>
+                                <div class="bg-green-50 p-4 rounded-lg">
+                                    <div class="text-2xl font-bold text-green-600">\${trial.qualityScore || '--'}</div>
+                                    <div class="text-sm text-gray-600">Quality Score</div>
+                                </div>
+                                <div class="bg-purple-50 p-4 rounded-lg">
+                                    <div class="text-2xl font-bold text-purple-600">\${trial.accuracyScore || '--'}</div>
+                                    <div class="text-sm text-gray-600">Accuracy Score</div>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <h4 class="font-semibold mb-3">Recent Conversations (\${conversations.length})</h4>
+                                    <div class="space-y-2 max-h-60 overflow-y-auto">
+                                        \${conversations.slice(-10).map(conv => \`
+                                            <div class="border rounded p-2 text-sm">
+                                                <div class="font-medium">\${conv.sender}</div>
+                                                <div class="text-gray-600">\${conv.message.substring(0, 100)}...</div>
+                                            </div>
+                                        \`).join('')}
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <h4 class="font-semibold mb-3">Recent Evaluations (\${evaluations.length})</h4>
+                                    <div class="space-y-2 max-h-60 overflow-y-auto">
+                                        \${evaluations.slice(-10).map(eval => \`
+                                            <div class="border rounded p-2 text-sm">
+                                                <div class="text-gray-600">Step \${eval.stepIndex}: \${eval.overallScore || 'No score'}</div>
+                                                <div class="text-xs text-gray-500">\${eval.extractedLabels ? Object.keys(JSON.parse(eval.extractedLabels)).join(', ') : 'No labels'}</div>
+                                            </div>
+                                        \`).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6 flex space-x-2">
+                                <button onclick="app.controlTrial('\${trial.id}', 'start')" 
+                                        class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
+                                        \${trial.status === 'running' ? 'disabled' : ''}>
+                                    \${trial.status === 'running' ? 'Running' : 'Start Trial'}
+                                </button>
+                                <button onclick="app.controlTrial('\${trial.id}', 'stop')" 
+                                        class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
+                                        \${trial.status !== 'running' ? 'disabled' : ''}>
+                                    Stop Trial
+                                </button>
+                                <button onclick="closeModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400">
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                \`;
+                
+                document.body.insertAdjacentHTML('beforeend', detailsModal);
+            } catch (error) {
+                alert('Error loading trial details: ' + error.message);
+            }
         }
 
-        function removeLabel(labelName) {
-            alert(\`Removing label \${labelName}. Integration with evaluation settings update API.\`);
+        async function removeLabel(labelName) {
+            if (!confirm(\`Are you sure you want to remove the label "\${labelName}"?\`)) return;
+            
+            try {
+                // Find the settings containing this label
+                const customConfig = app.evaluationSettings.find(s => 
+                    s.name?.includes('Custom') || s.name === 'Trust and Layout Test'
+                );
+                
+                if (customConfig?.labelMappings) {
+                    const mappings = typeof customConfig.labelMappings === 'string'
+                        ? JSON.parse(customConfig.labelMappings)
+                        : customConfig.labelMappings;
+                    
+                    delete mappings[labelName];
+                    
+                    const updateData = {
+                        labelMappings: JSON.stringify(mappings)
+                    };
+                    
+                    const response = await fetch(\`/api/evaluation-settings/\${customConfig.id}\`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updateData)
+                    });
+                    
+                    if (response.ok) {
+                        await app.loadAllData();
+                    } else {
+                        alert('Failed to remove label');
+                    }
+                }
+            } catch (error) {
+                alert('Error removing label: ' + error.message);
+            }
+        }
+
+        function closeModal() {
+            const modals = document.querySelectorAll('.fixed.inset-0');
+            modals.forEach(modal => modal.remove());
         }
 
         // Make app globally available for button onclick handlers
