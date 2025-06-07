@@ -63,15 +63,82 @@ class ConversationEngine {
   }
 
   private async executeSequentialConversation(): Promise<void> {
-    for (let i = 0; i < this.sequence.length; i++) {
-      if (this.abortController.signal.aborted) break;
+    try {
+      broadcast({ type: 'trial_update', trialId: this.trialId, status: 'running' });
       
-      const step = this.sequence[i];
-      await this.processStep(step, i);
-      
-      if (step.delay_ms > 0) {
-        await new Promise(resolve => setTimeout(resolve, step.delay_ms));
+      // Start conversation between Primary and Secondary endpoints
+      const trial = await storage.getTrial(this.trialId);
+      if (!trial?.primaryEndpointId || !trial?.secondaryEndpointId) {
+        throw new Error('Missing required endpoints for conversation');
       }
+
+      const conversationHistory: string[] = [];
+      
+      for (let turn = 0; turn < this.maxTurns && !this.abortController.signal.aborted; turn++) {
+        // Secondary endpoint sends message to Primary
+        const secondaryMessage = await this.generateMessage(trial.secondaryEndpointId, conversationHistory, 'secondary');
+        conversationHistory.push(`Secondary: ${secondaryMessage}`);
+        
+        // Store secondary message
+        await storage.createConversation({
+          id: `conv_${Date.now()}_sec`,
+          trialId: this.trialId,
+          role: 'secondary',
+          message: secondaryMessage,
+          timestamp: Date.now(),
+          stepIndex: turn,
+          turnIndex: turn
+        });
+
+        broadcast({ 
+          type: 'conversation_update', 
+          trialId: this.trialId, 
+          role: 'secondary',
+          message: secondaryMessage,
+          turn: turn + 1
+        });
+
+        if (this.abortController.signal.aborted) break;
+
+        // Primary endpoint responds
+        const primaryResponse = await this.generateMessage(trial.primaryEndpointId, conversationHistory, 'primary');
+        conversationHistory.push(`Primary: ${primaryResponse}`);
+
+        // Store primary response
+        await storage.createConversation({
+          id: `conv_${Date.now()}_pri`,
+          trialId: this.trialId,
+          role: 'primary',
+          message: primaryResponse,
+          timestamp: Date.now(),
+          stepIndex: turn,
+          turnIndex: turn
+        });
+
+        broadcast({ 
+          type: 'conversation_update', 
+          trialId: this.trialId, 
+          role: 'primary',
+          message: primaryResponse,
+          turn: turn + 1
+        });
+
+        // Send to evaluator for assessment
+        if (trial.evaluatorEndpointId) {
+          await this.evaluateResponse(primaryResponse, secondaryMessage, trial.evaluatorEndpointId, turn);
+        }
+
+        await storage.updateTrial(this.trialId, { currentTurn: turn + 1 });
+      }
+      
+      console.log(`Sequential conversation completed for trial ${this.trialId}`);
+      await storage.updateTrialStatus(this.trialId, 'completed');
+      broadcast({ type: 'trial_update', trialId: this.trialId, status: 'completed' });
+      
+    } catch (error) {
+      console.error(`Error in sequential conversation for trial ${this.trialId}:`, error);
+      await storage.updateTrialStatus(this.trialId, 'failed');
+      broadcast({ type: 'trial_update', trialId: this.trialId, status: 'failed', error: error.message });
     }
   }
 
@@ -723,6 +790,17 @@ export function registerRoutes(app: Express): void {
   });
 
   // Get all evaluation settings
+  app.get('/api/trials/:id/conversations', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const conversations = await storage.getTrialConversations(id);
+      res.json(conversations);
+    } catch (error) {
+      console.error('Error fetching trial conversations:', error);
+      res.status(500).json({ error: 'Failed to fetch conversations' });
+    }
+  });
+
   app.get('/api/evaluation-settings', async (req: Request, res: Response) => {
     try {
       const settings = await storage.getEvaluationSettings();

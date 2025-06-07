@@ -379,16 +379,26 @@ app.use((req, res, next) => {
                             </div>
                         </div>
 
-                        <div class="flex space-x-2">
+                        <div class="flex-1 bg-white border rounded p-2 mb-2 overflow-y-auto" style="height: 100px;">
+                            <div id="chat-\${trial.id}" class="text-xs space-y-1">
+                                <div class="text-gray-500 italic">Chat appears when trial starts...</div>
+                            </div>
+                        </div>
+
+                        <div class="flex space-x-1">
                             <button onclick="app.controlTrial('\${trial.id}', 'start')" 
-                                    class="flex-1 px-3 py-1 text-xs bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50"
+                                    class="flex-1 px-2 py-1 text-xs bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50"
                                     \${trial.status === 'running' ? 'disabled' : ''}>
                                 \${trial.status === 'running' ? 'Running' : 'Start'}
                             </button>
                             <button onclick="app.controlTrial('\${trial.id}', 'stop')" 
-                                    class="flex-1 px-3 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200 disabled:opacity-50"
+                                    class="flex-1 px-2 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200 disabled:opacity-50"
                                     \${trial.status !== 'running' ? 'disabled' : ''}>
                                 Stop
+                            </button>
+                            <button onclick="app.refreshTrial('\${trial.id}')" 
+                                    class="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
+                                ↻
                             </button>
                         </div>
                     \`;
@@ -509,6 +519,13 @@ app.use((req, res, next) => {
                             </div>
                         </div>
                         
+                        <div class="bg-gray-50 rounded p-4 mb-4" style="height: 300px;">
+                            <div class="text-sm font-medium text-gray-700 mb-2">Live Conversation:</div>
+                            <div id="chat-\${trial.id}" class="h-full overflow-y-auto text-sm bg-white rounded border p-2 space-y-2">
+                                <div class="text-gray-500 italic text-center">Conversation will appear here when trial starts...</div>
+                            </div>
+                        </div>
+                        
                         <div class="flex space-x-2">
                             <button onclick="app.controlTrial('\${trial.id}', 'start')" 
                                     class="flex-1 px-3 py-2 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50"
@@ -520,9 +537,13 @@ app.use((req, res, next) => {
                                     \${trial.status !== 'running' ? 'disabled' : ''}>
                                 Stop Trial
                             </button>
+                            <button onclick="app.refreshTrial('\${trial.id}')" 
+                                    class="px-3 py-2 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
+                                Refresh
+                            </button>
                             <button onclick="viewTrialDetails('\${trial.id}')" 
-                                    class="px-4 py-2 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
-                                View Details
+                                    class="px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200">
+                                Details
                             </button>
                         </div>
                     </div>
@@ -696,6 +717,63 @@ app.use((req, res, next) => {
                 if (!endpointId || !this.endpoints) return 'Unknown';
                 const endpoint = this.endpoints.find(e => e.id === endpointId);
                 return endpoint ? endpoint.name : 'Unknown';
+            }
+
+            refreshTrial(trialId) {
+                this.loadTrialConversations(trialId);
+            }
+
+            async loadTrialConversations(trialId) {
+                try {
+                    const response = await fetch(\`/api/trials/\${trialId}/conversations\`);
+                    if (response.ok) {
+                        const conversations = await response.json();
+                        this.updateTrialChat(trialId, conversations);
+                    }
+                } catch (error) {
+                    console.error('Error loading conversations:', error);
+                }
+            }
+
+            updateTrialChat(trialId, conversations) {
+                const chatContainer = document.getElementById(\`chat-\${trialId}\`);
+                if (!chatContainer) return;
+
+                if (!conversations || conversations.length === 0) {
+                    chatContainer.innerHTML = '<div class="text-gray-500 italic text-center">No conversation yet...</div>';
+                    return;
+                }
+
+                const chatHTML = conversations.map(conv => {
+                    const timestamp = new Date(conv.timestamp).toLocaleTimeString();
+                    const role = conv.role === 'primary' ? 'Primary' : conv.role === 'secondary' ? 'Secondary' : 'Evaluator';
+                    const roleColor = conv.role === 'primary' ? 'text-blue-600' : conv.role === 'secondary' ? 'text-green-600' : 'text-purple-600';
+                    
+                    return \`
+                        <div class="border-l-2 border-gray-200 pl-2 mb-2">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-medium \${roleColor}">\${role}</span>
+                                <span class="text-xs text-gray-500">\${timestamp}</span>
+                            </div>
+                            <div class="text-sm">\${this.renderMarkdown(conv.message)}</div>
+                            \${conv.evaluation ? '<div class="text-xs text-gray-600 mt-1 p-1 bg-yellow-50 rounded">Eval: ' + conv.evaluation + '</div>' : ''}
+                        </div>
+                    \`;
+                }).join('');
+
+                chatContainer.innerHTML = chatHTML;
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+
+            renderMarkdown(text) {
+                if (!text) return '';
+                
+                // Simple markdown rendering
+                return text
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                    .replace(/`(.*?)`/g, '<code class="bg-gray-100 px-1 rounded">$1</code>')
+                    .replace(/\n/g, '<br>');
             }
 
             startPolling() {
