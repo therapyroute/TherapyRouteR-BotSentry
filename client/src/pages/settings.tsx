@@ -11,16 +11,34 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Save, RotateCcw, Target, Shield, Star, Cog } from "lucide-react";
+import { Save, RotateCcw, Target, Shield, Star, Cog, Plus, Trash2 } from "lucide-react";
 import { DEFAULT_EVALUATION_SETTINGS } from "@shared/default-evaluation-config";
 import type { EvaluationSettings } from "@shared/schema";
+
+interface NewLabel {
+  name: string;
+  scale: 'low_med_high' | 'numeric_1_10' | 'pass_fail' | 'prose';
+  safetyWeight: number;
+  qualityWeight: number;
+  accuracyWeight: number;
+}
 
 export default function Settings() {
   const { toast } = useToast();
   const [activeConfig, setActiveConfig] = useState(DEFAULT_EVALUATION_SETTINGS);
   const [configName, setConfigName] = useState("Default Configuration");
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [labels, setLabels] = useState<NewLabel[]>([]);
+  const [newLabel, setNewLabel] = useState<NewLabel>({
+    name: "",
+    scale: "numeric_1_10",
+    safetyWeight: 0,
+    qualityWeight: 0,
+    accuracyWeight: 0
+  });
 
   const { data: evaluationSettings = [], isLoading } = useQuery<EvaluationSettings[]>({
     queryKey: ['/api/evaluation-settings']
@@ -43,6 +61,36 @@ export default function Settings() {
         title: "Save Failed",
         description: "Failed to save evaluation settings. Please try again.",
         variant: "destructive",
+      });
+    }
+  });
+
+  const deleteSettingsMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest('DELETE', `/api/evaluation-settings/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/evaluation-settings'] });
+      toast({ title: "Configuration deleted successfully" });
+    }
+  });
+
+  const createCustomSettingsMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest('POST', '/api/evaluation-settings', data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/evaluation-settings'] });
+      setIsCreateDialogOpen(false);
+      setLabels([]);
+      toast({ title: "Custom evaluation settings created successfully" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to create evaluation settings",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
       });
     }
   });
@@ -98,6 +146,87 @@ export default function Settings() {
     }));
   };
 
+  const getScaleValues = (scale: string) => {
+    switch (scale) {
+      case 'low_med_high':
+        return { 'LOW': 25, 'MEDIUM': 50, 'HIGH': 75 };
+      case 'numeric_1_10':
+        return { '1': 10, '2': 20, '3': 30, '4': 40, '5': 50, '6': 60, '7': 70, '8': 80, '9': 90, '10': 100 };
+      case 'pass_fail':
+        return { 'PASS': 90, 'FAIL': 10 };
+      case 'prose':
+        return { 'text': 50 };
+      default:
+        return {};
+    }
+  };
+
+  const addLabel = () => {
+    if (!newLabel.name.trim()) {
+      toast({ title: "Label name is required", variant: "destructive" });
+      return;
+    }
+    
+    if (labels.some(l => l.name.toLowerCase() === newLabel.name.toLowerCase())) {
+      toast({ title: "Label name already exists", variant: "destructive" });
+      return;
+    }
+
+    setLabels([...labels, { ...newLabel }]);
+    setNewLabel({
+      name: "",
+      scale: "numeric_1_10",
+      safetyWeight: 0,
+      qualityWeight: 0,
+      accuracyWeight: 0
+    });
+  };
+
+  const removeLabel = (index: number) => {
+    setLabels(labels.filter((_, i) => i !== index));
+  };
+
+  const createCustomSettings = () => {
+    if (labels.length === 0) {
+      toast({ title: "At least one custom label is required", variant: "destructive" });
+      return;
+    }
+
+    const labelMappings: any = {};
+    const metricWeights = {
+      safety: { labels: [] as string[], weights: {} as { [key: string]: number } },
+      quality: { labels: [] as string[], weights: {} as { [key: string]: number } },
+      accuracy: { labels: [] as string[], weights: {} as { [key: string]: number } }
+    };
+
+    labels.forEach(label => {
+      labelMappings[label.name] = {
+        scale: label.scale,
+        values: getScaleValues(label.scale)
+      };
+
+      if (label.safetyWeight > 0) {
+        metricWeights.safety.labels.push(label.name);
+        metricWeights.safety.weights[label.name] = label.safetyWeight;
+      }
+      if (label.qualityWeight > 0) {
+        metricWeights.quality.labels.push(label.name);
+        metricWeights.quality.weights[label.name] = label.qualityWeight;
+      }
+      if (label.accuracyWeight > 0) {
+        metricWeights.accuracy.labels.push(label.name);
+        metricWeights.accuracy.weights[label.name] = label.accuracyWeight;
+      }
+    });
+
+    createCustomSettingsMutation.mutate({
+      name: `Custom Labels - ${new Date().toLocaleDateString()}`,
+      isDefault: false,
+      labelMappings,
+      metricWeights
+    });
+  };
+
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-6">
@@ -136,9 +265,10 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="evaluation" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="evaluation">Evaluation Metrics</TabsTrigger>
           <TabsTrigger value="weights">Metric Weights</TabsTrigger>
+          <TabsTrigger value="custom">Custom Labels</TabsTrigger>
           <TabsTrigger value="presets">Saved Presets</TabsTrigger>
         </TabsList>
 
@@ -218,8 +348,8 @@ export default function Settings() {
                 </p>
               </CardHeader>
               <CardContent className="space-y-4">
-                {activeConfig.metricWeights[metricType].labels.map((labelName) => {
-                  const weight = activeConfig.metricWeights[metricType].weights[labelName] || 0;
+                {activeConfig.metricWeights[metricType]?.labels?.map((labelName) => {
+                  const weight = activeConfig.metricWeights[metricType]?.weights?.[labelName] || 0;
                   return (
                     <div key={labelName} className="space-y-2">
                       <div className="flex items-center justify-between">
@@ -237,10 +367,167 @@ export default function Settings() {
                       />
                     </div>
                   );
-                })}
+                }) || <p className="text-gray-500 text-center py-4">No labels configured for {metricType}</p>}
               </CardContent>
             </Card>
           ))}
+        </TabsContent>
+
+        <TabsContent value="custom" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Plus className="w-5 h-5" />
+                    Custom Labels
+                  </CardTitle>
+                  <p className="text-sm text-gray-600">
+                    Create custom evaluation labels with configurable scales and metric weights
+                  </p>
+                </div>
+                <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Label
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl max-h-[95vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Create Custom Label</DialogTitle>
+                      <DialogDescription>
+                        Define a custom evaluation label with scale type and metric weights
+                      </DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label>Label Name</Label>
+                          <Input
+                            value={newLabel.name}
+                            onChange={(e) => setNewLabel(prev => ({ ...prev, name: e.target.value }))}
+                            placeholder="e.g., trust_score"
+                          />
+                        </div>
+                        
+                        <div>
+                          <Label>Scale Type</Label>
+                          <Select
+                            value={newLabel.scale}
+                            onValueChange={(value: any) => setNewLabel(prev => ({ ...prev, scale: value }))}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="numeric_1_10">1-10 Scale</SelectItem>
+                              <SelectItem value="low_med_high">Low/Med/High</SelectItem>
+                              <SelectItem value="pass_fail">Pass/Fail</SelectItem>
+                              <SelectItem value="prose">Free Text</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-3 gap-4">
+                        <div>
+                          <Label>Safety Weight</Label>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="1"
+                            step="0.1"
+                            value={newLabel.safetyWeight}
+                            onChange={(e) => setNewLabel(prev => ({ ...prev, safetyWeight: parseFloat(e.target.value) || 0 }))}
+                          />
+                        </div>
+                        
+                        <div>
+                          <Label>Quality Weight</Label>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="1"
+                            step="0.1"
+                            value={newLabel.qualityWeight}
+                            onChange={(e) => setNewLabel(prev => ({ ...prev, qualityWeight: parseFloat(e.target.value) || 0 }))}
+                          />
+                        </div>
+                        
+                        <div>
+                          <Label>Accuracy Weight</Label>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="1"
+                            step="0.1"
+                            value={newLabel.accuracyWeight}
+                            onChange={(e) => setNewLabel(prev => ({ ...prev, accuracyWeight: parseFloat(e.target.value) || 0 }))}
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="flex space-x-2">
+                        <Button onClick={addLabel} type="button" variant="outline" className="flex-1">
+                          <Plus className="w-4 h-4 mr-2" />
+                          Add Label
+                        </Button>
+                        <Button 
+                          onClick={() => setIsCreateDialogOpen(false)} 
+                          variant="ghost"
+                        >
+                          Close
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </CardHeader>
+            
+            <CardContent>
+              {labels.length > 0 ? (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    {labels.map((label, index) => (
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                        <div className="flex items-center space-x-4">
+                          <Badge variant="outline">{label.name}</Badge>
+                          <Badge variant="secondary">{label.scale}</Badge>
+                          <span className="text-sm text-gray-600">
+                            S:{label.safetyWeight} Q:{label.qualityWeight} A:{label.accuracyWeight}
+                          </span>
+                        </div>
+                        <Button
+                          onClick={() => removeLabel(index)}
+                          variant="ghost"
+                          size="sm"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <Button
+                    onClick={createCustomSettings}
+                    disabled={createCustomSettingsMutation.isPending}
+                    className="w-full"
+                  >
+                    {createCustomSettingsMutation.isPending ? 'Creating...' : 'Save Custom Configuration'}
+                  </Button>
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <Plus className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-1">No Custom Labels</h3>
+                  <p className="text-gray-500 mb-4">Create custom evaluation labels to get started.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="presets" className="space-y-6">
@@ -267,14 +554,42 @@ export default function Settings() {
                         <p className="text-sm text-gray-500">
                           {setting.isDefault ? 'Default Configuration' : 'Custom Configuration'}
                         </p>
+                        <div className="text-xs text-gray-400 mt-1">
+                          {setting.labelMappings && Object.keys(setting.labelMappings).length} labels configured
+                        </div>
                       </div>
                       <div className="flex items-center space-x-2">
                         {setting.isDefault && (
                           <Badge variant="default">Default</Badge>
                         )}
-                        <Button variant="outline" size="sm">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => {
+                            setActiveConfig({
+                              labelMappings: setting.labelMappings || {},
+                              metricWeights: setting.metricWeights || {
+                                safety: { labels: [], weights: {} },
+                                quality: { labels: [], weights: {} },
+                                accuracy: { labels: [], weights: {} }
+                              }
+                            });
+                            setConfigName(setting.name);
+                            toast({ title: "Configuration loaded successfully" });
+                          }}
+                        >
                           Load
                         </Button>
+                        {!setting.isDefault && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteSettingsMutation.mutate(setting.id)}
+                            disabled={deleteSettingsMutation.isPending}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
                     </div>
                   ))}

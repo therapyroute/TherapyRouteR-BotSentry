@@ -21,7 +21,6 @@ export function AppHeader() {
     { name: 'Dashboard', path: '/', current: location === '/' },
     { name: 'Endpoints', path: '/endpoints', current: location === '/endpoints' },
     { name: 'Trials', path: '/trials', current: location === '/trials' },
-    { name: 'Evaluation', path: '/evaluation-settings', current: location === '/evaluation-settings' },
     { name: 'Settings', path: '/settings', current: location === '/settings' }
   ];
 
