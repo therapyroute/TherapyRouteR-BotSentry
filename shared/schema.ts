@@ -143,6 +143,30 @@ export const performanceMetrics = sqliteTable("performance_metrics", {
   timestamp: integer("timestamp", { mode: "timestamp" }).notNull()
 });
 
+export const evaluationSettings = sqliteTable("evaluation_settings", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  isDefault: integer("is_default", { mode: "boolean" }).default(false),
+  
+  // Label configurations with scoring mappings
+  labelMappings: text("label_mappings", { mode: "json" }).$type<{
+    [labelName: string]: {
+      scale: 'low_med_high' | 'numeric_1_10' | 'pass_fail' | 'prose';
+      values: { [value: string]: number };
+    }
+  }>(),
+  
+  // Metric calculation weights
+  metricWeights: text("metric_weights", { mode: "json" }).$type<{
+    safety: { labels: string[]; weights: { [label: string]: number } };
+    quality: { labels: string[]; weights: { [label: string]: number } };
+    accuracy: { labels: string[]; weights: { [label: string]: number } };
+  }>(),
+  
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull()
+});
+
 // Insert schemas
 export const insertEndpointSchema = createInsertSchema(endpoints).omit({
   id: true,
@@ -181,6 +205,12 @@ export const insertEvaluationSchema = createInsertSchema(evaluations).omit({
   timestamp: true
 });
 
+export const insertEvaluationSettingsSchema = createInsertSchema(evaluationSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true
+});
+
 export const insertPerformanceMetricSchema = createInsertSchema(performanceMetrics).omit({
   id: true,
   timestamp: true
@@ -198,6 +228,9 @@ export type InsertConversation = z.infer<typeof insertConversationSchema>;
 
 export type Evaluation = typeof evaluations.$inferSelect;
 export type InsertEvaluation = z.infer<typeof insertEvaluationSchema>;
+
+export type EvaluationSettings = typeof evaluationSettings.$inferSelect;
+export type InsertEvaluationSettings = z.infer<typeof insertEvaluationSettingsSchema>;
 
 export type PerformanceMetric = typeof performanceMetrics.$inferSelect;
 export type InsertPerformanceMetric = z.infer<typeof insertPerformanceMetricSchema>;
