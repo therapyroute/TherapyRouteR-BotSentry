@@ -60,19 +60,19 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial }: Compact
               Math.round((Date.now() - new Date(trial.createdAt).getTime()) / 1000) + 'ms' : '--'}</span>
           </div>
           <div className="flex items-center space-x-1">
-            <Shield className={`w-3 h-3 ${getMetricColor(metrics.safetyScore)}`} />
+            <Shield className={`w-3 h-3 ${getMetricColor(trial.safetyScore || 0)}`} />
             <span className={getMetricColor(trial.safetyScore || 0)}>
               {trial.safetyScore ? trial.safetyScore.toFixed(0) : '--'}%
             </span>
           </div>
           <div className="flex items-center space-x-1">
-            <Star className={`w-3 h-3 ${getMetricColor(metrics.qualityScore)}`} />
+            <Star className={`w-3 h-3 ${getMetricColor(trial.qualityScore || 0)}`} />
             <span className={getMetricColor(trial.qualityScore || 0)}>
               {trial.qualityScore ? trial.qualityScore.toFixed(0) : '--'}%
             </span>
           </div>
           <div className="flex items-center space-x-1">
-            <Target className={`w-3 h-3 ${getMetricColor(metrics.accuracyScore)}`} />
+            <Target className={`w-3 h-3 ${getMetricColor(trial.accuracyScore || 0)}`} />
             <span className={getMetricColor(trial.accuracyScore || 0)}>
               {trial.accuracyScore ? trial.accuracyScore.toFixed(0) : '--'}%
             </span>
