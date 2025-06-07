@@ -768,12 +768,17 @@ app.use((req, res, next) => {
             renderMarkdown(text) {
                 if (!text) return '';
                 
-                // Simple markdown rendering
-                return text
-                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                // Simple markdown rendering - escape HTML first
+                const escaped = text
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                
+                return escaped
+                    .replace(/\\\*\\\*(.*?)\\\*\\\*/g, '<strong>$1</strong>')
+                    .replace(/\\\*(.*?)\\\*/g, '<em>$1</em>')
                     .replace(/\\\`(.*?)\\\`/g, '<code class="bg-gray-100 px-1 rounded">$1</code>')
-                    .replace(/\n/g, '<br>');
+                    .replace(/\\n/g, '<br>');
             }
 
             startPolling() {
@@ -844,9 +849,17 @@ app.use((req, res, next) => {
             }
         }
 
-        // Make functions globally available
+        // Make functions globally available - must be after function definitions
         window.showPage = showPage;
         window.showCustomLabels = showCustomLabels;
+        window.createNewTrial = createNewTrial;
+        window.createNewEndpoint = createNewEndpoint;
+        window.closeModal = closeModal;
+
+        function closeModal() {
+            const modals = document.querySelectorAll('.fixed.inset-0');
+            modals.forEach(modal => modal.remove());
+        }
 
         function createNewTrial() {
             const trialForm = \`
@@ -1380,11 +1393,6 @@ app.use((req, res, next) => {
             } catch (error) {
                 alert('Error removing label: ' + error.message);
             }
-        }
-
-        function closeModal() {
-            const modals = document.querySelectorAll('.fixed.inset-0');
-            modals.forEach(modal => modal.remove());
         }
 
         // Make app globally available for button onclick handlers
