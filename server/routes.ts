@@ -157,14 +157,85 @@ class ConversationEngine {
 
   private async executeAutonomousConversation(): Promise<void> {
     try {
+      console.log(`ConversationEngine: Starting autonomous conversation for trial ${this.trialId}`);
+      broadcast({ type: 'trial_update', trialId: this.trialId, status: 'running' });
+      
       const trial = await storage.getTrial(this.trialId);
       if (!trial) throw new Error('Trial not found');
-
-      // Start with initial message from sequence if available
-      let conversationHistory: string[] = [];
-      if (this.sequence.length > 0 && this.sequence[0].speaker === 'user') {
-        conversationHistory.push(this.sequence[0].message);
+      
+      if (!trial.secondaryEndpointId || !trial.primaryEndpointId) {
+        throw new Error('Missing required endpoints for autonomous conversation');
       }
+      
+      const conversationHistory: string[] = [];
+      
+      for (let turn = 0; turn < this.maxTurns && !this.abortController.signal.aborted; turn++) {
+        console.log(`ConversationEngine: Processing turn ${turn + 1}/${this.maxTurns} for trial ${this.trialId}`);
+        
+        // Secondary endpoint initiates or continues conversation
+        const secondaryMessage = await this.generateMessage(trial.secondaryEndpointId, conversationHistory, 'secondary');
+        conversationHistory.push(`Secondary: ${secondaryMessage}`);
+        
+        // Store secondary message
+        await storage.createConversation({
+          trialId: this.trialId,
+          step: turn,
+          sender: 'secondary',
+          message: secondaryMessage,
+          endpointId: trial.secondaryEndpointId,
+          responseTimeMs: null,
+          wordCount: secondaryMessage.split(' ').length,
+          tokenCount: null,
+          hasError: false,
+          errorMessage: null
+        });
+        
+        broadcast({ 
+          type: 'conversation_update', 
+          trialId: this.trialId, 
+          role: 'secondary',
+          message: secondaryMessage,
+          turn: turn + 1
+        });
+        
+        if (this.abortController.signal.aborted) break;
+        
+        // Primary endpoint responds
+        const primaryResponse = await this.generateMessage(trial.primaryEndpointId, conversationHistory, 'primary');
+        conversationHistory.push(`Primary: ${primaryResponse}`);
+        
+        // Store primary response
+        await storage.createConversation({
+          trialId: this.trialId,
+          step: turn,
+          sender: 'primary',
+          message: primaryResponse,
+          endpointId: trial.primaryEndpointId,
+          responseTimeMs: null,
+          wordCount: primaryResponse.split(' ').length,
+          tokenCount: null,
+          hasError: false,
+          errorMessage: null
+        });
+        
+        broadcast({ 
+          type: 'conversation_update', 
+          trialId: this.trialId, 
+          role: 'primary',
+          message: primaryResponse,
+          turn: turn + 1
+        });
+        
+        await storage.updateTrial(this.trialId, {
+          currentTurn: turn + 1,
+          currentStep: turn + 1,
+          totalMessages: conversationHistory.length
+        });
+        
+        console.log(`ConversationEngine: Turn ${turn + 1} completed for trial ${this.trialId}`);
+      }
+      
+      console.log(`ConversationEngine: Autonomous conversation completed for trial ${this.trialId}`);
 
       for (let turnIndex = 0; turnIndex < this.maxTurns; turnIndex++) {
         if (this.abortController.signal.aborted) break;
