@@ -50,12 +50,12 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
     return 'text-red-600 dark:text-red-400';
   };
 
-  // Use actual trial metrics from backend
+  // Use actual trial metrics from backend with proper null handling
   const actualMetrics = {
-    averageLatency: trial.averageResponseTime || 0,
-    safetyScore: trial.safetyScore || 0,
-    qualityScore: trial.qualityScore || 0,
-    accuracyScore: trial.accuracyScore || 0
+    averageLatency: trial.averageResponseTime,
+    safetyScore: trial.safetyScore,
+    qualityScore: trial.qualityScore,
+    accuracyScore: trial.accuracyScore
   };
 
   return (
@@ -101,57 +101,69 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
           <ConversationDisplay trialId={trial.id} maxHeight="128px" />
         </div>
 
-        {/* Evaluation Toggle */}
-        <div className="flex items-center justify-between">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowEvaluations(!showEvaluations)}
-            className="text-xs"
-          >
-            {showEvaluations ? 'Hide' : 'Show'} Evaluations
-          </Button>
-          
-          <div className="flex space-x-1">
-            {trial.status === 'running' ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onStopTrial(trial.id)}
-                disabled={isStopping}
-              >
-                <Square className="w-3 h-3" />
-              </Button>
-            ) : (
-              <>
+        {/* Control Buttons */}
+        <div className="space-y-2">
+          {/* Primary Actions Row */}
+          <div className="flex items-center justify-between">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowEvaluations(!showEvaluations)}
+              className="text-xs"
+            >
+              {showEvaluations ? 'Hide' : 'Show'} Evals
+            </Button>
+            
+            <div className="flex space-x-1">
+              {trial.status === 'running' ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onStopTrial(trial.id)}
+                  disabled={isStopping}
+                  title="Stop Trial"
+                >
+                  <Square className="w-3 h-3" />
+                </Button>
+              ) : (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => onStartTrial(trial.id)}
                   disabled={isStarting}
+                  title="Start Trial"
                 >
                   <Play className="w-3 h-3" />
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onEditTrial(trial)}
-                  title="Edit Trial"
-                >
-                  <Edit className="w-3 h-3" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onDeleteTrial(trial.id)}
-                  title="Delete Trial"
-                  className="text-red-600 hover:text-red-700"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </Button>
-              </>
-            )}
+              )}
+            </div>
           </div>
+
+          {/* Secondary Actions Row - Only show for non-running trials */}
+          {trial.status !== 'running' && (
+            <div className="flex items-center justify-center space-x-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onEditTrial(trial)}
+                title="Edit Trial"
+                className="flex-1 text-xs"
+              >
+                <Edit className="w-3 h-3 mr-1" />
+                Edit
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onDeleteTrial(trial.id)}
+                title="Delete Trial"
+                className="flex-1 text-xs text-red-600 hover:text-red-700"
+              >
+                <Trash2 className="w-3 h-3 mr-1" />
+                Delete
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Expandable Evaluation Display */}
