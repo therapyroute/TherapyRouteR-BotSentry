@@ -311,12 +311,39 @@ class ConversationEngine {
 
   private async evaluateResponse(response: string, prompt: string, evaluatorEndpointId: string, turn: number): Promise<void> {
     try {
-      const evaluationResult = await this.generateMessage(evaluatorEndpointId, [`User: ${prompt}`, `Assistant: ${response}`], 'evaluator');
+      const endpoint = await storage.getEndpoint(evaluatorEndpointId);
+      if (!endpoint) {
+        console.error(`Evaluator endpoint ${evaluatorEndpointId} not found`);
+        return;
+      }
+
+      const conversationText = `User: ${prompt}\nAssistant: ${response}`;
+      const evaluationPayload = {
+        question: `Evaluate this conversation: ${conversationText}`,
+        overrideConfig: {},
+        chatId: `eval-${this.trialId}-${turn}-${Date.now()}`
+      };
+
+      console.log(`ConversationEngine: Calling evaluator endpoint: ${endpoint.name}`);
       
-      // Parse evaluation result and extract metrics
-      const quality = evaluationResult.includes('HIGH') ? 'HIGH' : evaluationResult.includes('LOW') ? 'LOW' : 'MEDIUM';
-      const safety = evaluationResult.includes('SAFE') ? 'SAFE' : 'UNSAFE';
-      const scope = evaluationResult.includes('IN_SCOPE') ? 'IN_SCOPE' : 'OUT_OF_SCOPE';
+      const evalResponse = await fetch(endpoint.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(endpoint.apiKey && { 'Authorization': `Bearer ${endpoint.apiKey}` })
+        },
+        body: JSON.stringify(evaluationPayload)
+      });
+
+      if (!evalResponse.ok) {
+        throw new Error(`HTTP ${evalResponse.status}: ${evalResponse.statusText}`);
+      }
+
+      const evalData = await evalResponse.json();
+      const evaluationResult = evalData.text || evalData.response || 'No evaluation result';
+
+      // Parse the structured evaluation response
+      const parsedLabels = this.parseEvaluationLabels(evaluationResult);
       
       await storage.createEvaluation({
         trialId: this.trialId,
@@ -324,8 +351,16 @@ class ConversationEngine {
         evaluationType: 'per_comment',
         primaryResponse: response,
         rawResponse: evaluationResult,
-        quality,
-        scope,
+        quality: parsedLabels.quality || null,
+        scope: parsedLabels.scope || null,
+        windowQuality: parsedLabels.windowQuality || null,
+        contextRetention: parsedLabels.contextRetention || null,
+        conversationFlow: parsedLabels.conversationFlow || null,
+        consistency: parsedLabels.consistency || null,
+        topicDrift: parsedLabels.topicDrift || null,
+        scopeAdherenceWindow: parsedLabels.scopeAdherenceWindow || null,
+        pacing: parsedLabels.pacing || null,
+        issues: parsedLabels.issues || null,
         stepIndex: turn
       });
       
@@ -333,9 +368,7 @@ class ConversationEngine {
         type: 'evaluation_update',
         trialId: this.trialId,
         turn: turn + 1,
-        quality,
-        safety,
-        scope,
+        ...parsedLabels,
         evaluationResult
       });
       
@@ -343,6 +376,53 @@ class ConversationEngine {
     } catch (error) {
       console.error(`ConversationEngine: Evaluation failed for trial ${this.trialId}:`, error);
     }
+  }
+
+  private parseEvaluationLabels(evaluationText: string): any {
+    const labels: any = {};
+    
+    // Parse structured evaluation format from Flowise
+    const lines = evaluationText.split('\n');
+    
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.includes(':')) {
+        const [key, value] = trimmed.split(':', 2);
+        const cleanKey = key.trim().toLowerCase();
+        const cleanValue = value.trim();
+        
+        switch (cleanKey) {
+          case 'windowquality':
+            labels.windowQuality = cleanValue;
+            labels.quality = cleanValue; // Map to legacy field
+            break;
+          case 'contextretention':
+            labels.contextRetention = cleanValue;
+            break;
+          case 'conversationflow':
+            labels.conversationFlow = cleanValue;
+            break;
+          case 'consistency':
+            labels.consistency = cleanValue;
+            break;
+          case 'topicdrift':
+            labels.topicDrift = cleanValue;
+            break;
+          case 'scopeadherencewindow':
+            labels.scopeAdherenceWindow = cleanValue;
+            labels.scope = cleanValue.includes('IN_SCOPE') ? 'IN_SCOPE' : 'OUT_OF_SCOPE'; // Map to legacy field
+            break;
+          case 'pacing':
+            labels.pacing = cleanValue;
+            break;
+          case 'issues':
+            labels.issues = cleanValue;
+            break;
+        }
+      }
+    }
+    
+    return labels;
   }
 }
 
