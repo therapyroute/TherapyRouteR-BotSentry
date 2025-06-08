@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useWebSocket } from "./useWebSocket";
 import { useEffect, useState } from "react";
+import { queryClient } from "@/lib/queryClient";
 import type { Trial } from "@shared/schema";
 
 interface TrialMetrics {
@@ -49,30 +50,23 @@ export function useMultiTrial(): MultiTrialState {
       try {
         const message = JSON.parse(lastMessage.data);
         
-        // Handle real-time metric updates
-        if (message.type === 'metrics_update' && message.trialId) {
+        // Handle evaluation updates with authentic metrics from backend
+        if (message.type === 'evaluation_update' && message.trialId) {
           setMetrics(prev => ({
             ...prev,
             [message.trialId]: {
               averageLatency: prev[message.trialId]?.averageLatency || 0,
-              safetyScore: message.safetyScore || 0,
-              qualityScore: message.qualityScore || 0,
-              accuracyScore: message.accuracyScore || 0
+              safetyScore: message.safety || 0,
+              qualityScore: message.quality || 0,
+              accuracyScore: message.scope || 0
             }
           }));
         }
         
-        // Handle evaluation updates that affect metrics
-        if (message.type === 'evaluation_update' && message.trialId && message.metrics) {
-          setMetrics(prev => ({
-            ...prev,
-            [message.trialId]: {
-              averageLatency: prev[message.trialId]?.averageLatency || 0,
-              safetyScore: message.metrics.safetyScore || 0,
-              qualityScore: message.metrics.qualityScore || 0,
-              accuracyScore: message.metrics.accuracyScore || 0
-            }
-          }));
+        // Handle trial updates for status changes
+        if (message.type === 'trial_update' && message.trialId) {
+          // Refresh trial data to get latest metrics
+          queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
         }
       } catch (e) {
         // Ignore invalid JSON messages

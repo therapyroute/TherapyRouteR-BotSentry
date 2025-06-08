@@ -53,6 +53,7 @@ export function useWebSocket() {
             case 'trial_resumed':
             case 'trial_completed':
             case 'trial_failed':
+            case 'trial_update':
               // Invalidate trials queries to refresh data
               queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
               queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
@@ -74,6 +75,7 @@ export function useWebSocket() {
               // Update conversation data
               if (message.trialId) {
                 queryClient.invalidateQueries({ queryKey: ['/api/trials', message.trialId, 'conversations'] });
+                queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
               }
               break;
               

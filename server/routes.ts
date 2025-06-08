@@ -316,7 +316,6 @@ class ConversationEngine {
         trialId: this.trialId,
         conversationId: null,
         evaluationType: 'per_comment',
-        prompt,
         primaryResponse: response,
         evaluationResult,
         quality,
