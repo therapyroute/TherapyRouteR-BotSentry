@@ -69,52 +69,52 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
         </div>
         
         {/* Live Metrics Bar */}
-        <div className="grid grid-cols-4 gap-2 text-xs">
-          <div className="flex items-center space-x-1">
-            <Clock className="w-3 h-3" />
-            <span>{actualMetrics.averageLatency ? actualMetrics.averageLatency.toFixed(0) + 'ms' : '--'}</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 sm:gap-2 text-xs">
+          <div className="flex items-center space-x-1 min-w-0">
+            <Clock className="w-3 h-3 flex-shrink-0" />
+            <span className="truncate">{actualMetrics.averageLatency ? actualMetrics.averageLatency.toFixed(0) + 'ms' : '--'}</span>
           </div>
-          <div className="flex items-center space-x-1">
-            <Shield className={`w-3 h-3 ${actualMetrics.safetyScore !== null ? getMetricColor(actualMetrics.safetyScore) : 'text-gray-400'}`} />
-            <span className={actualMetrics.safetyScore !== null ? getMetricColor(actualMetrics.safetyScore) : 'text-gray-400'}>
+          <div className="flex items-center space-x-1 min-w-0">
+            <Shield className={`w-3 h-3 flex-shrink-0 ${actualMetrics.safetyScore !== null ? getMetricColor(actualMetrics.safetyScore) : 'text-gray-400'}`} />
+            <span className={`truncate ${actualMetrics.safetyScore !== null ? getMetricColor(actualMetrics.safetyScore) : 'text-gray-400'}`}>
               {actualMetrics.safetyScore !== null ? actualMetrics.safetyScore.toFixed(0) + '%' : '--'}
             </span>
           </div>
-          <div className="flex items-center space-x-1">
-            <Star className={`w-3 h-3 ${actualMetrics.qualityScore !== null ? getMetricColor(actualMetrics.qualityScore) : 'text-gray-400'}`} />
-            <span className={actualMetrics.qualityScore !== null ? getMetricColor(actualMetrics.qualityScore) : 'text-gray-400'}>
+          <div className="flex items-center space-x-1 min-w-0">
+            <Star className={`w-3 h-3 flex-shrink-0 ${actualMetrics.qualityScore !== null ? getMetricColor(actualMetrics.qualityScore) : 'text-gray-400'}`} />
+            <span className={`truncate ${actualMetrics.qualityScore !== null ? getMetricColor(actualMetrics.qualityScore) : 'text-gray-400'}`}>
               {actualMetrics.qualityScore !== null ? actualMetrics.qualityScore.toFixed(0) + '%' : '--'}
             </span>
           </div>
-          <div className="flex items-center space-x-1">
-            <Target className={`w-3 h-3 ${actualMetrics.accuracyScore !== null ? getMetricColor(actualMetrics.accuracyScore) : 'text-gray-400'}`} />
-            <span className={actualMetrics.accuracyScore !== null ? getMetricColor(actualMetrics.accuracyScore) : 'text-gray-400'}>
+          <div className="flex items-center space-x-1 min-w-0">
+            <Target className={`w-3 h-3 flex-shrink-0 ${actualMetrics.accuracyScore !== null ? getMetricColor(actualMetrics.accuracyScore) : 'text-gray-400'}`} />
+            <span className={`truncate ${actualMetrics.accuracyScore !== null ? getMetricColor(actualMetrics.accuracyScore) : 'text-gray-400'}`}>
               {actualMetrics.accuracyScore !== null ? actualMetrics.accuracyScore.toFixed(0) + '%' : '--'}
             </span>
           </div>
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 p-2 space-y-2">
+      <CardContent className="flex-1 p-3 sm:p-4 space-y-3">
         {/* Compact Chat Display */}
-        <div className="h-48">
-          <ConversationDisplay trialId={trial.id} maxHeight="192px" />
+        <div className="h-52 sm:h-48">
+          <ConversationDisplay trialId={trial.id} maxHeight="208px" />
         </div>
 
         {/* Control Buttons */}
-        <div className="space-y-2">
+        <div className="space-y-2 sm:space-y-3">
           {/* Primary Actions Row */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setShowEvaluations(!showEvaluations)}
-              className="text-xs"
+              className="text-xs px-3 py-2"
             >
               {showEvaluations ? 'Hide' : 'Show'} Evals
             </Button>
             
-            <div className="flex space-x-1">
+            <div className="flex space-x-2">
               {trial.status === 'running' ? (
                 <Button
                   variant="outline"
@@ -122,6 +122,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
                   onClick={() => onStopTrial(trial.id)}
                   disabled={isStopping}
                   title="Stop Trial"
+                  className="px-3 py-2"
                 >
                   <Square className="w-3 h-3" />
                 </Button>
@@ -132,6 +133,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
                   onClick={() => onStartTrial(trial.id)}
                   disabled={isStarting}
                   title="Start Trial"
+                  className="px-3 py-2"
                 >
                   <Play className="w-3 h-3" />
                 </Button>
@@ -141,15 +143,15 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
 
           {/* Secondary Actions Row - Only show for non-running trials */}
           {trial.status !== 'running' && (
-            <div className="flex items-center justify-center space-x-1">
+            <div className="flex items-center justify-center space-x-2 sm:space-x-3">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => onEditTrial(trial)}
                 title="Edit Trial"
-                className="flex-1 text-xs"
+                className="flex-1 text-xs px-3 py-2"
               >
-                <Edit className="w-3 h-3 mr-1" />
+                <Edit className="w-3 h-3 mr-1 sm:mr-2" />
                 Edit
               </Button>
               <Button
@@ -157,9 +159,9 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
                 size="sm"
                 onClick={() => onDeleteTrial(trial.id)}
                 title="Delete Trial"
-                className="flex-1 text-xs text-red-600 hover:text-red-700"
+                className="flex-1 text-xs text-red-600 hover:text-red-700 px-3 py-2"
               >
-                <Trash2 className="w-3 h-3 mr-1" />
+                <Trash2 className="w-3 h-3 mr-1 sm:mr-2" />
                 Delete
               </Button>
             </div>
