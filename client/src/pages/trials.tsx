@@ -22,7 +22,7 @@ interface NewTrial {
   secondaryEndpointId: string;
   evaluatorEndpointId: string;
   maxTurns: number;
-  mode: 'autonomous' | 'sequential';
+  mode: 'endpoint-to-endpoint' | 'csv-to-endpoint';
   sequence: ConversationStep[];
 }
 
@@ -37,7 +37,7 @@ export default function TrialsPage() {
     secondaryEndpointId: '',
     evaluatorEndpointId: '',
     maxTurns: 5,
-    mode: 'autonomous',
+    mode: 'endpoint-to-endpoint',
     sequence: []
   });
 
@@ -56,7 +56,7 @@ export default function TrialsPage() {
     mutationFn: async (trial: Partial<NewTrial>) => {
       const trialData = {
         ...trial,
-        isAutonomous: trial.mode === 'autonomous',
+        isAutonomous: trial.mode === 'endpoint-to-endpoint',
         conversationSequence: (trial.sequence?.length || 0) > 0 ? trial.sequence : undefined
       };
       
@@ -79,7 +79,7 @@ export default function TrialsPage() {
         secondaryEndpointId: '',
         evaluatorEndpointId: '',
         maxTurns: 5,
-        mode: 'autonomous',
+        mode: 'endpoint-to-endpoint',
         sequence: []
       });
       toast({ title: "Trial created successfully" });
@@ -161,7 +161,7 @@ export default function TrialsPage() {
   const isFormValid = () => {
     return newTrial.name.trim() && 
            newTrial.primaryEndpointId && 
-           (newTrial.mode === 'autonomous' ? newTrial.secondaryEndpointId : (newTrial.sequence?.length || 0) > 0) &&
+           (newTrial.mode === 'endpoint-to-endpoint' ? newTrial.secondaryEndpointId : (newTrial.sequence?.length || 0) > 0) &&
            newTrial.maxTurns > 0;
   };
 
