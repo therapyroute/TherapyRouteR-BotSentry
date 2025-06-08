@@ -190,11 +190,16 @@ export function registerFinalReportRoutes(app: Express): void {
 
       // Check if report already exists
       if (trial.finalReport && trial.reportGenerated) {
-        return res.json({
-          report: JSON.parse(trial.finalReport),
-          generated: true,
-          timestamp: trial.completedAt
-        });
+        try {
+          return res.json({
+            report: JSON.parse(trial.finalReport),
+            generated: true,
+            timestamp: trial.completedAt
+          });
+        } catch (error) {
+          console.error('Failed to parse existing final report for trial', trial.id, error);
+          // Continue to regenerate report if parsing fails
+        }
       }
 
       // Generate new report
@@ -206,11 +211,16 @@ export function registerFinalReportRoutes(app: Express): void {
         reportGenerated: true
       });
 
-      res.json({
-        report: JSON.parse(reportJson),
-        generated: true,
-        timestamp: Date.now()
-      });
+      try {
+        res.json({
+          report: JSON.parse(reportJson),
+          generated: true,
+          timestamp: Date.now()
+        });
+      } catch (error) {
+        console.error('Failed to parse generated report JSON for trial', id, error);
+        res.status(500).json({ error: 'Failed to parse generated report' });
+      }
 
     } catch (error) {
       console.error('Final report generation error:', error);
@@ -235,11 +245,16 @@ export function registerFinalReportRoutes(app: Express): void {
         reportGenerated: true
       });
 
-      res.json({
-        report: JSON.parse(reportJson),
-        regenerated: true,
-        timestamp: Date.now()
-      });
+      try {
+        res.json({
+          report: JSON.parse(reportJson),
+          regenerated: true,
+          timestamp: Date.now()
+        });
+      } catch (error) {
+        console.error('Failed to parse regenerated report JSON for trial', trialId, error);
+        res.status(500).json({ error: 'Failed to parse regenerated report' });
+      }
 
     } catch (error) {
       console.error('Report regeneration error:', error);

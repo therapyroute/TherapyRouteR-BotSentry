@@ -76,6 +76,15 @@ export class SqliteStorage implements IStorage {
     console.log('Database initialized successfully');
   }
 
+  private safeJsonParse<T>(jsonString: string, fallback: T): T {
+    try {
+      return JSON.parse(jsonString);
+    } catch (error) {
+      console.error('JSON parse error:', error, 'Input:', jsonString);
+      return fallback;
+    }
+  }
+
   private initializeDatabase() {
     // Check if starter_message column exists and add it if missing
     try {
@@ -612,7 +621,7 @@ export class SqliteStorage implements IStorage {
         windowTriggerText: result.window_trigger_text,
         endOfTrialEnabled: Boolean(result.end_of_trial_enabled),
         endOfTrialTriggerText: result.end_of_trial_trigger_text,
-        customTriggers: result.custom_triggers ? JSON.parse(result.custom_triggers) : []
+        customTriggers: result.custom_triggers ? this.safeJsonParse(result.custom_triggers, []) : []
       } as Trial;
     }
     return undefined;
