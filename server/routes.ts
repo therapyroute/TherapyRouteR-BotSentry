@@ -531,6 +531,26 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Update endpoint
+  app.put('/api/endpoints/:id', async (req: Request, res: Response) => {
+    try {
+      const endpointId = req.params.id;
+      const endpointData = req.body;
+      
+      const updatedEndpoint = await storage.updateEndpoint(endpointId, endpointData);
+      
+      if (!updatedEndpoint) {
+        res.status(404).json({ error: 'Endpoint not found' });
+        return;
+      }
+      
+      res.json(updatedEndpoint);
+    } catch (error) {
+      console.error('Error updating endpoint:', error);
+      res.status(500).json({ error: 'Failed to update endpoint' });
+    }
+  });
+
   // Delete endpoint
   app.delete('/api/endpoints/:id', async (req: Request, res: Response) => {
     try {
