@@ -132,10 +132,17 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial }: Compact
 export default function MultiTrialDashboard() {
   const { lastMessage } = useWebSocket();
   
-  const { data: activeTrials = [], isLoading } = useQuery<Trial[]>({
+  const { data: activeTrials = [], isLoading: activeLoading } = useQuery<Trial[]>({
     queryKey: ['/api/trials/active'],
     refetchInterval: 2000
   });
+
+  const { data: allTrials = [], isLoading: allLoading } = useQuery<Trial[]>({
+    queryKey: ['/api/trials'],
+    refetchInterval: 5000
+  });
+
+  const isLoading = activeLoading || allLoading;
 
   // Calculate metrics for each trial
   const calculateTrialMetrics = (trial: Trial): TrialMetrics => {
@@ -169,9 +176,16 @@ export default function MultiTrialDashboard() {
     }
   };
 
-  // Ensure we have exactly 6 trial slots
+  // Show recent trials (active first, then completed) to fill 6 slots
+  const recentTrials = [
+    ...activeTrials,
+    ...allTrials
+      .filter(trial => !activeTrials.find(active => active.id === trial.id))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  ].slice(0, 6);
+
   const trialSlots = Array.from({ length: 6 }, (_, index) => {
-    const trial = activeTrials[index];
+    const trial = recentTrials[index];
     return trial ? {
       trial,
       metrics: calculateTrialMetrics(trial)
@@ -241,7 +255,7 @@ export default function MultiTrialDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {activeTrials.map((trial) => {
+                {recentTrials.map((trial) => {
                   const metrics = calculateTrialMetrics(trial);
                   return (
                     <tr key={trial.id} className="border-b hover:bg-gray-50">
