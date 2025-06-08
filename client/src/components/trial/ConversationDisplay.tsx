@@ -88,10 +88,13 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
     }
   }, [conversations.length]);
 
-  // Filter and sort conversations
+  // Filter and sort conversations by timestamp to show all authentic data
   const sortedConversations = conversations
-    .sort((a, b) => a.step - b.step)
-    .slice(-10); // Show last 10 exchanges
+    .sort((a, b) => {
+      const timeA = typeof a.timestamp === 'number' ? a.timestamp : new Date(a.timestamp).getTime();
+      const timeB = typeof b.timestamp === 'number' ? b.timestamp : new Date(b.timestamp).getTime();
+      return timeA - timeB;
+    });
 
   const formatTimestamp = (timestamp: Date | number | string) => {
     try {
