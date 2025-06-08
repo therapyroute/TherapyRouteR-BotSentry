@@ -722,6 +722,10 @@ export class SqliteStorage implements IStorage {
   async createTrial(trial: InsertTrial): Promise<Trial> {
     const id = nanoid();
     const now = Date.now();
+    const mode = trial.mode || 'sequential';
+    
+    console.log(`Creating trial with mode: ${mode}, secondaryEndpoint: ${trial.secondaryEndpointId}`);
+    
     const stmt = this.db.prepare(`
       INSERT INTO trials (id, name, description, primary_endpoint_id, secondary_endpoint_id, evaluator_endpoint_id, mode, status, sequence_data, config_data, created_at, max_turns)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -734,8 +738,8 @@ export class SqliteStorage implements IStorage {
       trial.primaryEndpointId, 
       trial.secondaryEndpointId, 
       trial.evaluatorEndpointId, 
-      trial.mode, 
-      'draft', // Always start as draft status
+      mode, 
+      'draft',
       trial.sequenceData, 
       trial.configData, 
       now,
