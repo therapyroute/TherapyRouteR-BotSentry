@@ -23,9 +23,13 @@ export function useWebSocket() {
     }
 
     try {
-      // Connect directly to backend port instead of using window.location.host
-      const wsUrl = `ws://localhost:5000/ws`;
+      // Use dynamic host detection for development environment
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const host = window.location.hostname;
+      const port = window.location.port || '5000';
+      const wsUrl = `${protocol}//${host}:${port}/ws`;
       
+      console.log('Attempting WebSocket connection to:', wsUrl);
       wsRef.current = new WebSocket(wsUrl);
 
       wsRef.current.onopen = () => {
