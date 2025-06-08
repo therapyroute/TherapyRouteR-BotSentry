@@ -641,19 +641,25 @@ export function registerRoutes(app: Express): void {
       const { id } = req.params;
       const abortController = activeTrials.get(id);
       
+      console.log(`Stopping trial ${id}, has active controller: ${!!abortController}`);
+      
+      // Always update database status regardless of active controller
+      await storage.updateTrialStatus(id, 'cancelled');
+      console.log(`Trial ${id} status updated to cancelled`);
+      
       if (abortController) {
         abortController.abort();
         activeTrials.delete(id);
-        await storage.updateTrialStatus(id, 'cancelled');
-        
-        broadcast({
-          type: 'trial_stopped',
-          trialId: id,
-          status: 'cancelled'
-        });
+        console.log(`Aborted active controller for trial ${id}`);
       }
       
-      res.json({ message: 'Trial stop successful' });
+      broadcast({
+        type: 'trial_stopped',
+        trialId: id,
+        status: 'cancelled'
+      });
+      
+      res.json({ message: 'Trial stopped successfully' });
     } catch (error) {
       console.error('Error stopping trial:', error);
       res.status(500).json({ error: 'Failed to stop trial' });
