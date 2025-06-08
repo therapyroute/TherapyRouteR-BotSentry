@@ -306,11 +306,21 @@ class ConversationEngine {
     try {
       // Prepare conversation context with proper formatting for dynamic responses
       let question = '';
-      let chatHistory = [];
+      let chatHistory: Array<{role: string; content: string}> = [];
       
       if (role === 'secondary' && conversationHistory.length === 0) {
-        // Secondary endpoint initiates conversation with its starter message
-        question = endpoint.starterMessage || 'Hello! How can I help you today?';
+        // Use varied conversation starters to avoid cached responses
+        const dynamicStarters = [
+          'I am looking for mental health support in my area. Can you help me find resources?',
+          'I have been feeling overwhelmed lately and need someone to talk to.',
+          'Can you provide information about cognitive behavioral therapy options?',
+          'I am experiencing anxiety and would like to explore treatment options.',
+          'Could you help me understand different types of therapy available?',
+          'I need help finding a therapist who specializes in depression.',
+          'What therapeutic approaches work best for stress management?',
+          'I am interested in learning about mindfulness-based interventions.'
+        ];
+        question = dynamicStarters[Math.floor(Math.random() * dynamicStarters.length)];
       } else if (conversationHistory.length > 0) {
         // Build proper conversation context for continuation
         const fullContext = conversationHistory.join('\n');
