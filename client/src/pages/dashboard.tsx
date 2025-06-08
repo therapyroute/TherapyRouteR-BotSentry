@@ -24,9 +24,11 @@ interface CompactTrialCardProps {
   metrics: TrialMetrics;
   onStartTrial: (trialId: string) => void;
   onStopTrial: (trialId: string) => void;
+  isStarting?: boolean;
+  isStopping?: boolean;
 }
 
-function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial }: CompactTrialCardProps) {
+function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, isStarting, isStopping }: CompactTrialCardProps) {
   const [showEvaluations, setShowEvaluations] = useState(false);
   
   const getStatusColor = (status: string) => {
@@ -113,6 +115,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial }: Compact
                 variant="outline"
                 size="sm"
                 onClick={() => onStopTrial(trial.id)}
+                disabled={stopTrialMutation.isPending}
               >
                 <Square className="w-3 h-3" />
               </Button>
@@ -121,6 +124,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial }: Compact
                 variant="outline"
                 size="sm"
                 onClick={() => onStartTrial(trial.id)}
+                disabled={startTrialMutation.isPending}
               >
                 <Play className="w-3 h-3" />
               </Button>
@@ -164,26 +168,36 @@ export default function Dashboard() {
     };
   };
 
-  const handleStartTrial = async (trialId: string) => {
-    try {
-      const response = await fetch(`/api/trials/${trialId}/start`, {
-        method: 'POST'
-      });
+  const startTrialMutation = useMutation({
+    mutationFn: async (trialId: string) => {
+      const response = await fetch(`/api/trials/${trialId}/start`, { method: 'POST' });
       if (!response.ok) throw new Error('Failed to start trial');
-    } catch (error) {
-      console.error('Error starting trial:', error);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
     }
+  });
+
+  const stopTrialMutation = useMutation({
+    mutationFn: async (trialId: string) => {
+      const response = await fetch(`/api/trials/${trialId}/stop`, { method: 'POST' });
+      if (!response.ok) throw new Error('Failed to stop trial');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+    }
+  });
+
+  const handleStartTrial = (trialId: string) => {
+    startTrialMutation.mutate(trialId);
   };
 
-  const handleStopTrial = async (trialId: string) => {
-    try {
-      const response = await fetch(`/api/trials/${trialId}/stop`, {
-        method: 'POST'
-      });
-      if (!response.ok) throw new Error('Failed to stop trial');
-    } catch (error) {
-      console.error('Error stopping trial:', error);
-    }
+  const handleStopTrial = (trialId: string) => {
+    stopTrialMutation.mutate(trialId);
   };
 
   // Show recent trials (active first, then completed) to fill 6 slots

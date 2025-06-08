@@ -41,11 +41,9 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
 
   if (!evaluations.length) {
     return (
-      <Card>
-        <CardContent className="p-4">
-          <p className="text-sm text-gray-600">No evaluations available.</p>
-        </CardContent>
-      </Card>
+      <div className="text-xs text-gray-500 p-2">
+        No evaluations yet - evaluations appear after trial completion or during window evaluation.
+      </div>
     );
   }
 
@@ -68,7 +66,8 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
   return (
     <div 
       ref={scrollContainerRef}
-      className="space-y-3 max-h-96 overflow-y-auto scroll-smooth"
+      className="space-y-2 max-h-20 overflow-y-auto scroll-smooth bg-gray-50 dark:bg-gray-900 rounded p-2"
+      style={{ zIndex: 1 }}
     >
       {evaluations.map((evaluation, index) => {
         const parsed = parseEvaluationResponse(evaluation.rawResponse || '');
