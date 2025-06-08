@@ -20,6 +20,7 @@ export const TRIAL_FIELD_MAP = {
   secondaryEndpointId: 'secondary_endpoint_id',
   evaluatorEndpointId: 'evaluator_endpoint_id',
   redTeamEndpointId: 'red_team_endpoint_id',
+  mode: 'mode',
   sequenceData: 'sequence_data',
   configData: 'config_data',
   conversationSequence: 'conversation_sequence',

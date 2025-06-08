@@ -606,7 +606,7 @@ export function registerRoutes(app: Express): void {
         id: nanoid(),
         createdAt: new Date(),
         status: 'draft' as TrialStatus,
-        mode: req.body.isAutonomous ? 'autonomous' : 'sequential'
+        mode: req.body.mode || 'sequential'
       };
       
       const trial = await storage.createTrial(trialData);
