@@ -210,15 +210,15 @@ export default function TrialsPage() {
               New Trial
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden">
+          <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-hidden">
             <DialogHeader>
               <DialogTitle>Create New Trial</DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-sm">
                 Set up a conversation test between AI endpoints
               </DialogDescription>
             </DialogHeader>
             
-            <ScrollArea className="max-h-[65vh] overflow-y-auto pr-4">
+            <ScrollArea className="max-h-[70vh] overflow-y-auto pr-2">
               <div className="space-y-6">
                 {/* Basic Information */}
                 <div className="space-y-4">

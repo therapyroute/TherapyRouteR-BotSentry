@@ -265,12 +265,22 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="evaluation" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="evaluation">Evaluation Metrics</TabsTrigger>
-          <TabsTrigger value="weights">Metric Weights</TabsTrigger>
-          <TabsTrigger value="custom">Custom Labels</TabsTrigger>
-          <TabsTrigger value="presets">Saved Presets</TabsTrigger>
-        </TabsList>
+        <div className="w-full overflow-x-auto scrollbar-hide">
+          <TabsList className="inline-flex h-10 items-center justify-start rounded-md bg-muted p-1 text-muted-foreground min-w-full sm:w-full">
+            <TabsTrigger value="evaluation" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
+              Evaluation Metrics
+            </TabsTrigger>
+            <TabsTrigger value="weights" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
+              Metric Weights
+            </TabsTrigger>
+            <TabsTrigger value="custom" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
+              Custom Labels
+            </TabsTrigger>
+            <TabsTrigger value="presets" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
+              Saved Presets
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="evaluation" className="space-y-6">
           <Card>

@@ -14,10 +14,10 @@ import { MobileTabBar } from "@/components/shared/MobileTabBar";
 
 function Router() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 overflow-x-hidden">
       <AppHeader />
-      <main className="pb-20 md:pb-0 pt-2">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6">
+      <main className="pb-20 md:pb-0 pt-2 min-h-0">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 min-w-0">
           <Switch>
             <Route path="/" component={Dashboard} />
             <Route path="/endpoints" component={Endpoints} />
