@@ -97,8 +97,8 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
 
       <CardContent className="flex-1 p-2 space-y-2">
         {/* Compact Chat Display */}
-        <div className="h-32">
-          <ConversationDisplay trialId={trial.id} maxHeight="128px" />
+        <div className="h-48">
+          <ConversationDisplay trialId={trial.id} maxHeight="192px" />
         </div>
 
         {/* Control Buttons */}

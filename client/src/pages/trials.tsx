@@ -245,14 +245,33 @@ export default function TrialsPage() {
                   
                   <div>
                     <Label htmlFor="turns">Number of Turns</Label>
-                    <Input
-                      id="turns"
-                      type="number"
-                      min="1"
-                      max="20"
-                      value={newTrial.maxTurns}
-                      onChange={(e) => setNewTrial(prev => ({ ...prev, maxTurns: parseInt(e.target.value) || 5 }))}
-                    />
+                    <div className="relative">
+                      <Input
+                        id="turns"
+                        type="number"
+                        min="1"
+                        max="20"
+                        value={newTrial.maxTurns}
+                        onChange={(e) => setNewTrial(prev => ({ ...prev, maxTurns: parseInt(e.target.value) || 5 }))}
+                        className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none pr-12"
+                      />
+                      <div className="absolute right-1 top-1/2 -translate-y-1/2 flex flex-col">
+                        <button
+                          type="button"
+                          onClick={() => setNewTrial(prev => ({ ...prev, maxTurns: Math.min(20, prev.maxTurns + 1) }))}
+                          className="h-4 w-8 flex items-center justify-center text-xs text-gray-500 hover:text-gray-700 border border-gray-300 rounded-t bg-white"
+                        >
+                          ▲
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNewTrial(prev => ({ ...prev, maxTurns: Math.max(1, prev.maxTurns - 1) }))}
+                          className="h-4 w-8 flex items-center justify-center text-xs text-gray-500 hover:text-gray-700 border border-gray-300 rounded-b bg-white border-t-0"
+                        >
+                          ▼
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
