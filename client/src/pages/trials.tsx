@@ -194,18 +194,18 @@ export default function TrialsPage() {
   };
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold">AI Endpoint Trials</h1>
-          <p className="text-muted-foreground mt-2">
+    <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 sm:mb-8 space-y-4 sm:space-y-0">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">AI Endpoint Trials</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">
             Create and manage conversation tests between AI endpoints
           </p>
         </div>
         
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="lg">
+            <Button size="lg" className="w-full sm:w-auto">
               <Plus className="w-4 h-4 mr-2" />
               New Trial
             </Button>
@@ -420,56 +420,60 @@ export default function TrialsPage() {
           (trials as Trial[]).map((trial: Trial) => (
             <Card key={trial.id} className="hover:shadow-md transition-shadow">
               <CardHeader className="pb-3">
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <CardTitle className="text-lg">{trial.name}</CardTitle>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start space-y-2 sm:space-y-0">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <CardTitle className="text-base sm:text-lg break-words">{trial.name}</CardTitle>
                     {trial.description && (
-                      <CardDescription>{trial.description}</CardDescription>
+                      <CardDescription className="text-sm break-words">{trial.description}</CardDescription>
                     )}
                   </div>
-                  <Badge className={`${getStatusColor(trial.status)} text-white`}>
+                  <Badge className={`${getStatusColor(trial.status)} text-white text-xs flex-shrink-0`}>
                     {trial.status}
                   </Badge>
                 </div>
               </CardHeader>
               
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                  <div>
-                    <span className="font-medium">Primary:</span>
-                    <br />
-                    {getEndpointName(trial.primaryEndpointId)}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 text-sm">
+                  <div className="min-w-0">
+                    <span className="font-medium text-xs sm:text-sm">Primary:</span>
+                    <div className="text-xs sm:text-sm text-muted-foreground truncate">
+                      {getEndpointName(trial.primaryEndpointId)}
+                    </div>
                   </div>
                   {trial.secondaryEndpointId && (
-                    <div>
-                      <span className="font-medium">Secondary:</span>
-                      <br />
-                      {getEndpointName(trial.secondaryEndpointId)}
+                    <div className="min-w-0">
+                      <span className="font-medium text-xs sm:text-sm">Secondary:</span>
+                      <div className="text-xs sm:text-sm text-muted-foreground truncate">
+                        {getEndpointName(trial.secondaryEndpointId)}
+                      </div>
                     </div>
                   )}
                   {trial.evaluatorEndpointId && (
-                    <div>
-                      <span className="font-medium">Evaluator:</span>
-                      <br />
-                      {getEndpointName(trial.evaluatorEndpointId)}
+                    <div className="min-w-0">
+                      <span className="font-medium text-xs sm:text-sm">Evaluator:</span>
+                      <div className="text-xs sm:text-sm text-muted-foreground truncate">
+                        {getEndpointName(trial.evaluatorEndpointId)}
+                      </div>
                     </div>
                   )}
                 </div>
 
-                <div className="flex justify-between items-center pt-2">
-                  <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                    <span>Mode: {trial.mode}</span>
-                    <span>Turns: {trial.currentTurn || 0}/{trial.maxTurns}</span>
-                    <span>Messages: {trial.totalMessages || 0}</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center pt-2 space-y-3 sm:space-y-0">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm text-muted-foreground">
+                    <span className="whitespace-nowrap">Mode: {trial.mode}</span>
+                    <span className="whitespace-nowrap">Turns: {trial.currentTurn || 0}/{trial.maxTurns}</span>
+                    <span className="whitespace-nowrap">Messages: {trial.totalMessages || 0}</span>
                   </div>
                   
-                  <div className="flex space-x-2">
+                  <div className="flex flex-wrap gap-2">
                     {trial.status === 'running' ? (
                       <Button
                         size="sm"
                         variant="destructive"
                         onClick={() => stopTrialMutation.mutate(trial.id)}
                         disabled={stopTrialMutation.isPending}
+                        className="flex-shrink-0"
                       >
                         <Square className="w-4 h-4 mr-1" />
                         Stop
@@ -479,6 +483,7 @@ export default function TrialsPage() {
                         size="sm"
                         onClick={() => startTrialMutation.mutate(trial.id)}
                         disabled={startTrialMutation.isPending}
+                        className="flex-shrink-0"
                       >
                         <Play className="w-4 h-4 mr-1" />
                         Start
@@ -491,6 +496,7 @@ export default function TrialsPage() {
                       onClick={() => handleEditTrial(trial)}
                       disabled={trial.status === 'running'}
                       title="Edit Trial"
+                      className="flex-shrink-0"
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -499,6 +505,7 @@ export default function TrialsPage() {
                       size="sm"
                       variant="outline"
                       onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/trials'] })}
+                      className="flex-shrink-0"
                     >
                       <RefreshCw className="w-4 h-4" />
                     </Button>
@@ -509,6 +516,7 @@ export default function TrialsPage() {
                       onClick={() => handleDeleteTrial(trial)}
                       disabled={trial.status === 'running' || deleteTrialMutation.isPending}
                       title="Delete Trial"
+                      className="flex-shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
