@@ -986,8 +986,8 @@ export class SqliteStorage implements IStorage {
         id: (result as any).id,
         name: (result as any).name,
         isDefault: Boolean((result as any).is_default),
-        labelMappings: typeof (result as any).label_mappings === 'string' ? JSON.parse((result as any).label_mappings) : (result as any).label_mappings,
-        metricWeights: typeof (result as any).metric_weights === 'string' ? JSON.parse((result as any).metric_weights) : (result as any).metric_weights,
+        labelMappings: typeof (result as any).label_mappings === 'string' ? this.safeJsonParse((result as any).label_mappings, {}) : (result as any).label_mappings,
+        metricWeights: typeof (result as any).metric_weights === 'string' ? this.safeJsonParse((result as any).metric_weights, {}) : (result as any).metric_weights,
         createdAt: new Date((result as any).created_at),
         updatedAt: new Date((result as any).updated_at)
       };
@@ -1033,8 +1033,8 @@ export class SqliteStorage implements IStorage {
       id: (created as any).id,
       name: (created as any).name,
       isDefault: Boolean((created as any).is_default),
-      labelMappings: typeof (created as any).label_mappings === 'string' ? JSON.parse((created as any).label_mappings) : (created as any).label_mappings,
-      metricWeights: typeof (created as any).metric_weights === 'string' ? JSON.parse((created as any).metric_weights) : (created as any).metric_weights,
+      labelMappings: typeof (created as any).label_mappings === 'string' ? this.safeJsonParse((created as any).label_mappings, {}) : (created as any).label_mappings,
+      metricWeights: typeof (created as any).metric_weights === 'string' ? this.safeJsonParse((created as any).metric_weights, {}) : (created as any).metric_weights,
       createdAt: new Date((created as any).created_at),
       updatedAt: new Date((created as any).updated_at)
     };

@@ -252,7 +252,7 @@ export function registerFinalReportRoutes(app: Express): void {
           timestamp: Date.now()
         });
       } catch (error) {
-        console.error('Failed to parse regenerated report JSON for trial', trialId, error);
+        console.error('Failed to parse regenerated report JSON for trial', req.params.id, error);
         res.status(500).json({ error: 'Failed to parse regenerated report' });
       }
 
