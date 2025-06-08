@@ -70,7 +70,7 @@ function renderMarkdownAndHtml(text: string): string {
   return html;
 }
 
-export function ConversationDisplay({ trialId, maxHeight = "300px" }: ConversationDisplayProps) {
+export function ConversationDisplay({ trialId, maxHeight = "600px" }: ConversationDisplayProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   
   const { data: conversations = [], isLoading } = useQuery<Conversation[]>({
@@ -84,9 +84,15 @@ export function ConversationDisplay({ trialId, maxHeight = "300px" }: Conversati
   // Auto-scroll to bottom when new conversations arrive
   useEffect(() => {
     if (scrollRef.current && conversations.length > 0) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      // Use smooth scrolling for better UX
+      const scrollElement = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollElement) {
+        scrollElement.scrollTop = scrollElement.scrollHeight;
+      } else {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
     }
-  }, [conversations.length]);
+  }, [conversations.length, conversations]);
 
   // Filter and sort conversations by timestamp to show all authentic data
   const sortedConversations = conversations

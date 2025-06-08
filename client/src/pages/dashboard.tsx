@@ -168,7 +168,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
 
         {/* Expandable Evaluation Display */}
         {showEvaluations && (
-          <div className="border-t pt-2 mt-2">
+          <div className="border-t pt-2 mt-2 min-h-48 max-h-64 overflow-y-auto">
             <StreamlinedEvaluationDisplay trialId={trial.id} />
           </div>
         )}
@@ -311,7 +311,7 @@ export default function Dashboard() {
       {/* 6-Trial Grid Layout - Mobile First: 1 column, Tablet: 2 columns, Desktop: 3 columns */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         {trialSlots.map((slot, index) => (
-          <div key={index} className="h-80">
+          <div key={index} className="min-h-80">
             {slot ? (
               <CompactTrialCard
                 trial={slot.trial}

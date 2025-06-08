@@ -66,8 +66,8 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
   return (
     <div 
       ref={scrollContainerRef}
-      className="space-y-2 max-h-20 overflow-y-auto scroll-smooth bg-gray-50 dark:bg-gray-900 rounded p-2"
-      style={{ zIndex: 1 }}
+      className="space-y-2 max-h-96 overflow-y-auto scroll-smooth bg-gray-50 dark:bg-gray-900 rounded p-2"
+      style={{ zIndex: 10, position: 'relative' }}
     >
       {evaluations.map((evaluation, index) => {
         const parsed = parseEvaluationResponse(evaluation.rawResponse || '');
