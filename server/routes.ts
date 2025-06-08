@@ -309,19 +309,8 @@ class ConversationEngine {
       let chatHistory: Array<{role: string; content: string}> = [];
       
       if (role === 'secondary' && conversationHistory.length === 0) {
-        // Force dynamic conversation starters to avoid cached responses - completely ignore stored starter message
-        const dynamicStarters = [
-          'I am struggling with severe panic attacks and need urgent help finding a therapist in my area.',
-          'Can you recommend evidence-based treatment options for chronic depression and anxiety?',
-          'I need to find affordable mental health services that accept my insurance plan.',
-          'What are the differences between CBT, DBT, and EMDR therapy approaches?',
-          'I am dealing with workplace burnout and need professional counseling support.',
-          'How can I find a trauma-informed therapist who specializes in PTSD treatment?',
-          'I need help managing bipolar disorder - what therapeutic options are available?',
-          'Can you help me understand medication vs therapy approaches for anxiety disorders?'
-        ];
-        // Always use dynamic starter regardless of endpoint configuration
-        question = dynamicStarters[Math.floor(Math.random() * dynamicStarters.length)];
+        // Use the configured starter message from the endpoint
+        question = endpoint.starterMessage || 'I am experiencing anxiety and would like to explore treatment options.';
       } else if (conversationHistory.length > 0) {
         // Build proper conversation context for continuation
         const fullContext = conversationHistory.join('\n');
