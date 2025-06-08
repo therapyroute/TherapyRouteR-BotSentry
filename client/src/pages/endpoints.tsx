@@ -82,7 +82,7 @@ export default function Endpoints() {
               Add Endpoint
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-hidden">
             <DialogHeader>
               <DialogTitle>
                 {editingEndpoint ? 'Edit Endpoint' : 'Add New Endpoint'}
