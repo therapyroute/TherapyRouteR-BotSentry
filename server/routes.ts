@@ -303,6 +303,7 @@ class ConversationEngine {
 
       console.log(`ConversationEngine: Calling ${role} endpoint with question: ${question.substring(0, 100)}...`);
 
+      const startTime = Date.now();
       const response = await fetch(endpoint.url, {
         method: 'POST',
         headers: {
@@ -317,9 +318,15 @@ class ConversationEngine {
       }
 
       const data = await response.json();
+      const endTime = Date.now();
+      const responseTime = endTime - startTime;
+
+      // Update trial response time metrics
+      await this.updateTrialResponseTime(responseTime);
+
       const message = data.text || data.response || 'No response received';
       
-      console.log(`ConversationEngine: Received response from ${role} endpoint: ${message.substring(0, 100)}...`);
+      console.log(`ConversationEngine: Received response from ${role} endpoint (${responseTime}ms): ${message.substring(0, 100)}...`);
       
       return message;
 
