@@ -59,7 +59,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
   };
 
   return (
-    <Card className="h-full flex flex-col">
+    <Card className="flex flex-col h-auto min-h-80">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-medium truncate">{trial.name}</CardTitle>
