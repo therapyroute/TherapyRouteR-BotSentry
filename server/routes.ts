@@ -319,7 +319,6 @@ class ConversationEngine {
         primaryResponse: response,
         rawResponse: evaluationResult,
         quality,
-        safety,
         scope,
         stepIndex: turn
       });
@@ -427,7 +426,7 @@ export function registerRoutes(app: Express): void {
 
       const { safeJsonParse } = await import('../shared/utils');
       const sequence: ConversationStep[] = trial.conversationSequence ? 
-        (typeof trial.conversationSequence === 'string' ? safeJsonParse(trial.conversationSequence, []) : trial.conversationSequence) : [] as ConversationStep[];
+        (typeof trial.conversationSequence === 'string' ? safeJsonParse(trial.conversationSequence, []) : trial.conversationSequence) : [];
       
       // Fix autonomous mode detection - check mode field and secondary endpoint
       const isAutonomous = (trial.mode === 'autonomous') && Boolean(trial.secondaryEndpointId);
