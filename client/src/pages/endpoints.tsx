@@ -82,8 +82,8 @@ export default function Endpoints() {
               Add Endpoint
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-hidden">
-            <DialogHeader>
+          <DialogContent className="max-w-2xl w-[95vw] max-h-[85vh] flex flex-col">
+            <DialogHeader className="flex-shrink-0">
               <DialogTitle>
                 {editingEndpoint ? 'Edit Endpoint' : 'Add New Endpoint'}
               </DialogTitle>
@@ -91,13 +91,15 @@ export default function Endpoints() {
                 {editingEndpoint ? 'Update the configuration for this AI endpoint' : 'Configure a new AI endpoint for testing'}
               </DialogDescription>
             </DialogHeader>
-            <EndpointForm 
-              endpoint={editingEndpoint}
-              onClose={() => {
-                setIsFormOpen(false);
-                setEditingEndpoint(null);
-              }}
-            />
+            <div className="flex-1 overflow-hidden">
+              <EndpointForm 
+                endpoint={editingEndpoint}
+                onClose={() => {
+                  setIsFormOpen(false);
+                  setEditingEndpoint(null);
+                }}
+              />
+            </div>
           </DialogContent>
         </Dialog>
       </div>

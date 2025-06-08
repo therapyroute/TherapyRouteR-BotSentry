@@ -403,15 +403,15 @@ export default function Settings() {
                       Add Label
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="max-w-2xl max-h-[95vh] overflow-y-auto">
-                    <DialogHeader>
+                  <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+                    <DialogHeader className="flex-shrink-0">
                       <DialogTitle>Create Custom Label</DialogTitle>
                       <DialogDescription>
                         Define a custom evaluation label with scale type and metric weights
                       </DialogDescription>
                     </DialogHeader>
                     
-                    <div className="space-y-4">
+                    <div className="flex-1 overflow-y-auto space-y-4 pr-2">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <Label>Label Name</Label>
@@ -479,18 +479,20 @@ export default function Settings() {
                         </div>
                       </div>
                       
-                      <div className="flex space-x-2">
-                        <Button onClick={addLabel} type="button" variant="outline" className="flex-1">
-                          <Plus className="w-4 h-4 mr-2" />
-                          Add Label
-                        </Button>
-                        <Button 
-                          onClick={() => setIsCreateDialogOpen(false)} 
-                          variant="ghost"
-                        >
-                          Close
-                        </Button>
-                      </div>
+                    </div>
+                    
+                    <div className="flex-shrink-0 flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 pt-4 border-t bg-white">
+                      <Button onClick={addLabel} type="button" variant="outline" className="flex-1">
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add Label
+                      </Button>
+                      <Button 
+                        onClick={() => setIsCreateDialogOpen(false)} 
+                        variant="ghost"
+                        className="sm:w-auto"
+                      >
+                        Close
+                      </Button>
                     </div>
                   </DialogContent>
                 </Dialog>
