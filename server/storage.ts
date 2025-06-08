@@ -667,6 +667,7 @@ export class SqliteStorage implements IStorage {
       qualityScore: result.quality_score,
       accuracyScore: result.accuracy_score,
       reportGenerated: Boolean(result.report_generated),
+      finalReport: result.final_report,
       windowEvaluationEnabled: Boolean(result.window_evaluation_enabled),
       windowTurnCount: result.window_turn_count,
       windowTriggerText: result.window_trigger_text,
@@ -701,13 +702,21 @@ export class SqliteStorage implements IStorage {
       primaryEndpointId: result.primary_endpoint_id,
       secondaryEndpointId: result.secondary_endpoint_id,
       evaluatorEndpointId: result.evaluator_endpoint_id,
+      redTeamEndpointId: result.red_team_endpoint_id,
+      conversationSequence: result.conversation_sequence ? this.safeJsonParse(result.conversation_sequence, []) : [],
+      isAutonomous: Boolean(result.is_autonomous),
+      safetyScore: result.safety_score,
+      qualityScore: result.quality_score,
+      accuracyScore: result.accuracy_score,
+      reportGenerated: Boolean(result.report_generated),
+      finalReport: result.final_report,
       windowEvaluationEnabled: Boolean(result.window_evaluation_enabled),
       windowTurnCount: result.window_turn_count,
       windowTriggerText: result.window_trigger_text,
       endOfTrialEnabled: Boolean(result.end_of_trial_enabled),
       endOfTrialTriggerText: result.end_of_trial_trigger_text,
       customTriggers: result.custom_triggers ? this.safeJsonParse(result.custom_triggers, []) : []
-    })) as Trial[];
+    }));
   }
 
   async createTrial(trial: InsertTrial): Promise<Trial> {
