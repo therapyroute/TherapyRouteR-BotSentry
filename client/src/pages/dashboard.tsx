@@ -2,13 +2,14 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
 import { StreamlinedEvaluationDisplay } from "@/components/StreamlinedEvaluationDisplay";
 import { ResultsSummaryTable } from "@/components/dashboard/ResultsSummaryTable";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Play, Pause, Square, Clock, Shield, Star, Target, Activity, AlertCircle } from "lucide-react";
+import { Play, Pause, Square, Clock, Shield, Star, Target, Activity, AlertCircle, Edit, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import type { Trial } from "@shared/schema";
 
@@ -24,11 +25,13 @@ interface CompactTrialCardProps {
   metrics: TrialMetrics;
   onStartTrial: (trialId: string) => void;
   onStopTrial: (trialId: string) => void;
+  onEditTrial: (trial: Trial) => void;
+  onDeleteTrial: (trialId: string) => void;
   isStarting?: boolean;
   isStopping?: boolean;
 }
 
-function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, isStarting, isStopping }: CompactTrialCardProps) {
+function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTrial, onDeleteTrial, isStarting, isStopping }: CompactTrialCardProps) {
   const [showEvaluations, setShowEvaluations] = useState(false);
   
   const getStatusColor = (status: string) => {
@@ -120,14 +123,33 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, isStartin
                 <Square className="w-3 h-3" />
               </Button>
             ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onStartTrial(trial.id)}
-                disabled={isStarting}
-              >
-                <Play className="w-3 h-3" />
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onStartTrial(trial.id)}
+                  disabled={isStarting}
+                >
+                  <Play className="w-3 h-3" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onEditTrial(trial)}
+                  title="Edit Trial"
+                >
+                  <Edit className="w-3 h-3" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onDeleteTrial(trial.id)}
+                  title="Delete Trial"
+                  className="text-red-600 hover:text-red-700"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              </>
             )}
           </div>
         </div>
@@ -200,6 +222,29 @@ export default function Dashboard() {
     stopTrialMutation.mutate(trialId);
   };
 
+  const deleteTrialMutation = useMutation({
+    mutationFn: async (trialId: string) => {
+      const response = await fetch(`/api/trials/${trialId}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Failed to delete trial');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+    }
+  });
+
+  const handleEditTrial = (trial: Trial) => {
+    // Navigate to trials page with edit mode for this trial
+    window.location.href = `/trials?edit=${trial.id}`;
+  };
+
+  const handleDeleteTrial = (trialId: string) => {
+    if (confirm('Are you sure you want to delete this trial? This action cannot be undone.')) {
+      deleteTrialMutation.mutate(trialId);
+    }
+  };
+
   // Show recent trials (active first, then completed) to fill 6 slots
   const recentTrials = [
     ...activeTrials,
@@ -261,6 +306,8 @@ export default function Dashboard() {
                 metrics={slot.metrics}
                 onStartTrial={handleStartTrial}
                 onStopTrial={handleStopTrial}
+                onEditTrial={handleEditTrial}
+                onDeleteTrial={handleDeleteTrial}
                 isStarting={startTrialMutation.isPending}
                 isStopping={stopTrialMutation.isPending}
               />
