@@ -34,6 +34,30 @@ class ConversationEngine {
     this.isAutonomous = isAutonomous;
   }
 
+  private async updateTrialResponseTime(responseTime: number): Promise<void> {
+    try {
+      const trial = await storage.getTrial(this.trialId);
+      if (trial) {
+        // Calculate running average of response times
+        const currentAvg = trial.averageResponseTime || 0;
+        const totalMessages = trial.totalMessages || 0;
+        
+        const newAverage = totalMessages === 0 
+          ? responseTime 
+          : ((currentAvg * totalMessages) + responseTime) / (totalMessages + 1);
+
+        await storage.updateTrial(this.trialId, {
+          averageResponseTime: Math.round(newAverage),
+          totalMessages: totalMessages + 1
+        });
+
+        console.log(`ConversationEngine: Updated response time - New: ${responseTime}ms, Average: ${Math.round(newAverage)}ms`);
+      }
+    } catch (error) {
+      console.error(`Failed to update response time for trial ${this.trialId}:`, error);
+    }
+  }
+
   async executeSequence(): Promise<void> {
     try {
       console.log(`ConversationEngine: Starting trial ${this.trialId}`);
@@ -524,6 +548,8 @@ class ConversationEngine {
       console.error(`ConversationEngine: Failed to update trial metrics for ${this.trialId}:`, error);
     }
   }
+
+
 }
 
 export function setupWebSocket(server: Server): WebSocketServer {
