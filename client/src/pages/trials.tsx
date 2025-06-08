@@ -210,15 +210,15 @@ export default function TrialsPage() {
               New Trial
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-hidden">
-            <DialogHeader>
+          <DialogContent className="max-w-2xl w-[95vw] max-h-[85vh] flex flex-col">
+            <DialogHeader className="flex-shrink-0">
               <DialogTitle>Create New Trial</DialogTitle>
               <DialogDescription className="text-sm">
                 Set up a conversation test between AI endpoints
               </DialogDescription>
             </DialogHeader>
             
-            <ScrollArea className="max-h-[70vh] overflow-y-auto pr-2">
+            <ScrollArea className="flex-1 overflow-y-auto pr-2">
               <div className="space-y-6">
                 {/* Basic Information */}
                 <div className="space-y-4">
@@ -383,13 +383,14 @@ export default function TrialsPage() {
               </div>
             </ScrollArea>
 
-            <div className="flex justify-end space-x-3 pt-4 border-t mt-4">
-              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+            <div className="flex-shrink-0 flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3 pt-4 border-t bg-white">
+              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} className="w-full sm:w-auto">
                 Cancel
               </Button>
               <Button 
                 onClick={() => createTrialMutation.mutate(newTrial)}
                 disabled={!isFormValid() || createTrialMutation.isPending}
+                className="w-full sm:w-auto"
               >
                 {createTrialMutation.isPending ? 'Creating...' : 'Create Trial'}
               </Button>

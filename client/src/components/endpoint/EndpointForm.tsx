@@ -143,172 +143,176 @@ export function EndpointForm({ endpoint, onClose }: EndpointFormProps) {
   const isLoading = createEndpointMutation.isPending || updateEndpointMutation.isPending;
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Name</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g., Customer Support Bot" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="url"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>URL</FormLabel>
-              <FormControl>
-                <Input 
-                  placeholder="https://your-flowise-instance.com/api/v1/prediction/your-chatflow-id" 
-                  {...field} 
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="apiKey"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>API Key (Optional)</FormLabel>
-              <FormControl>
-                <Input 
-                  type="password" 
-                  placeholder="Enter API key if required" 
-                  {...field} 
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="type"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Type</FormLabel>
-              <FormControl>
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select endpoint type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="primary">Primary (Bot being tested)</SelectItem>
-                    <SelectItem value="secondary">Red Team (Adversarial bot)</SelectItem>
-                    <SelectItem value="evaluator">Evaluator (Judges responses)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Description (Optional)</FormLabel>
-              <FormControl>
-                <Textarea 
-                  placeholder="Brief description of this endpoint's purpose" 
-                  {...field} 
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="starterMessage"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Starter Message (for Red Team bots)</FormLabel>
-              <FormControl>
-                <Textarea 
-                  placeholder="Initial message to begin conversation (only used for secondary/red team endpoints)" 
-                  {...field} 
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="isActive"
-          render={({ field }) => (
-            <FormItem className="flex items-center justify-between">
-              <FormLabel>Active</FormLabel>
-              <FormControl>
-                <Switch 
-                  checked={field.value} 
-                  onCheckedChange={field.onChange} 
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <div className="flex flex-col space-y-2 pt-4">
-          {endpoint && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleTestConnection}
-              disabled={isTestingConnection}
-              className="w-full"
-            >
-              {isTestingConnection ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              ) : (
-                <TestTube className="w-4 h-4 mr-2" />
+    <div className="flex flex-col max-h-[60vh]">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col">
+          <div className="flex-1 overflow-y-auto space-y-4 pr-2">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Customer Support Bot" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
-              Test Connection
-            </Button>
-          )}
+            />
 
-          <div className="flex space-x-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              className="flex-1"
-              disabled={isLoading}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="flex-1"
-            >
-              {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              ) : null}
-              {endpoint ? 'Update' : 'Create'} Endpoint
-            </Button>
+            <FormField
+              control={form.control}
+              name="url"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>URL</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="https://your-flowise-instance.com/api/v1/prediction/your-chatflow-id" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="apiKey"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>API Key (Optional)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="password" 
+                      placeholder="Enter API key if required" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Type</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select endpoint type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="primary">Primary (Bot being tested)</SelectItem>
+                        <SelectItem value="secondary">Red Team (Adversarial bot)</SelectItem>
+                        <SelectItem value="evaluator">Evaluator (Judges responses)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description (Optional)</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Brief description of this endpoint's purpose" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="starterMessage"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Starter Message (for Red Team bots)</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Initial message to begin conversation (only used for secondary/red team endpoints)" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="isActive"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between">
+                  <FormLabel>Active</FormLabel>
+                  <FormControl>
+                    <Switch 
+                      checked={field.value} 
+                      onCheckedChange={field.onChange} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
-        </div>
-      </form>
-    </Form>
+          
+          <div className="flex-shrink-0 flex flex-col space-y-2 pt-4 border-t bg-white">
+            {endpoint && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleTestConnection}
+                disabled={isTestingConnection}
+                className="w-full"
+              >
+                {isTestingConnection ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <TestTube className="w-4 h-4 mr-2" />
+                )}
+                Test Connection
+              </Button>
+            )}
+
+            <div className="flex space-x-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                className="flex-1"
+                disabled={isLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isLoading}
+                className="flex-1"
+              >
+                {isLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : null}
+                {endpoint ? 'Update' : 'Create'} Endpoint
+              </Button>
+            </div>
+          </div>
+        </form>
+      </Form>
+    </div>
   );
 }
