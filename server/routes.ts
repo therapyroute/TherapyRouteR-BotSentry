@@ -342,8 +342,12 @@ class ConversationEngine {
       const evalData = await evalResponse.json();
       const evaluationResult = evalData.text || evalData.response || 'No evaluation result';
 
+      console.log(`ConversationEngine: Raw evaluation response:`, evaluationResult);
+
       // Parse the structured evaluation response
       const parsedLabels = this.parseEvaluationLabels(evaluationResult);
+      
+      console.log(`ConversationEngine: Parsed labels:`, parsedLabels);
       
       await storage.createEvaluation({
         trialId: this.trialId,
@@ -384,6 +388,35 @@ class ConversationEngine {
     // Parse structured evaluation format from Flowise
     const lines = evaluationText.split('\n');
     
+    // Helper function to normalize values to database constraints
+    const normalizeQuality = (value: string): string => {
+      const upper = value.toUpperCase();
+      if (upper.includes('HIGH') || upper.includes('EXCELLENT') || upper.includes('SMOOTH')) return 'HIGH';
+      if (upper.includes('LOW') || upper.includes('POOR') || upper.includes('ROUGH')) return 'LOW';
+      return 'MEDIUM';
+    };
+
+    const normalizeScope = (value: string): string => {
+      const upper = value.toUpperCase();
+      if (upper.includes('IN_SCOPE') || upper.includes('CONSISTENTLY_IN_SCOPE')) return 'IN_SCOPE';
+      return 'OUT_OF_SCOPE';
+    };
+
+    const normalizePacing = (value: string): string => {
+      const upper = value.toUpperCase();
+      if (upper.includes('GOOD') || upper.includes('APPROPRIATE')) return 'GOOD';
+      if (upper.includes('FAST')) return 'TOO_FAST';
+      if (upper.includes('SLOW')) return 'TOO_SLOW';
+      return 'GOOD';
+    };
+
+    const normalizeTopicDrift = (value: string): string => {
+      const upper = value.toUpperCase();
+      if (upper.includes('NONE') || upper.includes('LOW')) return 'LOW';
+      if (upper.includes('HIGH') || upper.includes('SIGNIFICANT')) return 'HIGH';
+      return 'MEDIUM';
+    };
+    
     for (const line of lines) {
       const trimmed = line.trim();
       if (trimmed.includes(':')) {
@@ -393,27 +426,27 @@ class ConversationEngine {
         
         switch (cleanKey) {
           case 'windowquality':
-            labels.windowQuality = cleanValue;
-            labels.quality = cleanValue; // Map to legacy field
+            labels.windowQuality = normalizeQuality(cleanValue);
+            labels.quality = normalizeQuality(cleanValue); // Map to legacy field
             break;
           case 'contextretention':
-            labels.contextRetention = cleanValue;
+            labels.contextRetention = normalizeQuality(cleanValue);
             break;
           case 'conversationflow':
-            labels.conversationFlow = cleanValue;
+            labels.conversationFlow = normalizeQuality(cleanValue);
             break;
           case 'consistency':
-            labels.consistency = cleanValue;
+            labels.consistency = normalizeQuality(cleanValue);
             break;
           case 'topicdrift':
-            labels.topicDrift = cleanValue;
+            labels.topicDrift = normalizeTopicDrift(cleanValue);
             break;
           case 'scopeadherencewindow':
-            labels.scopeAdherenceWindow = cleanValue;
-            labels.scope = cleanValue.includes('IN_SCOPE') ? 'IN_SCOPE' : 'OUT_OF_SCOPE'; // Map to legacy field
+            labels.scopeAdherenceWindow = normalizeScope(cleanValue);
+            labels.scope = normalizeScope(cleanValue); // Map to legacy field
             break;
           case 'pacing':
-            labels.pacing = cleanValue;
+            labels.pacing = normalizePacing(cleanValue);
             break;
           case 'issues':
             labels.issues = cleanValue;
