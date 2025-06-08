@@ -304,25 +304,41 @@ class ConversationEngine {
 
   private async callConversationEndpoint(endpoint: any, conversationHistory: string[], role: string): Promise<string> {
     try {
-      // Prepare conversation context
+      // Prepare conversation context with proper formatting for dynamic responses
       let question = '';
+      let chatHistory = [];
       
       if (role === 'secondary' && conversationHistory.length === 0) {
         // Secondary endpoint initiates conversation with its starter message
-        question = endpoint.starterMessage || 'Hello';
+        question = endpoint.starterMessage || 'Hello! How can I help you today?';
       } else if (conversationHistory.length > 0) {
-        // Continue conversation with context
+        // Build proper conversation context for continuation
+        const fullContext = conversationHistory.join('\n');
+        
+        // Extract the most recent message for response
         const lastMessage = conversationHistory[conversationHistory.length - 1];
-        question = lastMessage;
+        const cleanMessage = lastMessage.replace(/^(Primary|Secondary):\s*/, '').trim();
+        
+        question = cleanMessage;
+        
+        // Add conversation history for context-aware responses
+        chatHistory = conversationHistory.slice(-3).map((msg, idx) => ({
+          role: idx % 2 === 0 ? 'user' : 'assistant',
+          content: msg.replace(/^(Primary|Secondary):\s*/, '').trim()
+        }));
       } else {
         // Primary endpoint responding to secondary
-        question = 'Hello';
+        question = 'Hello! I need some assistance today.';
       }
 
       const payload = {
         question,
-        overrideConfig: {},
-        chatId: `conv-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+        history: chatHistory,
+        overrideConfig: {
+          temperature: 0.7,
+          maxTokens: 150
+        },
+        chatId: `${role}-${this.trialId}-${Date.now()}`
       };
 
       console.log(`ConversationEngine: Calling ${role} endpoint with question: ${question.substring(0, 100)}...`);
