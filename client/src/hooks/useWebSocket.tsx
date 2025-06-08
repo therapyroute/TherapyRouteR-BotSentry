@@ -15,19 +15,69 @@ export function useWebSocket() {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectAttempts = useRef(0);
-  const maxReconnectAttempts = 5;
+  const maxReconnectAttempts = 3; // Reduced for faster fallback
+
+  const startPolling = () => {
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+    }
+    
+    console.log('Starting polling fallback for real-time updates');
+    setIsConnected(true); // Consider polling as "connected" for UI purposes
+    
+    const poll = async () => {
+      try {
+        // Poll for active trials to simulate real-time updates
+        const response = await fetch('/api/trials/active');
+        if (response.ok) {
+          const trials = await response.json();
+          
+          // Simulate WebSocket message format for compatibility
+          const message: WebSocketMessage = {
+            type: 'trial_status_update',
+            data: trials,
+            timestamp: Date.now()
+          };
+          
+          setLastMessage(message);
+          
+          // Invalidate relevant queries to refresh UI
+          queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+          queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+        }
+      } catch (error) {
+        console.error('Polling error:', error);
+      }
+    };
+
+    // Initial poll
+    poll();
+    
+    // Set up polling interval (2 seconds)
+    pollingIntervalRef.current = setInterval(poll, 2000);
+  };
+
+  const stopPolling = () => {
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+      pollingIntervalRef.current = null;
+    }
+  };
 
   const connect = () => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       return;
     }
 
+    // If already in polling mode, don't attempt WebSocket
+    if (pollingFallback) {
+      startPolling();
+      return;
+    }
+
     try {
-      // Use dynamic host detection for development environment
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const host = window.location.hostname;
-      const port = window.location.port || '5000';
-      const wsUrl = `${protocol}//${host}:${port}/ws`;
+      // Try localhost first for Replit environment compatibility
+      const wsUrl = 'ws://localhost:5000/ws';
       
       console.log('Attempting WebSocket connection to:', wsUrl);
       wsRef.current = new WebSocket(wsUrl);
@@ -36,6 +86,8 @@ export function useWebSocket() {
         console.log('WebSocket connected');
         setIsConnected(true);
         reconnectAttempts.current = 0;
+        setPollingFallback(false);
+        stopPolling();
         
         // Clear any pending reconnection attempts
         if (reconnectTimeoutRef.current) {
@@ -106,9 +158,17 @@ export function useWebSocket() {
         console.log('WebSocket disconnected', event.code, event.reason);
         setIsConnected(false);
         
+        // If we've exhausted reconnect attempts, switch to polling
+        if (reconnectAttempts.current >= maxReconnectAttempts) {
+          console.log('WebSocket reconnection failed, switching to polling fallback');
+          setPollingFallback(true);
+          startPolling();
+          return;
+        }
+        
         // Only attempt to reconnect if it wasn't a clean close
-        if (event.code !== 1000 && reconnectAttempts.current < maxReconnectAttempts) {
-          const delay = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 30000);
+        if (event.code !== 1000) {
+          const delay = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 8000);
           console.log(`Attempting to reconnect in ${delay}ms (attempt ${reconnectAttempts.current + 1}/${maxReconnectAttempts})`);
           
           reconnectTimeoutRef.current = setTimeout(() => {
@@ -135,6 +195,8 @@ export function useWebSocket() {
       reconnectTimeoutRef.current = null;
     }
     
+    stopPolling();
+    
     if (wsRef.current) {
       wsRef.current.close(1000, 'Component unmounting');
       wsRef.current = null;
@@ -146,8 +208,15 @@ export function useWebSocket() {
   const sendMessage = (message: WebSocketMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(message));
+    } else if (pollingFallback) {
+      console.log('Using polling mode - triggering immediate poll for updates');
+      // In polling mode, trigger immediate update polling
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        startPolling();
+      }
     } else {
-      console.warn('WebSocket is not connected. Cannot send message:', message);
+      console.warn('No connection available. Cannot send message:', message);
     }
   };
 
@@ -166,6 +235,8 @@ export function useWebSocket() {
     lastMessage,
     sendMessage,
     reconnect: connect,
-    disconnect
+    disconnect,
+    pollingFallback,
+    connectionMode: pollingFallback ? 'polling' : (isConnected ? 'websocket' : 'disconnected')
   };
 }
