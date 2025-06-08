@@ -426,8 +426,9 @@ export function registerRoutes(app: Express): void {
 
       await storage.updateTrialStatus(trial.id, 'starting');
 
+      const { safeJsonParse } = await import('../shared/utils');
       const sequence: ConversationStep[] = trial.conversationSequence ? 
-        (typeof trial.conversationSequence === 'string' ? JSON.parse(trial.conversationSequence) : trial.conversationSequence) : [];
+        (typeof trial.conversationSequence === 'string' ? safeJsonParse(trial.conversationSequence, []) : trial.conversationSequence) : [];
       
       // Fix autonomous mode detection - check mode field and secondary endpoint
       const isAutonomous = (trial.mode === 'autonomous') && Boolean(trial.secondaryEndpointId);
