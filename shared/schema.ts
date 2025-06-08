@@ -27,7 +27,7 @@ export const trials = sqliteTable("trials", {
   primaryEndpointId: text("primary_endpoint_id").references(() => endpoints.id),
   secondaryEndpointId: text("secondary_endpoint_id").references(() => endpoints.id),
   evaluatorEndpointId: text("evaluator_endpoint_id").references(() => endpoints.id),
-  mode: text("mode").notNull(), // 'sequential' | 'autonomous'
+  mode: text("mode").notNull(), // 'csv-to-endpoint' | 'endpoint-to-endpoint'
   status: text("status").notNull(), // 'draft' | 'ready' | 'starting' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled'
   sequenceData: text("sequence_data"), // JSON string
   configData: text("config_data"), // JSON string

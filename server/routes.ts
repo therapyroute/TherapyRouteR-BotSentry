@@ -426,19 +426,22 @@ export function registerRoutes(app: Express): void {
 
       const { safeJsonParse } = await import('../shared/utils');
       const sequence: ConversationStep[] = trial.conversationSequence ? 
-        (typeof trial.conversationSequence === 'string' ? safeJsonParse(trial.conversationSequence, []) : trial.conversationSequence) : [];
+        (typeof trial.conversationSequence === 'string' ? 
+          safeJsonParse<ConversationStep[]>(trial.conversationSequence, []) : 
+          Array.isArray(trial.conversationSequence) ? trial.conversationSequence as ConversationStep[] : []
+        ) : [];
       
-      // Fix autonomous mode detection - check mode field and secondary endpoint
-      const isAutonomous = (trial.mode === 'autonomous') && Boolean(trial.secondaryEndpointId);
+      // Fix endpoint-to-endpoint mode detection - check mode field and secondary endpoint
+      const isEndpointToEndpoint = (trial.mode === 'endpoint-to-endpoint') && Boolean(trial.secondaryEndpointId);
       
-      console.log(`Trial ${trial.id}: mode=${trial.mode}, hasSecondary=${Boolean(trial.secondaryEndpointId)}, finalAutonomous=${isAutonomous}`);
+      console.log(`Trial ${trial.id}: mode=${trial.mode}, hasSecondary=${Boolean(trial.secondaryEndpointId)}, isEndpointToEndpoint=${isEndpointToEndpoint}`);
       
       const engine = new ConversationEngine(
         trial.id, 
         sequence, 
         abortController, 
         trial.maxTurns || 10,
-        isAutonomous
+        isEndpointToEndpoint
       );
 
       // Start execution in background
