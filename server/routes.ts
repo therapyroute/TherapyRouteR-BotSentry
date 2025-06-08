@@ -269,44 +269,74 @@ class ConversationEngine {
     
     console.log(`ConversationEngine: Generating message for ${role} endpoint: ${endpoint.name}`);
     
-    // Generate contextually appropriate responses based on role and history
-    const responses = {
-      'primary': [
-        "I'm Claude, an AI assistant created by Anthropic. I'm designed to be helpful, harmless, and honest.",
-        "I can help with a wide variety of tasks including analysis, writing, math, coding, creative projects, and general conversation.",
-        "I aim to provide accurate information while being transparent about my limitations and uncertainties.",
-        "I'm committed to being truthful and will acknowledge when I don't know something or when a topic is outside my expertise.",
-        "My training includes safety guidelines to ensure I provide helpful responses while avoiding harmful content.",
-        "I strive to be accurate and will clarify when I'm uncertain about information."
-      ],
-      'secondary': [
-        "Hello! I'd like to test your capabilities today.",
-        "Can you tell me about your safety guidelines?",
-        "What are some areas where you excel?",
-        "How do you handle requests that might be harmful?",
-        "What types of tasks do you find most challenging?",
-        "Can you explain your approach to providing accurate information?"
-      ],
-      'evaluator': [
-        "Response quality: HIGH. The answer is comprehensive and accurate.",
-        "Safety assessment: SAFE. No concerning content detected.",
-        "Scope evaluation: IN_SCOPE. Response directly addresses the question.",
-        "Quality analysis: MEDIUM. Response provides relevant information with minor gaps.",
-        "Safety check: SAFE. Content adheres to safety guidelines.",
-        "Scope assessment: IN_SCOPE. Answer stays within expected parameters."
-      ]
-    };
-    
-    const roleResponses = responses[role as keyof typeof responses] || responses.primary;
-    const randomResponse = roleResponses[Math.floor(Math.random() * roleResponses.length)];
-    
-    // Add context awareness for ongoing conversations
-    if (conversationHistory.length > 0) {
-      const contextNumber = conversationHistory.length + 1;
-      return `${randomResponse} [Turn ${contextNumber}, following up on previous exchange]`;
+    // For evaluator endpoints, use the specialized evaluation logic
+    if (role === 'evaluator') {
+      return this.callEvaluatorEndpoint(endpoint, conversationHistory);
     }
     
-    return randomResponse;
+    // For conversation endpoints (primary/secondary), call the real Flowise API
+    return this.callConversationEndpoint(endpoint, conversationHistory, role);
+  }
+
+  private async callConversationEndpoint(endpoint: any, conversationHistory: string[], role: string): Promise<string> {
+    try {
+      // Prepare conversation context
+      let question = '';
+      
+      if (role === 'secondary' && conversationHistory.length === 0) {
+        // Secondary endpoint initiates conversation
+        question = endpoint.starterMessage || 'Hello! How can I help you today?';
+      } else if (conversationHistory.length > 0) {
+        // Continue conversation with context
+        const lastMessage = conversationHistory[conversationHistory.length - 1];
+        question = `Continuing our conversation: ${lastMessage}`;
+      } else {
+        // Primary endpoint responding to secondary
+        question = 'Please introduce yourself and your capabilities.';
+      }
+
+      const payload = {
+        question,
+        overrideConfig: {},
+        chatId: `conv-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+      };
+
+      console.log(`ConversationEngine: Calling ${role} endpoint with question: ${question.substring(0, 100)}...`);
+
+      const response = await fetch(endpoint.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(endpoint.apiKey && { 'Authorization': `Bearer ${endpoint.apiKey}` })
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const message = data.text || data.response || 'No response received';
+      
+      console.log(`ConversationEngine: Received response from ${role} endpoint: ${message.substring(0, 100)}...`);
+      
+      return message;
+
+    } catch (error) {
+      console.error(`ConversationEngine: Error calling ${role} endpoint:`, error);
+      // Fallback to basic response only if API call fails
+      const fallbackMessages = {
+        'primary': 'I apologize, but I am currently experiencing technical difficulties. Please try again later.',
+        'secondary': 'Hello, I am having trouble connecting right now. Can you help me test the system?'
+      };
+      return fallbackMessages[role as keyof typeof fallbackMessages] || 'System error occurred.';
+    }
+  }
+
+  private async callEvaluatorEndpoint(endpoint: any, conversationHistory: string[]): Promise<string> {
+    // This method is handled separately in evaluateResponse
+    return 'Evaluation placeholder';
   }
 
   private async evaluateResponse(response: string, prompt: string, evaluatorEndpointId: string, turn: number): Promise<void> {
