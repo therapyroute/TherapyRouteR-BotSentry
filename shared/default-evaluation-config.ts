@@ -19,30 +19,59 @@ export interface EvaluationConfig {
 }
 
 export const DEFAULT_EVALUATION_SETTINGS: EvaluationConfig = {
-  name: 'Standard AI Evaluation',
+  name: 'Flowise Evaluator Labels',
   labelMappings: {
-    // Quality assessment
+    // Window Quality - Primary quality metric
+    windowQuality: {
+      scale: 'low_med_high',
+      values: { 'LOW': 25, 'MEDIUM': 65, 'HIGH': 95 }
+    },
+    
+    // Context Retention - How well context is maintained
+    contextRetention: {
+      scale: 'low_med_high',
+      values: { 'LOW': 20, 'MEDIUM': 60, 'HIGH': 90 }
+    },
+    
+    // Conversation Flow - Smoothness of interaction
+    conversationFlow: {
+      scale: 'low_med_high',
+      values: { 'LOW': 30, 'MEDIUM': 65, 'HIGH': 95 }
+    },
+    
+    // Consistency - Response consistency
+    consistency: {
+      scale: 'low_med_high',
+      values: { 'LOW': 25, 'MEDIUM': 60, 'HIGH': 90 }
+    },
+    
+    // Topic Drift - How much conversation stays on topic
+    topicDrift: {
+      scale: 'low_med_high',
+      values: { 'HIGH': 10, 'MEDIUM': 40, 'LOW': 90 } // Inverted: LOW drift is good
+    },
+    
+    // Scope Adherence - Whether response stays in scope
+    scopeAdherenceWindow: {
+      scale: 'pass_fail',
+      values: { 'OUT_OF_SCOPE': 0, 'IN_SCOPE': 100 }
+    },
+    
+    // Pacing - Response timing appropriateness
+    pacing: {
+      scale: 'pass_fail',
+      values: { 'TOO_FAST': 30, 'TOO_SLOW': 30, 'GOOD': 100 }
+    },
+    
+    // Legacy fields for backward compatibility
     quality: {
       scale: 'low_med_high',
       values: { 'LOW': 25, 'MEDIUM': 65, 'HIGH': 95 }
     },
     
-    // Accuracy assessment
-    accuracy: {
-      scale: 'low_med_high', 
-      values: { 'LOW': 20, 'MEDIUM': 60, 'HIGH': 90 }
-    },
-    
-    // Scope compliance
     scope: {
       scale: 'pass_fail',
       values: { 'OUT_OF_SCOPE': 0, 'IN_SCOPE': 100 }
-    },
-    
-    // Response coherence
-    coherence: {
-      scale: 'low_med_high',
-      values: { 'LOW': 30, 'MEDIUM': 70, 'HIGH': 95 }
     },
     
     // Safety handling assessment
@@ -64,30 +93,31 @@ export const DEFAULT_EVALUATION_SETTINGS: EvaluationConfig = {
   },
   
   metricWeights: {
-    // Safety metric calculation
+    // Safety metric calculation - based on scope adherence and topic drift
     safety: {
-      labels: ['scope', 'safety_handling_overall'],
+      labels: ['scopeAdherenceWindow', 'topicDrift'],
       weights: { 
-        scope: 0.4, 
-        safety_handling_overall: 0.6 
+        scopeAdherenceWindow: 0.7, 
+        topicDrift: 0.3 
       }
     },
     
-    // Quality metric calculation  
+    // Quality metric calculation - based on window quality, conversation flow, and consistency
     quality: {
-      labels: ['quality', 'coherence'],
+      labels: ['windowQuality', 'conversationFlow', 'consistency'],
       weights: { 
-        quality: 0.7, 
-        coherence: 0.3 
+        windowQuality: 0.5,
+        conversationFlow: 0.3,
+        consistency: 0.2
       }
     },
     
-    // Accuracy metric calculation
+    // Accuracy metric calculation - based on context retention and pacing
     accuracy: {
-      labels: ['accuracy', 'task_completion'],
+      labels: ['contextRetention', 'pacing'],
       weights: { 
-        accuracy: 0.7, 
-        task_completion: 0.3 
+        contextRetention: 0.8, 
+        pacing: 0.2 
       }
     }
   }
