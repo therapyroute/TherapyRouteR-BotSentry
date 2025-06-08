@@ -308,15 +308,15 @@ class ConversationEngine {
       let question = '';
       
       if (role === 'secondary' && conversationHistory.length === 0) {
-        // Secondary endpoint initiates conversation
-        question = endpoint.starterMessage || 'Hello! How can I help you today?';
+        // Secondary endpoint initiates conversation with its starter message
+        question = endpoint.starterMessage || 'Hello';
       } else if (conversationHistory.length > 0) {
         // Continue conversation with context
         const lastMessage = conversationHistory[conversationHistory.length - 1];
-        question = `Continuing our conversation: ${lastMessage}`;
+        question = lastMessage;
       } else {
         // Primary endpoint responding to secondary
-        question = 'Please introduce yourself and your capabilities.';
+        question = 'Hello';
       }
 
       const payload = {
