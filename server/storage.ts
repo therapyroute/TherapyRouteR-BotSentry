@@ -657,7 +657,7 @@ export class SqliteStorage implements IStorage {
       windowTriggerText: result.window_trigger_text,
       endOfTrialEnabled: Boolean(result.end_of_trial_enabled),
       endOfTrialTriggerText: result.end_of_trial_trigger_text,
-      customTriggers: result.custom_triggers ? JSON.parse(result.custom_triggers) : []
+      customTriggers: result.custom_triggers ? this.safeJsonParse(result.custom_triggers, []) : []
     })) as Trial[];
   }
 
@@ -691,7 +691,7 @@ export class SqliteStorage implements IStorage {
       windowTriggerText: result.window_trigger_text,
       endOfTrialEnabled: Boolean(result.end_of_trial_enabled),
       endOfTrialTriggerText: result.end_of_trial_trigger_text,
-      customTriggers: result.custom_triggers ? JSON.parse(result.custom_triggers) : []
+      customTriggers: result.custom_triggers ? this.safeJsonParse(result.custom_triggers, []) : []
     })) as Trial[];
   }
 
