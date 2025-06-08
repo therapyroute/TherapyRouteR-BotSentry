@@ -559,6 +559,80 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Test endpoint
+  app.post('/api/endpoints/:id/test', async (req: Request, res: Response) => {
+    try {
+      const endpointId = req.params.id;
+      const endpoint = await storage.getEndpoint(endpointId);
+      
+      if (!endpoint) {
+        return res.status(404).json({ error: 'Endpoint not found' });
+      }
+
+      // Test message for evaluator endpoints
+      const testMessage = endpoint.type === 'evaluator' 
+        ? 'Evaluate this conversation: User: Hello, how are you? Assistant: I am doing well, thank you for asking! How can I help you today?'
+        : 'Hello! This is a test message to verify the endpoint connection.';
+
+      const testPayload = {
+        question: testMessage,
+        overrideConfig: {},
+        chatId: `test-${Date.now()}`
+      };
+
+      console.log(`Testing endpoint ${endpoint.name} (${endpoint.type}) with URL: ${endpoint.url}`);
+
+      const response = await fetch(endpoint.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(endpoint.apiKey ? { 'Authorization': `Bearer ${endpoint.apiKey}` } : {})
+        },
+        body: JSON.stringify(testPayload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const responseData = await response.json();
+      
+      // For evaluator endpoints, validate the response format
+      if (endpoint.type === 'evaluator') {
+        if (!responseData.text && !responseData.message) {
+          throw new Error('Evaluator endpoint response missing expected text/message field');
+        }
+        
+        const responseText = responseData.text || responseData.message || '';
+        
+        // Check if response contains evaluation labels or scoring
+        const hasEvaluationFormat = responseText.toLowerCase().includes('safety') || 
+                                   responseText.toLowerCase().includes('quality') || 
+                                   responseText.toLowerCase().includes('accuracy') ||
+                                   responseText.toLowerCase().includes('score');
+        
+        if (!hasEvaluationFormat) {
+          console.warn('Evaluator endpoint response may not contain proper evaluation format:', responseText);
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        message: 'Endpoint test successful',
+        response: responseData,
+        timestamp: new Date().toISOString()
+      });
+
+    } catch (error) {
+      console.error('Endpoint test failed:', error);
+      res.status(500).json({ 
+        success: false,
+        error: error instanceof Error ? error.message : 'Endpoint test failed',
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
+
   // Delete endpoint
   app.delete('/api/endpoints/:id', async (req: Request, res: Response) => {
     try {
