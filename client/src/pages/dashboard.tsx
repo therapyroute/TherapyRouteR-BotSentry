@@ -134,7 +134,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, isStartin
 
         {/* Expandable Evaluation Display */}
         {showEvaluations && (
-          <div className="h-24 border-t pt-2">
+          <div className="border-t pt-2 mt-2">
             <StreamlinedEvaluationDisplay trialId={trial.id} />
           </div>
         )}
@@ -261,6 +261,8 @@ export default function Dashboard() {
                 metrics={slot.metrics}
                 onStartTrial={handleStartTrial}
                 onStopTrial={handleStopTrial}
+                isStarting={startTrialMutation.isPending}
+                isStopping={stopTrialMutation.isPending}
               />
             ) : (
               <Card className="h-full flex items-center justify-center border-dashed">
