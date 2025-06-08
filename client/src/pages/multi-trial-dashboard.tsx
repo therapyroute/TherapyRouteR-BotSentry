@@ -184,6 +184,9 @@ export default function MultiTrialDashboard() {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
   ].slice(0, 6);
 
+  // Debug logging
+  console.log('Dashboard data:', { activeTrials: activeTrials.length, allTrials: allTrials.length, recentTrials: recentTrials.length });
+
   const trialSlots = Array.from({ length: 6 }, (_, index) => {
     const trial = recentTrials[index];
     return trial ? {
