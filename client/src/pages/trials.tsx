@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { Play, Square, RefreshCw, Trash2, Plus, FileText, MessageSquare } from 'lucide-react';
+import { Play, Square, RefreshCw, Trash2, Plus, FileText, MessageSquare, Edit } from 'lucide-react';
 import { CSVUpload } from '@/components/trial/CSVUpload';
 import type { Trial, Endpoint, ConversationStep } from '../../../shared/schema';
 
@@ -139,8 +139,36 @@ export default function TrialsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
       toast({ title: "Trial deleted successfully" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to delete trial",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
     }
   });
+
+  const handleDeleteTrial = (trial: Trial) => {
+    if (confirm(`Are you sure you want to delete "${trial.name}"? This action cannot be undone.`)) {
+      deleteTrialMutation.mutate(trial.id);
+    }
+  };
+
+  const handleEditTrial = (trial: Trial) => {
+    // Set edit mode state
+    setNewTrial({
+      name: trial.name,
+      description: trial.description || '',
+      primaryEndpointId: trial.primaryEndpointId || '',
+      secondaryEndpointId: trial.secondaryEndpointId || '',
+      evaluatorEndpointId: trial.evaluatorEndpointId || '',
+      maxTurns: trial.maxTurns || 5,
+      mode: (trial.mode === 'endpoint-to-endpoint' || trial.mode === 'csv-to-endpoint') ? trial.mode : 'endpoint-to-endpoint',
+      sequence: []
+    });
+    setIsCreateDialogOpen(true);
+  };
 
   const getEndpointName = (endpointId: string | null) => {
     if (!endpointId) return 'None';
@@ -441,6 +469,16 @@ export default function TrialsPage() {
                     <Button
                       size="sm"
                       variant="outline"
+                      onClick={() => handleEditTrial(trial)}
+                      disabled={trial.status === 'running'}
+                      title="Edit Trial"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    
+                    <Button
+                      size="sm"
+                      variant="outline"
                       onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/trials'] })}
                     >
                       <RefreshCw className="w-4 h-4" />
@@ -449,8 +487,9 @@ export default function TrialsPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => deleteTrialMutation.mutate(trial.id)}
-                      disabled={trial.status === 'running'}
+                      onClick={() => handleDeleteTrial(trial)}
+                      disabled={trial.status === 'running' || deleteTrialMutation.isPending}
+                      title="Delete Trial"
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>

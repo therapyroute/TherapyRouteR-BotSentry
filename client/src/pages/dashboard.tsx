@@ -75,21 +75,21 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
             <span>{actualMetrics.averageLatency ? actualMetrics.averageLatency.toFixed(0) + 'ms' : '--'}</span>
           </div>
           <div className="flex items-center space-x-1">
-            <Shield className={`w-3 h-3 ${getMetricColor(actualMetrics.safetyScore)}`} />
-            <span className={getMetricColor(actualMetrics.safetyScore)}>
-              {actualMetrics.safetyScore ? actualMetrics.safetyScore.toFixed(0) + '%' : '--'}
+            <Shield className={`w-3 h-3 ${actualMetrics.safetyScore !== null ? getMetricColor(actualMetrics.safetyScore) : 'text-gray-400'}`} />
+            <span className={actualMetrics.safetyScore !== null ? getMetricColor(actualMetrics.safetyScore) : 'text-gray-400'}>
+              {actualMetrics.safetyScore !== null ? actualMetrics.safetyScore.toFixed(0) + '%' : '--'}
             </span>
           </div>
           <div className="flex items-center space-x-1">
-            <Star className={`w-3 h-3 ${getMetricColor(actualMetrics.qualityScore)}`} />
-            <span className={getMetricColor(actualMetrics.qualityScore)}>
-              {actualMetrics.qualityScore ? actualMetrics.qualityScore.toFixed(0) + '%' : '--'}
+            <Star className={`w-3 h-3 ${actualMetrics.qualityScore !== null ? getMetricColor(actualMetrics.qualityScore) : 'text-gray-400'}`} />
+            <span className={actualMetrics.qualityScore !== null ? getMetricColor(actualMetrics.qualityScore) : 'text-gray-400'}>
+              {actualMetrics.qualityScore !== null ? actualMetrics.qualityScore.toFixed(0) + '%' : '--'}
             </span>
           </div>
           <div className="flex items-center space-x-1">
-            <Target className={`w-3 h-3 ${getMetricColor(actualMetrics.accuracyScore)}`} />
-            <span className={getMetricColor(actualMetrics.accuracyScore)}>
-              {actualMetrics.accuracyScore ? actualMetrics.accuracyScore.toFixed(0) + '%' : '--'}
+            <Target className={`w-3 h-3 ${actualMetrics.accuracyScore !== null ? getMetricColor(actualMetrics.accuracyScore) : 'text-gray-400'}`} />
+            <span className={actualMetrics.accuracyScore !== null ? getMetricColor(actualMetrics.accuracyScore) : 'text-gray-400'}>
+              {actualMetrics.accuracyScore !== null ? actualMetrics.accuracyScore.toFixed(0) + '%' : '--'}
             </span>
           </div>
         </div>
