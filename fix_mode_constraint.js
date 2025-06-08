@@ -3,6 +3,8 @@ import Database from 'better-sqlite3';
 const db = new Database('./data/ai-endpoint-tester.db');
 
 try {
+  // Disable foreign key constraints temporarily
+  db.pragma('foreign_keys = OFF');
   // Get the current table definition
   const sql = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'trials'").get();
   console.log('Current table definition:');
@@ -16,6 +18,9 @@ try {
   // Since SQLite doesn't allow dropping CHECK constraints easily, 
   // we'll create a new table without the constraint and migrate data
   console.log('\nCreating new table without mode constraint...');
+  
+  // Drop the table if it exists from previous run
+  db.exec('DROP TABLE IF EXISTS trials_new;');
   
   db.exec(`
     CREATE TABLE trials_new (
@@ -69,6 +74,9 @@ try {
   console.log('Replacing old table...');
   db.exec('DROP TABLE trials;');
   db.exec('ALTER TABLE trials_new RENAME TO trials;');
+  
+  // Re-enable foreign key constraints
+  db.pragma('foreign_keys = ON');
   
   console.log('Successfully updated database schema and mode names');
   

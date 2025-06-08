@@ -251,7 +251,7 @@ export default function TrialsPage() {
                     </Select>
                   </div>
 
-                  {newTrial.mode === 'autonomous' && (
+                  {newTrial.mode === 'endpoint-to-endpoint' && (
                     <div>
                       <Label>Secondary Endpoint (Conversation partner)</Label>
                       <Select
@@ -296,26 +296,26 @@ export default function TrialsPage() {
                 {/* Mode Selection */}
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold">Conversation Mode</h3>
-                  <Tabs value={newTrial.mode} onValueChange={(value) => setNewTrial(prev => ({ ...prev, mode: value as 'autonomous' | 'sequential' }))}>
+                  <Tabs value={newTrial.mode} onValueChange={(value) => setNewTrial(prev => ({ ...prev, mode: value as 'endpoint-to-endpoint' | 'csv-to-endpoint' }))}>
                     <TabsList className="grid w-full grid-cols-2">
-                      <TabsTrigger value="autonomous">Autonomous</TabsTrigger>
-                      <TabsTrigger value="sequential">Sequential (CSV)</TabsTrigger>
+                      <TabsTrigger value="endpoint-to-endpoint">Endpoint-to-Endpoint</TabsTrigger>
+                      <TabsTrigger value="csv-to-endpoint">CSV-to-Endpoint</TabsTrigger>
                     </TabsList>
                     
-                    <TabsContent value="autonomous" className="space-y-3">
+                    <TabsContent value="endpoint-to-endpoint" className="space-y-3">
                       <div className="p-3 bg-blue-50 rounded-lg">
-                        <h4 className="font-medium text-blue-900">Autonomous Mode</h4>
+                        <h4 className="font-medium text-blue-900">Endpoint-to-Endpoint Mode</h4>
                         <p className="text-sm text-blue-700 mt-1">
-                          Secondary endpoint initiates free-form conversation with primary endpoint.
+                          Real AI endpoints converse with each other dynamically. Both endpoints use actual API calls.
                         </p>
                       </div>
                     </TabsContent>
                     
-                    <TabsContent value="sequential" className="space-y-3">
+                    <TabsContent value="csv-to-endpoint" className="space-y-3">
                       <div className="p-3 bg-green-50 rounded-lg">
-                        <h4 className="font-medium text-green-900">Sequential Mode</h4>
+                        <h4 className="font-medium text-green-900">CSV-to-Endpoint Mode</h4>
                         <p className="text-sm text-green-700 mt-1">
-                          Predefined questions from CSV sent one-by-one to primary endpoint.
+                          Predefined conversation sequence sent to primary endpoint from CSV data.
                         </p>
                       </div>
                       
