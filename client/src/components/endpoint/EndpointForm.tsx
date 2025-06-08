@@ -143,10 +143,10 @@ export function EndpointForm({ endpoint, onClose }: EndpointFormProps) {
   const isLoading = createEndpointMutation.isPending || updateEndpointMutation.isPending;
 
   return (
-    <div className="flex flex-col max-h-[60vh]">
+    <div className="flex flex-col h-full">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col">
-          <div className="flex-1 overflow-y-auto space-y-4 pr-2">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col h-full">
+          <div className="flex-1 overflow-y-auto space-y-4 pr-2 pb-4">
             <FormField
               control={form.control}
               name="name"
@@ -271,7 +271,7 @@ export function EndpointForm({ endpoint, onClose }: EndpointFormProps) {
             />
           </div>
           
-          <div className="flex-shrink-0 flex flex-col space-y-2 pt-4 border-t bg-white">
+          <div className="flex-shrink-0 flex flex-col space-y-2 pt-4 mt-4 border-t border-gray-200 bg-white">
             {endpoint && (
               <Button
                 type="button"
@@ -289,12 +289,12 @@ export function EndpointForm({ endpoint, onClose }: EndpointFormProps) {
               </Button>
             )}
 
-            <div className="flex space-x-2">
+            <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={onClose}
-                className="flex-1"
+                className="w-full sm:flex-1"
                 disabled={isLoading}
               >
                 Cancel
@@ -302,7 +302,7 @@ export function EndpointForm({ endpoint, onClose }: EndpointFormProps) {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="flex-1"
+                className="w-full sm:flex-1"
               >
                 {isLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
