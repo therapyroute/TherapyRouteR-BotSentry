@@ -148,6 +148,9 @@ class ConversationEngine {
         
         if (this.abortController.signal.aborted) break;
         
+        // Add realistic delay between messages for real-time viewing
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
         // Primary endpoint responds
         const primaryResponse = await this.generateMessage(trial.primaryEndpointId, conversationHistory, 'primary');
         conversationHistory.push(`Primary: ${primaryResponse}`);
@@ -184,6 +187,9 @@ class ConversationEngine {
           currentStep: turn + 1,
           totalMessages: conversationHistory.length
         });
+        
+        // Add delay between conversation turns for real-time viewing
+        await new Promise(resolve => setTimeout(resolve, 3000));
       }
       
       console.log(`ConversationEngine: Autonomous conversation completed for trial ${this.trialId}`);
@@ -432,7 +438,7 @@ export function registerRoutes(app: Express): void {
         ) : [];
       
       // Fix endpoint-to-endpoint mode detection - check mode field and secondary endpoint
-      const isEndpointToEndpoint = (trial.mode === 'endpoint-to-endpoint') && Boolean(trial.secondaryEndpointId);
+      const isEndpointToEndpoint = (trial.mode === 'endpoint-to-endpoint' || trial.mode === 'autonomous') && Boolean(trial.secondaryEndpointId);
       
       console.log(`Trial ${trial.id}: mode=${trial.mode}, hasSecondary=${Boolean(trial.secondaryEndpointId)}, isEndpointToEndpoint=${isEndpointToEndpoint}`);
       
