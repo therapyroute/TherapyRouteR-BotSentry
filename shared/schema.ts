@@ -186,6 +186,8 @@ export const insertEndpointSchema = createInsertSchema(endpoints).omit({
   createdAt: true,
   lastTested: true,
   averageResponseTime: true
+}).extend({
+  type: z.enum(['primary', 'secondary', 'evaluator'])
 });
 
 export const updateEndpointSchema = createInsertSchema(endpoints).omit({

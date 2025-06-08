@@ -43,7 +43,7 @@ export function EndpointForm({ endpoint, onClose }: EndpointFormProps) {
       url: endpoint?.url || "",
       apiKey: endpoint?.apiKey || "",
       description: endpoint?.description || "",
-      type: endpoint?.type || 'primary',
+      type: (endpoint?.type as "primary" | "secondary" | "evaluator") || "primary",
       isActive: endpoint?.isActive ?? true,
       starterMessage: endpoint?.starterMessage || ""
     }
