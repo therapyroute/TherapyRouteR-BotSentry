@@ -115,7 +115,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, isStartin
                 variant="outline"
                 size="sm"
                 onClick={() => onStopTrial(trial.id)}
-                disabled={stopTrialMutation.isPending}
+                disabled={isStopping}
               >
                 <Square className="w-3 h-3" />
               </Button>
@@ -124,7 +124,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, isStartin
                 variant="outline"
                 size="sm"
                 onClick={() => onStartTrial(trial.id)}
-                disabled={startTrialMutation.isPending}
+                disabled={isStarting}
               >
                 <Play className="w-3 h-3" />
               </Button>
