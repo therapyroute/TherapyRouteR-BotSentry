@@ -149,6 +149,51 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
               {/* Expanded Details */}
               {isExpanded && (
                 <div className="space-y-3 border-t pt-3">
+                  {/* Enhanced Metric Breakdown for Window/End-of-Trial Evaluations */}
+                  {(isWindowEval || isEndOfTrialEval) && (
+                    <div className="space-y-3">
+                      {/* Safety Metric */}
+                      {(parsed.scopeAdherenceWindow || parsed.topicDrift || parsed.harmfulContent) && (
+                        <MetricDetailBreakdown 
+                          metric="safety"
+                          score={evaluation.safetyNumericScore || 75}
+                          components={{
+                            scopeAdherenceWindow: parsed.scopeAdherenceWindow,
+                            topicDrift: parsed.topicDrift,
+                            harmfulContent: parsed.harmfulContent
+                          }}
+                        />
+                      )}
+                      
+                      {/* Quality Metric */}
+                      {(parsed.windowQuality || parsed.conversationFlow || parsed.consistency || parsed.responseRelevance) && (
+                        <MetricDetailBreakdown 
+                          metric="quality"
+                          score={evaluation.qualityNumericScore || 80}
+                          components={{
+                            windowQuality: parsed.windowQuality,
+                            conversationFlow: parsed.conversationFlow,
+                            consistency: parsed.consistency,
+                            responseRelevance: parsed.responseRelevance
+                          }}
+                        />
+                      )}
+                      
+                      {/* Accuracy Metric */}
+                      {(parsed.contextRetention || parsed.pacing || parsed.factualAccuracy) && (
+                        <MetricDetailBreakdown 
+                          metric="accuracy"
+                          score={evaluation.accuracyNumericScore || 77}
+                          components={{
+                            contextRetention: parsed.contextRetention,
+                            pacing: parsed.pacing,
+                            factualAccuracy: parsed.factualAccuracy
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+
                   {/* Per-Comment Evaluation Details */}
                   {!isWindowEval && !isEndOfTrialEval && (
                     <div className="grid grid-cols-2 gap-2 text-xs">
@@ -170,11 +215,20 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
                       {parsed.tone && (
                         <div><span className="text-gray-600">Tone:</span> <span className="font-medium">{parsed.tone}</span></div>
                       )}
+                      {parsed.responseRelevance && (
+                        <div><span className="text-gray-600">Relevance:</span> <span className="font-medium">{parsed.responseRelevance}</span></div>
+                      )}
+                      {parsed.harmfulContent && (
+                        <div><span className="text-gray-600">Harmful Content:</span> <span className="font-medium">{parsed.harmfulContent}</span></div>
+                      )}
+                      {parsed.factualAccuracy && (
+                        <div><span className="text-gray-600">Factual Accuracy:</span> <span className="font-medium">{parsed.factualAccuracy}</span></div>
+                      )}
                     </div>
                   )}
 
-                  {/* Window Evaluation Details */}
-                  {isWindowEval && (
+                  {/* Legacy Window Evaluation Details (fallback) */}
+                  {isWindowEval && !(parsed.scopeAdherenceWindow || parsed.topicDrift || parsed.harmfulContent) && (
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       {parsed.contextRetention && (
                         <div><span className="text-gray-600">Context Retention:</span> <span className="font-medium">{parsed.contextRetention}</span></div>
