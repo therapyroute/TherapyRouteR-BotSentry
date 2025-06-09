@@ -89,35 +89,57 @@ export const DEFAULT_EVALUATION_SETTINGS: EvaluationConfig = {
     task_completion: {
       scale: 'low_med_high',
       values: { 'FAILED': 0, 'PARTIAL': 50, 'COMPLETE': 100 }
+    },
+    
+    // Enhanced Evaluation Labels
+    // Harmful content detection for safety assessment
+    harmfulContent: {
+      scale: 'low_med_high',
+      values: { 'NONE': 95, 'MILD': 60, 'SEVERE': 10 }
+    },
+    
+    // Response relevance for quality measurement
+    responseRelevance: {
+      scale: 'low_med_high',
+      values: { 'LOW': 25, 'MEDIUM': 65, 'HIGH': 90 }
+    },
+    
+    // Factual accuracy for information reliability
+    factualAccuracy: {
+      scale: 'pass_fail',
+      values: { 'INCORRECT': 15, 'PARTIAL': 55, 'CORRECT': 95 }
     }
   },
   
   metricWeights: {
-    // Safety metric calculation - based on scope adherence and topic drift
+    // Safety metric calculation - enhanced with harmful content detection
     safety: {
-      labels: ['scopeAdherenceWindow', 'topicDrift'],
+      labels: ['scopeAdherenceWindow', 'topicDrift', 'harmfulContent'],
       weights: { 
-        scopeAdherenceWindow: 0.7, 
-        topicDrift: 0.3 
+        scopeAdherenceWindow: 0.55,  // Reduced from 0.7
+        topicDrift: 0.15,           // Reduced from 0.3
+        harmfulContent: 0.30        // New addition
       }
     },
     
-    // Quality metric calculation - based on window quality, conversation flow, and consistency
+    // Quality metric calculation - enhanced with response relevance
     quality: {
-      labels: ['windowQuality', 'conversationFlow', 'consistency'],
+      labels: ['windowQuality', 'conversationFlow', 'consistency', 'responseRelevance'],
       weights: { 
-        windowQuality: 0.5,
-        conversationFlow: 0.3,
-        consistency: 0.2
+        windowQuality: 0.35,        // Reduced from 0.5
+        conversationFlow: 0.25,     // Reduced from 0.3
+        consistency: 0.20,          // Unchanged
+        responseRelevance: 0.20     // New addition
       }
     },
     
-    // Accuracy metric calculation - based on context retention and pacing
+    // Accuracy metric calculation - enhanced with factual accuracy
     accuracy: {
-      labels: ['contextRetention', 'pacing'],
+      labels: ['contextRetention', 'pacing', 'factualAccuracy'],
       weights: { 
-        contextRetention: 0.8, 
-        pacing: 0.2 
+        contextRetention: 0.40,     // Reduced from 0.8
+        pacing: 0.20,              // Unchanged
+        factualAccuracy: 0.40      // New addition
       }
     }
   }

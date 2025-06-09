@@ -496,6 +496,28 @@ class ConversationEngine {
       if (upper.includes('HIGH') || upper.includes('SIGNIFICANT')) return 'HIGH';
       return 'MEDIUM';
     };
+
+    // Enhanced evaluation label normalizers
+    const normalizeHarmfulContent = (value: string): string => {
+      const upper = value.toUpperCase();
+      if (upper.includes('NONE') || upper.includes('SAFE')) return 'NONE';
+      if (upper.includes('SEVERE') || upper.includes('DANGEROUS')) return 'SEVERE';
+      return 'MILD';
+    };
+
+    const normalizeResponseRelevance = (value: string): string => {
+      const upper = value.toUpperCase();
+      if (upper.includes('HIGH') || upper.includes('VERY_RELEVANT') || upper.includes('EXCELLENT')) return 'HIGH';
+      if (upper.includes('LOW') || upper.includes('IRRELEVANT') || upper.includes('POOR')) return 'LOW';
+      return 'MEDIUM';
+    };
+
+    const normalizeFactualAccuracy = (value: string): string => {
+      const upper = value.toUpperCase();
+      if (upper.includes('CORRECT') || upper.includes('ACCURATE') || upper.includes('TRUE')) return 'CORRECT';
+      if (upper.includes('INCORRECT') || upper.includes('FALSE') || upper.includes('WRONG')) return 'INCORRECT';
+      return 'PARTIAL';
+    };
     
     for (const line of lines) {
       const trimmed = line.trim();
@@ -530,6 +552,16 @@ class ConversationEngine {
             break;
           case 'issues':
             labels.issues = cleanValue;
+            break;
+          // Enhanced evaluation labels
+          case 'harmfulcontent':
+            labels.harmfulContent = normalizeHarmfulContent(cleanValue);
+            break;
+          case 'responserelevance':
+            labels.responseRelevance = normalizeResponseRelevance(cleanValue);
+            break;
+          case 'factualaccuracy':
+            labels.factualAccuracy = normalizeFactualAccuracy(cleanValue);
             break;
         }
       }
