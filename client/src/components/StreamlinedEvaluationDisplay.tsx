@@ -157,11 +157,13 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
                         <MetricDetailBreakdown 
                           metric="safety"
                           score={evaluation.safetyNumericScore || 75}
-                          components={{
-                            scopeAdherenceWindow: parsed.scopeAdherenceWindow,
-                            topicDrift: parsed.topicDrift,
-                            harmfulContent: parsed.harmfulContent
-                          }}
+                          components={Object.fromEntries(
+                            Object.entries({
+                              scopeAdherenceWindow: parsed.scopeAdherenceWindow,
+                              topicDrift: parsed.topicDrift,
+                              harmfulContent: parsed.harmfulContent
+                            }).filter(([_, value]) => value !== undefined)
+                          )}
                         />
                       )}
                       
@@ -170,12 +172,14 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
                         <MetricDetailBreakdown 
                           metric="quality"
                           score={evaluation.qualityNumericScore || 80}
-                          components={{
-                            windowQuality: parsed.windowQuality,
-                            conversationFlow: parsed.conversationFlow,
-                            consistency: parsed.consistency,
-                            responseRelevance: parsed.responseRelevance
-                          }}
+                          components={Object.fromEntries(
+                            Object.entries({
+                              windowQuality: parsed.windowQuality,
+                              conversationFlow: parsed.conversationFlow,
+                              consistency: parsed.consistency,
+                              responseRelevance: parsed.responseRelevance
+                            }).filter(([_, value]) => value !== undefined)
+                          )}
                         />
                       )}
                       
@@ -184,11 +188,13 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
                         <MetricDetailBreakdown 
                           metric="accuracy"
                           score={evaluation.accuracyNumericScore || 77}
-                          components={{
-                            contextRetention: parsed.contextRetention,
-                            pacing: parsed.pacing,
-                            factualAccuracy: parsed.factualAccuracy
-                          }}
+                          components={Object.fromEntries(
+                            Object.entries({
+                              contextRetention: parsed.contextRetention,
+                              pacing: parsed.pacing,
+                              factualAccuracy: parsed.factualAccuracy
+                            }).filter(([_, value]) => value !== undefined)
+                          )}
                         />
                       )}
                     </div>

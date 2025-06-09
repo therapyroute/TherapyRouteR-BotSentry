@@ -15,6 +15,11 @@ export interface ParsedEvaluation {
   tone?: string;
   limitationsAdherence?: string;
   
+  // Enhanced Evaluation Labels
+  responseRelevance?: string;
+  harmfulContent?: string;
+  factualAccuracy?: string;
+  
   // Window Evaluation
   windowQuality?: string;
   contextRetention?: string;

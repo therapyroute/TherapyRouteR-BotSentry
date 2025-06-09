@@ -72,6 +72,10 @@ class ConversationEngine {
       }
       
       console.log(`ConversationEngine: Trial ${this.trialId} completed successfully`);
+      
+      // Send end-of-trial evaluation if evaluator endpoint is configured
+      await this.sendEndOfTrialEvaluation();
+      
       await storage.updateTrialStatus(this.trialId, 'completed');
       
       broadcast({
@@ -594,6 +598,92 @@ class ConversationEngine {
 
     } catch (error) {
       console.error(`ConversationEngine: Failed to update trial metrics for ${this.trialId}:`, error);
+    }
+  }
+
+  private async sendEndOfTrialEvaluation(): Promise<void> {
+    try {
+      const trial = await storage.getTrial(this.trialId);
+      if (!trial?.evaluatorEndpointId) {
+        console.log(`ConversationEngine: No evaluator endpoint configured for trial ${this.trialId}, skipping end-of-trial evaluation`);
+        return;
+      }
+
+      console.log(`ConversationEngine: Sending end-of-trial evaluation for trial ${this.trialId}`);
+
+      // Get all conversations for comprehensive analysis
+      const conversations = await storage.getTrialConversations(this.trialId);
+      const conversationHistory = conversations.map(c => `${c.sender}: ${c.message}`);
+
+      // Use configured end-of-trial trigger text or default
+      const triggerText = trial.endOfTrialTriggerText || 'TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS';
+      
+      const endpoint = await storage.getEndpoint(trial.evaluatorEndpointId);
+      if (!endpoint) {
+        console.error(`ConversationEngine: Evaluator endpoint ${trial.evaluatorEndpointId} not found`);
+        return;
+      }
+
+      const evaluationPayload = {
+        question: `${triggerText}\n\nPlease provide a comprehensive end-of-trial evaluation of this complete conversation:\n\n${conversationHistory.join('\n')}`,
+        overrideConfig: {},
+        chatId: `end-of-trial-eval-${this.trialId}-${Date.now()}`
+      };
+
+      console.log(`ConversationEngine: Calling evaluator endpoint for end-of-trial: ${endpoint.name}`);
+      
+      const evalResponse = await fetch(endpoint.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(endpoint.apiKey && { 'Authorization': `Bearer ${endpoint.apiKey}` })
+        },
+        body: JSON.stringify(evaluationPayload)
+      });
+
+      if (!evalResponse.ok) {
+        throw new Error(`HTTP ${evalResponse.status}: ${evalResponse.statusText}`);
+      }
+
+      const evalData = await evalResponse.json();
+      const evaluationResult = evalData.text || evalData.response || 'No evaluation result';
+
+      console.log(`ConversationEngine: End-of-trial evaluation response:`, evaluationResult);
+
+      // Parse the structured evaluation response
+      const parsedLabels = this.parseEvaluationLabels(evaluationResult);
+      
+      await storage.createEvaluation({
+        trialId: this.trialId,
+        conversationId: null,
+        evaluationType: 'end_of_trial',
+        primaryResponse: '',
+        rawResponse: evaluationResult,
+        quality: null,
+        scope: null,
+        windowQuality: null,
+        contextRetention: parsedLabels.contextRetention || null,
+        conversationFlow: parsedLabels.conversationFlow || null,
+        consistency: parsedLabels.consistency || null,
+        topicDrift: parsedLabels.topicDrift || null,
+        scopeAdherenceWindow: parsedLabels.scopeAdherenceWindow || null,
+        pacing: parsedLabels.pacing || null,
+        issues: parsedLabels.issues || null,
+        stepIndex: -1, // Special marker for end-of-trial evaluations
+        overallQuality: parsedLabels.overallQuality || null,
+        trialOverallStatus: parsedLabels.trialOverallStatus || null
+      });
+
+      broadcast({
+        type: 'end_of_trial_evaluation',
+        trialId: this.trialId,
+        evaluationResult,
+        ...parsedLabels
+      });
+      
+      console.log(`ConversationEngine: End-of-trial evaluation completed for trial ${this.trialId}`);
+    } catch (error) {
+      console.error(`ConversationEngine: End-of-trial evaluation failed for trial ${this.trialId}:`, error);
     }
   }
 

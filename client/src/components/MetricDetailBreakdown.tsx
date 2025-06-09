@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 interface MetricBreakdownProps {
   metric: 'safety' | 'quality' | 'accuracy';
   score: number;
-  components: { [label: string]: string | number };
+  components: { [label: string]: string | number | undefined };
   className?: string;
 }
 
