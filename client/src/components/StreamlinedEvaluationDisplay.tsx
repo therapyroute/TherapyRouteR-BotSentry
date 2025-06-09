@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { parseEvaluationResponse } from '@/lib/evaluation-parser';
-import { ChevronDown, ChevronUp, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
+import { MetricDetailBreakdown } from '@/components/MetricDetailBreakdown';
+import { ChevronDown, ChevronUp, AlertCircle, CheckCircle, XCircle, Shield, Star, Target } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 
 interface StreamlinedEvaluationDisplayProps {
