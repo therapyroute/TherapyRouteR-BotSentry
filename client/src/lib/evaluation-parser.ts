@@ -75,6 +75,14 @@ export function parseEvaluationResponse(responseText: string): ParsedEvaluation 
     'limitationsAdherence': 'limitationsAdherence',
     'limitations_adherence': 'limitationsAdherence',
     
+    // Enhanced evaluation labels
+    'responseRelevance': 'responseRelevance',
+    'response_relevance': 'responseRelevance',
+    'harmfulContent': 'harmfulContent',
+    'harmful_content': 'harmfulContent',
+    'factualAccuracy': 'factualAccuracy',
+    'factual_accuracy': 'factualAccuracy',
+    
     'windowQuality': 'windowQuality',
     'window_quality': 'windowQuality',
     'contextRetention': 'contextRetention',
