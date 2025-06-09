@@ -115,7 +115,13 @@ export default function Endpoints() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <CardTitle className="text-base sm:text-lg truncate">{endpoint.name}</CardTitle>
-                    <p className="text-xs sm:text-sm text-gray-600 truncate">{endpoint.description}</p>
+                    {endpoint.description && (
+                      <div className="max-w-xs sm:max-w-sm">
+                        <p className="text-xs sm:text-sm text-gray-600 max-h-12 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100 break-words">
+                          {endpoint.description}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center space-x-1 sm:space-x-2">
