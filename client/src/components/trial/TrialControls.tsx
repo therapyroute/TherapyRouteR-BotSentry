@@ -12,6 +12,14 @@ interface TrialControlsProps {
 export function TrialControls({ trial }: TrialControlsProps) {
   const { controlState, startTrial, stopTrial, pauseTrial, resumeTrial, resetTrial } = useTrialControl(trial.id);
   const currentControlState = controlState(trial.status as any);
+  
+  console.log('TrialControls render:', {
+    trialId: trial.id,
+    status: trial.status,
+    canReset: currentControlState.canReset,
+    isLoading: currentControlState.isLoading,
+    statusIncludes: ['completed', 'failed', 'cancelled'].includes(trial.status)
+  });
 
   const getProgressPercentage = () => {
     if (trial.mode === 'autonomous') {
