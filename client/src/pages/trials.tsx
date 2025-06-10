@@ -169,7 +169,13 @@ export default function TrialsPage() {
 
   const resetTrialMutation = useMutation({
     mutationFn: async (trialId: string) => {
-      // Reset trial status and metrics only
+      // First clear conversations and evaluations
+      const clearResponse = await fetch(`/api/trials/${trialId}/clear`, {
+        method: 'POST'
+      });
+      if (!clearResponse.ok) throw new Error('Failed to clear trial data');
+      
+      // Then reset trial status and metrics
       const resetResponse = await fetch(`/api/trials/${trialId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -195,6 +201,7 @@ export default function TrialsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
       queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials', undefined, 'conversations'] });
       toast({ title: "Trial reset successfully" });
     },
     onError: (error) => {
@@ -606,15 +613,6 @@ export default function TrialsPage() {
                       className="flex-shrink-0"
                     >
                       <Edit className="w-4 h-4" />
-                    </Button>
-                    
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/trials'] })}
-                      className="flex-shrink-0"
-                    >
-                      <RefreshCw className="w-4 h-4" />
                     </Button>
                     
                     <Button
