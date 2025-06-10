@@ -1136,6 +1136,8 @@ export function registerRoutes(app: Express): void {
   app.post('/api/trials/:id/clear', async (req: Request, res: Response) => {
     try {
       const trialId = req.params.id;
+      console.log(`Clearing trial data for trial: ${trialId}`);
+      
       const trial = await storage.getTrial(trialId);
       
       if (!trial) {
@@ -1147,8 +1149,10 @@ export function registerRoutes(app: Express): void {
       }
 
       // Clear conversations and evaluations
+      console.log('Clearing conversations and evaluations...');
       await storage.clearTrialConversations(trialId);
       await storage.clearTrialEvaluations(trialId);
+      console.log('Trial data cleared successfully');
       
       res.json({ success: true });
     } catch (error) {
