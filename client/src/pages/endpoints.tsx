@@ -6,12 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { EndpointForm } from "@/components/endpoint/EndpointForm";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Plus, Server, CheckCircle, XCircle, Clock } from "lucide-react";
 import type { Endpoint } from "@shared/schema";
 
 export default function Endpoints() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingEndpoint, setEditingEndpoint] = useState<Endpoint | null>(null);
+  const { toast } = useToast();
 
   const { data: endpoints = [], isLoading } = useQuery<Endpoint[]>({
     queryKey: ['/api/endpoints']
@@ -22,8 +24,21 @@ export default function Endpoints() {
       const response = await apiRequest('POST', `/api/endpoints/${id}/test`);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data, endpointId) => {
       queryClient.invalidateQueries({ queryKey: ['/api/endpoints'] });
+      const endpoint = endpoints.find(e => e.id === endpointId);
+      toast({
+        title: "Test successful",
+        description: `${endpoint?.name || 'Endpoint'} responded in ${data.responseTime || 'unknown'}ms`
+      });
+    },
+    onError: (error, endpointId) => {
+      const endpoint = endpoints.find(e => e.id === endpointId);
+      toast({
+        title: "Test failed",
+        description: `${endpoint?.name || 'Endpoint'} is not responding properly`,
+        variant: "destructive"
+      });
     }
   });
 

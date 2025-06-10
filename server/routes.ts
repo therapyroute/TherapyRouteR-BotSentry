@@ -808,6 +808,32 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Update trial
+  app.put('/api/trials/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const trial = await storage.getTrial(id);
+      
+      if (!trial) {
+        return res.status(404).json({ error: 'Trial not found' });
+      }
+
+      if (trial.status === 'running') {
+        return res.status(400).json({ error: 'Cannot update running trial' });
+      }
+
+      const updatedTrial = await storage.updateTrial(id, req.body);
+      if (!updatedTrial) {
+        return res.status(404).json({ error: 'Trial not found' });
+      }
+
+      res.json(updatedTrial);
+    } catch (error) {
+      console.error('Error updating trial:', error);
+      res.status(500).json({ error: 'Failed to update trial' });
+    }
+  });
+
   // Start trial
   app.post('/api/trials/:id/start', async (req: Request, res: Response) => {
     try {

@@ -431,15 +431,18 @@ export default function TrialsPage() {
             </ScrollArea>
 
             <div className="flex-shrink-0 flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3 pt-4 border-t bg-white">
-              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} className="w-full sm:w-auto">
+              <Button variant="outline" onClick={resetForm} className="w-full sm:w-auto">
                 Cancel
               </Button>
               <Button 
-                onClick={() => createTrialMutation.mutate(newTrial)}
-                disabled={!isFormValid() || createTrialMutation.isPending}
+                onClick={handleSubmitTrial}
+                disabled={!isFormValid() || createTrialMutation.isPending || updateTrialMutation.isPending}
                 className="w-full sm:w-auto"
               >
-                {createTrialMutation.isPending ? 'Creating...' : 'Create Trial'}
+                {(createTrialMutation.isPending || updateTrialMutation.isPending) ? 
+                  (editingTrial ? 'Updating...' : 'Creating...') : 
+                  (editingTrial ? 'Update Trial' : 'Create Trial')
+                }
               </Button>
             </div>
           </DialogContent>
