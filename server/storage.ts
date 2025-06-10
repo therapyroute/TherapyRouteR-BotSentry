@@ -780,6 +780,9 @@ export class SqliteStorage implements IStorage {
         // Ensure only primitive values are passed to SQLite
         if (typeof value === 'object' && value !== null) {
           values.push(JSON.stringify(value));
+        } else if (typeof value === 'boolean') {
+          // Convert boolean to integer for SQLite
+          values.push(value ? 1 : 0);
         } else {
           values.push(value);
         }
