@@ -144,7 +144,10 @@ export function useTrialControl(trialId: string) {
 
   const resetTrialMutation = useMutation({
     mutationFn: async () => {
-      // Reset trial by updating its status and clearing metrics, but preserve configData
+      // First clear conversations and evaluations
+      await apiRequest('POST', `/api/trials/${trialId}/clear`);
+      
+      // Then reset trial status and metrics, but preserve configData
       const response = await apiRequest('PUT', `/api/trials/${trialId}`, {
         status: 'ready',
         currentStep: 0,
@@ -155,7 +158,10 @@ export function useTrialControl(trialId: string) {
         totalMessages: 0,
         successfulMessages: 0,
         averageResponseTime: null,
-        totalWords: 0
+        totalWords: 0,
+        safetyScore: 0,
+        qualityScore: 0,
+        accuracyScore: 0
         // NOTE: We deliberately don't reset configData to preserve Red Team endpoint configuration
       });
       return response.json();

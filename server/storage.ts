@@ -1142,6 +1142,14 @@ export class SqliteStorage implements IStorage {
       this.db.prepare(`UPDATE trials SET ${setParts.join(', ')} WHERE id = ?`).run(...values);
     }
   }
+
+  async clearTrialConversations(trialId: string): Promise<void> {
+    this.db.prepare('DELETE FROM conversations WHERE trial_id = ?').run(trialId);
+  }
+
+  async clearTrialEvaluations(trialId: string): Promise<void> {
+    this.db.prepare('DELETE FROM evaluations WHERE trial_id = ?').run(trialId);
+  }
 }
 
 export const storage = new SqliteStorage();
