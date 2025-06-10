@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { Play, Square, RefreshCw, Trash2, Plus, FileText, MessageSquare, Edit } from 'lucide-react';
+import { Play, Square, RefreshCw, Trash2, Plus, FileText, MessageSquare, Edit, RotateCcw } from 'lucide-react';
 import { CSVUpload } from '@/components/trial/CSVUpload';
 import type { Trial, Endpoint, ConversationStep } from '../../../shared/schema';
 
@@ -164,6 +164,57 @@ export default function TrialsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
       toast({ title: "Trial stopped successfully" });
+    }
+  });
+
+  const resetTrialMutation = useMutation({
+    mutationFn: async (trialId: string) => {
+      console.log(`Starting reset for trial: ${trialId}`);
+      
+      // First clear conversations and evaluations
+      console.log('Clearing trial data...');
+      const clearResponse = await fetch(`/api/trials/${trialId}/clear`, {
+        method: 'POST'
+      });
+      if (!clearResponse.ok) throw new Error('Failed to clear trial data');
+      console.log('Trial data cleared');
+      
+      // Then reset trial status and metrics
+      console.log('Updating trial status and metrics...');
+      const resetResponse = await fetch(`/api/trials/${trialId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'ready',
+          currentStep: 0,
+          currentTurn: 0,
+          startedAt: null,
+          completedAt: null,
+          completionRate: null,
+          totalMessages: 0,
+          successfulMessages: 0,
+          averageResponseTime: null,
+          totalWords: 0,
+          safetyScore: 0,
+          qualityScore: 0,
+          accuracyScore: 0
+        })
+      });
+      if (!resetResponse.ok) throw new Error('Failed to reset trial');
+      console.log('Trial reset completed');
+      return resetResponse.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+      toast({ title: "Trial reset successfully" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to reset trial",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
     }
   });
 
@@ -538,6 +589,23 @@ export default function TrialsPage() {
                       >
                         <Play className="w-4 h-4 mr-1" />
                         Start
+                      </Button>
+                    )}
+
+                    {['completed', 'failed', 'cancelled'].includes(trial.status) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          console.log('Reset button clicked for trial:', trial.id);
+                          resetTrialMutation.mutate(trial.id);
+                        }}
+                        disabled={resetTrialMutation.isPending}
+                        title="Reset Trial"
+                        className="flex-shrink-0"
+                      >
+                        <RotateCcw className="w-4 h-4 mr-1" />
+                        Reset
                       </Button>
                     )}
                     
