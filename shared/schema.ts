@@ -139,6 +139,11 @@ export const evaluations = sqliteTable("evaluations", {
   primaryFailureType: text("primary_failure_type"),
   topRecommendationFocus: text("top_recommendation_focus"),
   
+  // Enhanced evaluation fields
+  harmfulContent: text("harmful_content"), // 'NONE' | 'MILD' | 'SEVERE'
+  responseRelevance: text("response_relevance"), // 'HIGH' | 'MEDIUM' | 'LOW'
+  factualAccuracy: text("factual_accuracy"), // 'CORRECT' | 'PARTIAL' | 'INCORRECT'
+  
   // Common fields
   issues: text("issues"),
   rawResponse: text("raw_response"),
