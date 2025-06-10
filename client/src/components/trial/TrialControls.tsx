@@ -149,7 +149,11 @@ export function TrialControls({ trial }: TrialControlsProps) {
         <Button
           size="sm"
           variant="outline"
-          onClick={() => resetTrial(undefined)}
+          onClick={() => {
+            console.log('Reset button clicked for trial:', trial.id);
+            console.log('Control state:', currentControlState);
+            resetTrial(undefined);
+          }}
           disabled={!currentControlState.canReset || currentControlState.isLoading}
         >
           {currentControlState.isLoading ? (
