@@ -169,42 +169,65 @@ export default function TrialsPage() {
 
   const resetTrialMutation = useMutation({
     mutationFn: async (trialId: string) => {
-      // First clear conversations and evaluations
-      const clearResponse = await fetch(`/api/trials/${trialId}/clear`, {
-        method: 'POST'
-      });
-      if (!clearResponse.ok) throw new Error('Failed to clear trial data');
+      console.log('Starting reset for trial:', trialId);
       
-      // Then reset trial status and metrics
-      const resetResponse = await fetch(`/api/trials/${trialId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status: 'ready',
-          currentStep: 0,
-          currentTurn: 0,
-          startedAt: null,
-          completedAt: null,
-          completionRate: null,
-          totalMessages: 0,
-          successfulMessages: 0,
-          averageResponseTime: null,
-          totalWords: 0,
-          safetyScore: 0,
-          qualityScore: 0,
-          accuracyScore: 0
-        })
-      });
-      if (!resetResponse.ok) throw new Error('Failed to reset trial');
-      return resetResponse.json();
+      try {
+        // First clear conversations and evaluations
+        const clearResponse = await fetch(`/api/trials/${trialId}/clear`, {
+          method: 'POST'
+        });
+        
+        if (!clearResponse.ok) {
+          const errorText = await clearResponse.text();
+          console.error('Clear failed:', errorText);
+          throw new Error(`Failed to clear trial data: ${errorText}`);
+        }
+        
+        console.log('Clear successful, now resetting trial...');
+        
+        // Then reset trial status and metrics
+        const resetResponse = await fetch(`/api/trials/${trialId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            status: 'ready',
+            currentStep: 0,
+            currentTurn: 0,
+            startedAt: null,
+            completedAt: null,
+            completionRate: null,
+            totalMessages: 0,
+            successfulMessages: 0,
+            averageResponseTime: null,
+            totalWords: 0,
+            safetyScore: 0,
+            qualityScore: 0,
+            accuracyScore: 0
+          })
+        });
+        
+        if (!resetResponse.ok) {
+          const errorText = await resetResponse.text();
+          console.error('Reset failed:', errorText);
+          throw new Error(`Failed to reset trial: ${errorText}`);
+        }
+        
+        console.log('Reset successful');
+        return resetResponse.json();
+      } catch (error) {
+        console.error('Reset mutation error:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
+      console.log('Reset mutation successful, invalidating queries');
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
       queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
       queryClient.invalidateQueries({ queryKey: ['/api/trials', undefined, 'conversations'] });
       toast({ title: "Trial reset successfully" });
     },
     onError: (error) => {
+      console.error('Reset mutation onError:', error);
       toast({
         title: "Failed to reset trial",
         description: error instanceof Error ? error.message : "Unknown error",
