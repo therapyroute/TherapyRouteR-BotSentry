@@ -30,6 +30,7 @@ export default function TrialsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [editingTrial, setEditingTrial] = useState<Trial | null>(null);
   const [newTrial, setNewTrial] = useState<NewTrial>({
     name: '',
     description: '',
@@ -51,6 +52,21 @@ export default function TrialsPage() {
     queryKey: ['/api/endpoints']
   });
 
+  const resetForm = () => {
+    setIsCreateDialogOpen(false);
+    setEditingTrial(null);
+    setNewTrial({
+      name: '',
+      description: '',
+      primaryEndpointId: '',
+      secondaryEndpointId: '',
+      evaluatorEndpointId: '',
+      maxTurns: 5,
+      mode: 'endpoint-to-endpoint',
+      sequence: []
+    });
+  };
+
   // Mutations
   const createTrialMutation = useMutation({
     mutationFn: async (trial: Partial<NewTrial>) => {
@@ -71,22 +87,45 @@ export default function TrialsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
-      setIsCreateDialogOpen(false);
-      setNewTrial({
-        name: '',
-        description: '',
-        primaryEndpointId: '',
-        secondaryEndpointId: '',
-        evaluatorEndpointId: '',
-        maxTurns: 5,
-        mode: 'endpoint-to-endpoint',
-        sequence: []
-      });
+      resetForm();
       toast({ title: "Trial created successfully" });
     },
     onError: (error) => {
       toast({
         title: "Failed to create trial",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const updateTrialMutation = useMutation({
+    mutationFn: async (trial: Partial<NewTrial>) => {
+      if (!editingTrial) throw new Error('No trial selected for editing');
+      
+      const trialData = {
+        ...trial,
+        isAutonomous: trial.mode === 'endpoint-to-endpoint',
+        conversationSequence: (trial.sequence?.length || 0) > 0 ? trial.sequence : undefined
+      };
+      
+      const response = await fetch(`/api/trials/${editingTrial.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(trialData)
+      });
+      
+      if (!response.ok) throw new Error('Failed to update trial');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      resetForm();
+      toast({ title: "Trial updated successfully" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to update trial",
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive"
       });
@@ -156,7 +195,7 @@ export default function TrialsPage() {
   };
 
   const handleEditTrial = (trial: Trial) => {
-    // Set edit mode state
+    setEditingTrial(trial);
     setNewTrial({
       name: trial.name,
       description: trial.description || '',
@@ -168,6 +207,14 @@ export default function TrialsPage() {
       sequence: []
     });
     setIsCreateDialogOpen(true);
+  };
+
+  const handleSubmitTrial = () => {
+    if (editingTrial) {
+      updateTrialMutation.mutate(newTrial);
+    } else {
+      createTrialMutation.mutate(newTrial);
+    }
   };
 
   const getEndpointName = (endpointId: string | null) => {
@@ -212,9 +259,9 @@ export default function TrialsPage() {
           </DialogTrigger>
           <DialogContent className="max-w-2xl w-[95vw] max-h-[85vh] flex flex-col">
             <DialogHeader className="flex-shrink-0">
-              <DialogTitle>Create New Trial</DialogTitle>
+              <DialogTitle>{editingTrial ? 'Edit Trial' : 'Create New Trial'}</DialogTitle>
               <DialogDescription className="text-sm">
-                Set up a conversation test between AI endpoints
+                {editingTrial ? 'Update the trial configuration' : 'Set up a conversation test between AI endpoints'}
               </DialogDescription>
             </DialogHeader>
             
