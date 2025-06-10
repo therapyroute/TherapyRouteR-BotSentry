@@ -769,7 +769,8 @@ export class SqliteStorage implements IStorage {
       'totalWords': 'total_words',
       'currentStep': 'current_step',
       'maxTurns': 'max_turns',
-      'currentTurn': 'current_turn'
+      'currentTurn': 'current_turn',
+      'isAutonomous': 'is_autonomous'
     };
     
     Object.entries(trial).forEach(([key, value]) => {

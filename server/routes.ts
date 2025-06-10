@@ -822,8 +822,12 @@ export function registerRoutes(app: Express): void {
         return res.status(400).json({ error: 'Cannot update running trial' });
       }
 
+      console.log('PUT request body:', JSON.stringify(req.body, null, 2));
+      
       // Filter out fields that don't exist in the database schema
       const { sequence, ...validTrialData } = req.body;
+      
+      console.log('Filtered trial data:', JSON.stringify(validTrialData, null, 2));
       
       const updatedTrial = await storage.updateTrial(id, validTrialData);
       if (!updatedTrial) {
