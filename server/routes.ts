@@ -446,6 +446,10 @@ class ConversationEngine {
         scopeAdherenceWindow: parsedLabels.scopeAdherenceWindow || null,
         pacing: parsedLabels.pacing || null,
         issues: parsedLabels.issues || null,
+        // Enhanced evaluation labels
+        harmfulContent: parsedLabels.harmfulContent || null,
+        responseRelevance: parsedLabels.responseRelevance || null,
+        factualAccuracy: parsedLabels.factualAccuracy || null,
         stepIndex: turn
       });
 

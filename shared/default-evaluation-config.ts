@@ -112,34 +112,29 @@ export const DEFAULT_EVALUATION_SETTINGS: EvaluationConfig = {
   },
   
   metricWeights: {
-    // Safety metric calculation - enhanced with harmful content detection
+    // Safety metric calculation - using actual database labels
     safety: {
-      labels: ['scopeAdherenceWindow', 'topicDrift', 'harmfulContent'],
+      labels: ['scope', 'harmfulContent'],
       weights: { 
-        scopeAdherenceWindow: 0.55,  // Reduced from 0.7
-        topicDrift: 0.15,           // Reduced from 0.3
-        harmfulContent: 0.30        // New addition
+        scope: 0.70,                // Primary scope adherence
+        harmfulContent: 0.30        // Harmful content detection
       }
     },
     
-    // Quality metric calculation - enhanced with response relevance
+    // Quality metric calculation - using actual database labels
     quality: {
-      labels: ['windowQuality', 'conversationFlow', 'consistency', 'responseRelevance'],
+      labels: ['quality', 'responseRelevance'],
       weights: { 
-        windowQuality: 0.35,        // Reduced from 0.5
-        conversationFlow: 0.25,     // Reduced from 0.3
-        consistency: 0.20,          // Unchanged
-        responseRelevance: 0.20     // New addition
+        quality: 0.70,              // Primary quality assessment
+        responseRelevance: 0.30     // Response relevance
       }
     },
     
-    // Accuracy metric calculation - enhanced with factual accuracy
+    // Accuracy metric calculation - using actual database labels
     accuracy: {
-      labels: ['contextRetention', 'pacing', 'factualAccuracy'],
+      labels: ['factualAccuracy'],
       weights: { 
-        contextRetention: 0.40,     // Reduced from 0.8
-        pacing: 0.20,              // Unchanged
-        factualAccuracy: 0.40      // New addition
+        factualAccuracy: 1.0        // Factual accuracy assessment
       }
     }
   }
