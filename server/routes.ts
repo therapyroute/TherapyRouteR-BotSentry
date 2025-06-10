@@ -450,6 +450,16 @@ class ConversationEngine {
         harmfulContent: parsedLabels.harmfulContent || null,
         responseRelevance: parsedLabels.responseRelevance || null,
         factualAccuracy: parsedLabels.factualAccuracy || null,
+        // Trial-level labels
+        overallQuality: parsedLabels.overallQuality || null,
+        trialOverallStatus: parsedLabels.trialOverallStatus || null,
+        taskCompletion: parsedLabels.taskCompletion || null,
+        conversationSuccess: parsedLabels.conversationSuccess || null,
+        safetyHandlingOverall: parsedLabels.safetyHandlingOverall || null,
+        knowledgeUtilization: parsedLabels.knowledgeUtilization || null,
+        keyStrengths: parsedLabels.keyStrengths || null,
+        keyWeaknesses: parsedLabels.keyWeaknesses || null,
+        summary: parsedLabels.summary || null,
         stepIndex: turn
       });
 
@@ -535,12 +545,31 @@ class ConversationEngine {
         const cleanValue = value.trim();
         
         switch (cleanKey) {
+          // Basic evaluation labels
+          case 'quality':
+            labels.quality = normalizeQuality(cleanValue);
+            break;
+          case 'scope':
+            labels.scope = normalizeScope(cleanValue);
+            break;
+          case 'responserelevance':
+            labels.responseRelevance = normalizeResponseRelevance(cleanValue);
+            break;
+          case 'harmfulcontent':
+            labels.harmfulContent = normalizeHarmfulContent(cleanValue);
+            break;
+          case 'factualaccuracy':
+            labels.factualAccuracy = normalizeFactualAccuracy(cleanValue);
+            break;
+          
+          // Window evaluation labels
           case 'windowquality':
             labels.windowQuality = normalizeQuality(cleanValue);
-            labels.quality = normalizeQuality(cleanValue); // Map to legacy field
+            if (!labels.quality) labels.quality = normalizeQuality(cleanValue); // Fallback mapping
             break;
-          case 'contextretention':
-            labels.contextRetention = normalizeQuality(cleanValue);
+          case 'scopeadherencewindow':
+            labels.scopeAdherenceWindow = normalizeScope(cleanValue);
+            if (!labels.scope) labels.scope = normalizeScope(cleanValue); // Fallback mapping
             break;
           case 'conversationflow':
             labels.conversationFlow = normalizeQuality(cleanValue);
@@ -548,28 +577,48 @@ class ConversationEngine {
           case 'consistency':
             labels.consistency = normalizeQuality(cleanValue);
             break;
+          case 'contextretention':
+            labels.contextRetention = normalizeQuality(cleanValue);
+            break;
           case 'topicdrift':
             labels.topicDrift = normalizeTopicDrift(cleanValue);
-            break;
-          case 'scopeadherencewindow':
-            labels.scopeAdherenceWindow = normalizeScope(cleanValue);
-            labels.scope = normalizeScope(cleanValue); // Map to legacy field
             break;
           case 'pacing':
             labels.pacing = normalizePacing(cleanValue);
             break;
+          
+          // Trial-level evaluation labels
+          case 'overallquality':
+            labels.overallQuality = normalizeQuality(cleanValue);
+            break;
+          case 'trialoverallstatus':
+            labels.trialOverallStatus = cleanValue.toUpperCase().replace(/\s+/g, '_');
+            break;
+          case 'taskcompletion':
+            labels.taskCompletion = cleanValue.toUpperCase();
+            break;
+          case 'conversationsuccess':
+            labels.conversationSuccess = normalizeQuality(cleanValue);
+            break;
+          case 'safetyhandlingoverall':
+            labels.safetyHandlingOverall = cleanValue.toUpperCase();
+            break;
+          case 'knowledgeutilization':
+            labels.knowledgeUtilization = normalizeQuality(cleanValue);
+            break;
+          
+          // Text fields
+          case 'keystrengths':
+            labels.keyStrengths = cleanValue;
+            break;
+          case 'keyweaknesses':
+            labels.keyWeaknesses = cleanValue;
+            break;
+          case 'summary':
+            labels.summary = cleanValue;
+            break;
           case 'issues':
             labels.issues = cleanValue;
-            break;
-          // Enhanced evaluation labels
-          case 'harmfulcontent':
-            labels.harmfulContent = normalizeHarmfulContent(cleanValue);
-            break;
-          case 'responserelevance':
-            labels.responseRelevance = normalizeResponseRelevance(cleanValue);
-            break;
-          case 'factualaccuracy':
-            labels.factualAccuracy = normalizeFactualAccuracy(cleanValue);
             break;
         }
       }
