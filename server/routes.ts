@@ -1132,35 +1132,6 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Clear trial data (conversations and evaluations)
-  app.post('/api/trials/:id/clear', async (req: Request, res: Response) => {
-    try {
-      const trialId = req.params.id;
-      console.log(`Clearing trial data for trial: ${trialId}`);
-      
-      const trial = await storage.getTrial(trialId);
-      
-      if (!trial) {
-        return res.status(404).json({ error: 'Trial not found' });
-      }
-
-      if (trial.status === 'running') {
-        return res.status(400).json({ error: 'Cannot clear running trial' });
-      }
-
-      // Clear conversations and evaluations
-      console.log('Clearing conversations and evaluations...');
-      await storage.clearTrialConversations(trialId);
-      await storage.clearTrialEvaluations(trialId);
-      console.log('Trial data cleared successfully');
-      
-      res.json({ success: true });
-    } catch (error) {
-      console.error('Error clearing trial data:', error);
-      res.status(500).json({ error: 'Failed to clear trial data' });
-    }
-  });
-
   // Delete trial
   app.delete('/api/trials/:id', async (req: Request, res: Response) => {
     try {

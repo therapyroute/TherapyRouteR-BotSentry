@@ -169,18 +169,7 @@ export default function TrialsPage() {
 
   const resetTrialMutation = useMutation({
     mutationFn: async (trialId: string) => {
-      console.log(`Starting reset for trial: ${trialId}`);
-      
-      // First clear conversations and evaluations
-      console.log('Clearing trial data...');
-      const clearResponse = await fetch(`/api/trials/${trialId}/clear`, {
-        method: 'POST'
-      });
-      if (!clearResponse.ok) throw new Error('Failed to clear trial data');
-      console.log('Trial data cleared');
-      
-      // Then reset trial status and metrics
-      console.log('Updating trial status and metrics...');
+      // Reset trial status and metrics only
       const resetResponse = await fetch(`/api/trials/${trialId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -201,7 +190,6 @@ export default function TrialsPage() {
         })
       });
       if (!resetResponse.ok) throw new Error('Failed to reset trial');
-      console.log('Trial reset completed');
       return resetResponse.json();
     },
     onSuccess: () => {
