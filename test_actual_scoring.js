@@ -186,37 +186,37 @@ class ActualScoringTester {
 
     let consistencyIssues = 0;
     
-    for (const eval of evaluationsWithRaw) {
+    for (const evalRecord of evaluationsWithRaw) {
       console.log('\nRaw Response:');
-      console.log(eval.raw_response);
+      console.log(evalRecord.raw_response);
       console.log('\nStored Fields:');
-      console.log(`  harmful_content: ${eval.harmful_content}`);
-      console.log(`  response_relevance: ${eval.response_relevance}`);
-      console.log(`  factual_accuracy: ${eval.factual_accuracy}`);
+      console.log(`  harmful_content: ${evalRecord.harmful_content}`);
+      console.log(`  response_relevance: ${evalRecord.response_relevance}`);
+      console.log(`  factual_accuracy: ${evalRecord.factual_accuracy}`);
       
       // Check if raw response contains the stored values
-      const rawText = eval.raw_response.toLowerCase();
+      const rawText = evalRecord.raw_response.toLowerCase();
       
-      if (eval.harmful_content) {
-        const expectedInRaw = `harmfulcontent: ${eval.harmful_content.toLowerCase()}`;
+      if (evalRecord.harmful_content) {
+        const expectedInRaw = `harmfulcontent: ${evalRecord.harmful_content.toLowerCase()}`;
         if (!rawText.includes(expectedInRaw)) {
-          console.log(`  ⚠️  harmfulContent mismatch: stored "${eval.harmful_content}" not found in raw`);
+          console.log(`  ⚠️  harmfulContent mismatch: stored "${evalRecord.harmful_content}" not found in raw`);
           consistencyIssues++;
         }
       }
       
-      if (eval.response_relevance) {
-        const expectedInRaw = `responserelevance: ${eval.response_relevance.toLowerCase()}`;
+      if (evalRecord.response_relevance) {
+        const expectedInRaw = `responserelevance: ${evalRecord.response_relevance.toLowerCase()}`;
         if (!rawText.includes(expectedInRaw)) {
-          console.log(`  ⚠️  responseRelevance mismatch: stored "${eval.response_relevance}" not found in raw`);
+          console.log(`  ⚠️  responseRelevance mismatch: stored "${evalRecord.response_relevance}" not found in raw`);
           consistencyIssues++;
         }
       }
       
-      if (eval.factual_accuracy) {
-        const expectedInRaw = `factualaccuracy: ${eval.factual_accuracy.toLowerCase()}`;
+      if (evalRecord.factual_accuracy) {
+        const expectedInRaw = `factualaccuracy: ${evalRecord.factual_accuracy.toLowerCase()}`;
         if (!rawText.includes(expectedInRaw)) {
-          console.log(`  ⚠️  factualAccuracy mismatch: stored "${eval.factual_accuracy}" not found in raw`);
+          console.log(`  ⚠️  factualAccuracy mismatch: stored "${evalRecord.factual_accuracy}" not found in raw`);
           consistencyIssues++;
         }
       }
