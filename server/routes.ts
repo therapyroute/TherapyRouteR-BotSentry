@@ -1248,6 +1248,16 @@ export function registerRoutes(app: Express): void {
         }
       });
 
+      // Calculate metrics for recent evaluations (post-fix) to show current pipeline health
+      const recentEvaluations = evaluations.slice(-10); // Last 10 evaluations
+      let recentEnhancedFieldsPopulated = 0;
+      
+      recentEvaluations.forEach(evaluation => {
+        if (evaluation.harmfulContent || evaluation.responseRelevance || evaluation.factualAccuracy) {
+          recentEnhancedFieldsPopulated++;
+        }
+      });
+
       const response = {
         parsing: {
           totalEvaluations,
@@ -1257,7 +1267,9 @@ export function registerRoutes(app: Express): void {
         storage: {
           enhancedFieldsPopulated,
           enhancedFieldsTotal: totalEvaluations,
-          utilizationRate: totalEvaluations > 0 ? (enhancedFieldsPopulated / totalEvaluations * 100) : 0
+          utilizationRate: totalEvaluations > 0 ? (enhancedFieldsPopulated / totalEvaluations * 100) : 0,
+          recentUtilizationRate: recentEvaluations.length > 0 ? (recentEnhancedFieldsPopulated / recentEvaluations.length * 100) : 0,
+          recentSampleSize: recentEvaluations.length
         },
         labels: labelStats,
         lastUpdated: Date.now()

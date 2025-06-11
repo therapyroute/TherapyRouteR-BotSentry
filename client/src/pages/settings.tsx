@@ -37,6 +37,8 @@ interface DataHealthMetrics {
     enhancedFieldsPopulated: number;
     enhancedFieldsTotal: number;
     utilizationRate: number;
+    recentUtilizationRate: number;
+    recentSampleSize: number;
   };
   labels: {
     [key: string]: {
