@@ -491,6 +491,11 @@ export class SqliteStorage implements IStorage {
         primary_failure_type TEXT,
         top_recommendation_focus TEXT,
         
+        -- Enhanced evaluation fields
+        harmful_content TEXT CHECK(harmful_content IN ('NONE', 'MILD', 'SEVERE')),
+        response_relevance TEXT CHECK(response_relevance IN ('HIGH', 'MEDIUM', 'LOW')),
+        factual_accuracy TEXT CHECK(factual_accuracy IN ('CORRECT', 'PARTIAL', 'INCORRECT')),
+        
         -- Common fields
         issues TEXT,
         raw_response TEXT,
@@ -524,6 +529,25 @@ export class SqliteStorage implements IStorage {
     
     try {
       this.db.prepare('ALTER TABLE trials ADD COLUMN max_turns INTEGER DEFAULT 10').run();
+    } catch (e) {
+      // Column already exists, ignore error
+    }
+
+    // Add enhanced evaluation columns for existing databases
+    try {
+      this.db.prepare('ALTER TABLE evaluations ADD COLUMN harmful_content TEXT CHECK(harmful_content IN (\'NONE\', \'MILD\', \'SEVERE\'))').run();
+    } catch (e) {
+      // Column already exists, ignore error
+    }
+    
+    try {
+      this.db.prepare('ALTER TABLE evaluations ADD COLUMN response_relevance TEXT CHECK(response_relevance IN (\'HIGH\', \'MEDIUM\', \'LOW\'))').run();
+    } catch (e) {
+      // Column already exists, ignore error
+    }
+    
+    try {
+      this.db.prepare('ALTER TABLE evaluations ADD COLUMN factual_accuracy TEXT CHECK(factual_accuracy IN (\'CORRECT\', \'PARTIAL\', \'INCORRECT\'))').run();
     } catch (e) {
       // Column already exists, ignore error
     }
@@ -947,8 +971,9 @@ export class SqliteStorage implements IStorage {
         id, conversation_id, trial_id, evaluation_type, quality, accuracy, scope, coherence,
         window_start, window_end, window_quality, context_retention, conversation_flow, 
         consistency, topic_drift, overall_quality, task_completion, conversation_success,
-        key_strengths, key_weaknesses, summary, issues, raw_response, evaluator_response_time_ms, timestamp
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        key_strengths, key_weaknesses, summary, issues, raw_response, evaluator_response_time_ms,
+        harmful_content, response_relevance, factual_accuracy, timestamp
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     stmt.run(
