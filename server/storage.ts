@@ -945,7 +945,10 @@ export class SqliteStorage implements IStorage {
         keyStrengths: result.key_strengths,
         keyWeaknesses: result.key_weaknesses,
         rawResponse: result.raw_response,
-        evaluatorResponseTimeMs: result.evaluator_response_time_ms
+        evaluatorResponseTimeMs: result.evaluator_response_time_ms,
+        harmfulContent: result.harmful_content,
+        responseRelevance: result.response_relevance,
+        factualAccuracy: result.factual_accuracy
       } as Evaluation;
     }
     return undefined;

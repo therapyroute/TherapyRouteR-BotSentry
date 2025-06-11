@@ -113,6 +113,11 @@ export const EVALUATION_FIELD_MAP = {
   qualityNumericScore: 'quality_numeric_score',
   accuracyNumericScore: 'accuracy_numeric_score',
   
+  // Enhanced evaluation fields
+  harmfulContent: 'harmful_content',
+  responseRelevance: 'response_relevance',
+  factualAccuracy: 'factual_accuracy',
+  
   // Common fields
   issues: 'issues',
   rawResponse: 'raw_response',
