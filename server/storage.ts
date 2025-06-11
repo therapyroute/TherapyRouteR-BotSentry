@@ -770,7 +770,10 @@ export class SqliteStorage implements IStorage {
       'currentStep': 'current_step',
       'maxTurns': 'max_turns',
       'currentTurn': 'current_turn',
-      'isAutonomous': 'is_autonomous'
+      'isAutonomous': 'is_autonomous',
+      'safetyScore': 'safety_score',
+      'qualityScore': 'quality_score',
+      'accuracyScore': 'accuracy_score'
     };
     
     Object.entries(trial).forEach(([key, value]) => {
