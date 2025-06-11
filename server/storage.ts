@@ -1001,6 +1001,9 @@ export class SqliteStorage implements IStorage {
       evaluation.issues || null,
       evaluation.rawResponse || null,
       evaluation.evaluatorResponseTimeMs || null,
+      evaluation.harmfulContent || null,
+      evaluation.responseRelevance || null,
+      evaluation.factualAccuracy || null,
       now
     );
     return this.getEvaluation(id) as Promise<Evaluation>;
