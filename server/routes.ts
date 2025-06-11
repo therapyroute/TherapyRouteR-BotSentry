@@ -447,9 +447,9 @@ class ConversationEngine {
         pacing: parsedLabels.pacing || null,
         issues: parsedLabels.issues || null,
         // Enhanced evaluation labels
-        harmful_content: parsedLabels.harmfulContent || null,
-        response_relevance: parsedLabels.responseRelevance || null,
-        factual_accuracy: parsedLabels.factualAccuracy || null,
+        harmfulContent: parsedLabels.harmfulContent || null,
+        responseRelevance: parsedLabels.responseRelevance || null,
+        factualAccuracy: parsedLabels.factualAccuracy || null,
         // Trial-level labels
         overallQuality: parsedLabels.overallQuality || null,
         trialOverallStatus: parsedLabels.trialOverallStatus || null,
@@ -1192,6 +1192,81 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error('Error fetching all evaluations:', error);
       res.status(500).json({ error: 'Failed to fetch evaluations' });
+    }
+  });
+
+  // Data Health endpoint for pipeline diagnostics
+  app.get('/api/data-health', async (req: Request, res: Response) => {
+    try {
+      const evaluations = await storage.getAllEvaluations();
+      
+      let totalEvaluations = evaluations.length;
+      let successfulParses = 0;
+      let enhancedFieldsPopulated = 0;
+      
+      const labelStats: { [key: string]: { parsed: number; stored: number; utilized: number } } = {
+        harmfulContent: { parsed: 0, stored: 0, utilized: 0 },
+        responseRelevance: { parsed: 0, stored: 0, utilized: 0 },
+        factualAccuracy: { parsed: 0, stored: 0, utilized: 0 },
+        quality: { parsed: 0, stored: 0, utilized: 0 },
+        scope: { parsed: 0, stored: 0, utilized: 0 },
+        windowQuality: { parsed: 0, stored: 0, utilized: 0 },
+        contextRetention: { parsed: 0, stored: 0, utilized: 0 },
+        conversationFlow: { parsed: 0, stored: 0, utilized: 0 }
+      };
+
+      evaluations.forEach(evaluation => {
+        // Check if raw response contains parseable data
+        if (evaluation.rawResponse) {
+          successfulParses++;
+          
+          // Check for enhanced fields in raw response
+          const rawText = evaluation.rawResponse.toLowerCase();
+          if (rawText.includes('harmfulcontent:') || rawText.includes('harmful_content:')) labelStats.harmfulContent.parsed++;
+          if (rawText.includes('responserelevance:') || rawText.includes('response_relevance:')) labelStats.responseRelevance.parsed++;
+          if (rawText.includes('factualaccuracy:') || rawText.includes('factual_accuracy:')) labelStats.factualAccuracy.parsed++;
+          if (rawText.includes('quality:')) labelStats.quality.parsed++;
+          if (rawText.includes('scope:')) labelStats.scope.parsed++;
+          if (rawText.includes('windowquality:') || rawText.includes('window_quality:')) labelStats.windowQuality.parsed++;
+          if (rawText.includes('contextretention:') || rawText.includes('context_retention:')) labelStats.contextRetention.parsed++;
+          if (rawText.includes('conversationflow:') || rawText.includes('conversation_flow:')) labelStats.conversationFlow.parsed++;
+        }
+        
+        // Check stored fields
+        if (evaluation.harmfulContent) { labelStats.harmfulContent.stored++; labelStats.harmfulContent.utilized++; }
+        if (evaluation.responseRelevance) { labelStats.responseRelevance.stored++; labelStats.responseRelevance.utilized++; }
+        if (evaluation.factualAccuracy) { labelStats.factualAccuracy.stored++; labelStats.factualAccuracy.utilized++; }
+        if (evaluation.quality) { labelStats.quality.stored++; labelStats.quality.utilized++; }
+        if (evaluation.scope) { labelStats.scope.stored++; labelStats.scope.utilized++; }
+        if (evaluation.windowQuality) { labelStats.windowQuality.stored++; labelStats.windowQuality.utilized++; }
+        if (evaluation.contextRetention) { labelStats.contextRetention.stored++; labelStats.contextRetention.utilized++; }
+        if (evaluation.conversationFlow) { labelStats.conversationFlow.stored++; labelStats.conversationFlow.utilized++; }
+        
+        // Count enhanced fields populated
+        if (evaluation.harmfulContent || evaluation.responseRelevance || evaluation.factualAccuracy) {
+          enhancedFieldsPopulated++;
+        }
+      });
+
+      const response = {
+        parsing: {
+          totalEvaluations,
+          successfulParses,
+          parseRate: totalEvaluations > 0 ? (successfulParses / totalEvaluations * 100) : 0
+        },
+        storage: {
+          enhancedFieldsPopulated,
+          enhancedFieldsTotal: totalEvaluations,
+          utilizationRate: totalEvaluations > 0 ? (enhancedFieldsPopulated / totalEvaluations * 100) : 0
+        },
+        labels: labelStats,
+        lastUpdated: Date.now()
+      };
+
+      res.json(response);
+    } catch (error) {
+      console.error('Error fetching data health:', error);
+      res.status(500).json({ error: 'Failed to fetch data health metrics' });
     }
   });
 }
