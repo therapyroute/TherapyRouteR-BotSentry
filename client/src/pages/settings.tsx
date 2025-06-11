@@ -14,7 +14,8 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Save, RotateCcw, Target, Shield, Star, Cog, Plus, Trash2 } from "lucide-react";
+import { Save, RotateCcw, Target, Shield, Star, Cog, Plus, Trash2, Activity, AlertTriangle, CheckCircle, TrendingUp } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { DEFAULT_EVALUATION_SETTINGS } from "@shared/default-evaluation-config";
 import type { EvaluationSettings } from "@shared/schema";
 
@@ -24,6 +25,189 @@ interface NewLabel {
   safetyWeight: number;
   qualityWeight: number;
   accuracyWeight: number;
+}
+
+interface DataHealthMetrics {
+  parsing: {
+    totalEvaluations: number;
+    successfulParses: number;
+    parseRate: number;
+  };
+  storage: {
+    enhancedFieldsPopulated: number;
+    enhancedFieldsTotal: number;
+    utilizationRate: number;
+  };
+  labels: {
+    [key: string]: {
+      parsed: number;
+      stored: number;
+      utilized: number;
+    };
+  };
+  lastUpdated: number;
+}
+
+function DataHealthDashboard() {
+  const { data: healthData, isLoading } = useQuery<DataHealthMetrics>({
+    queryKey: ['/api/data-health'],
+    refetchInterval: 30000, // Refresh every 30 seconds
+  });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="w-5 h-5" />
+            Data Health Dashboard
+          </CardTitle>
+          <p className="text-sm text-gray-600">
+            Loading evaluation data utilization metrics...
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!healthData) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 text-amber-500" />
+            Data Health Dashboard
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8">
+            <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
+            <h3 className="text-lg font-medium text-gray-900 mb-1">No Data Available</h3>
+            <p className="text-gray-500">Unable to load evaluation data metrics.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const getStatusColor = (rate: number) => {
+    if (rate >= 80) return "text-green-600";
+    if (rate >= 50) return "text-amber-600";
+    return "text-red-600";
+  };
+
+  const getStatusIcon = (rate: number) => {
+    if (rate >= 80) return <CheckCircle className="w-4 h-4 text-green-600" />;
+    if (rate >= 50) return <AlertTriangle className="w-4 h-4 text-amber-600" />;
+    return <AlertTriangle className="w-4 h-4 text-red-600" />;
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="w-5 h-5" />
+            Data Health Dashboard
+          </CardTitle>
+          <p className="text-sm text-gray-600">
+            Real-time evaluation data utilization and storage pipeline metrics
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Overall Health Summary */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="border rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Parse Rate</span>
+                {getStatusIcon(healthData.parsing.parseRate)}
+              </div>
+              <div className="text-2xl font-bold text-gray-900">
+                {healthData.parsing.parseRate}%
+              </div>
+              <div className="text-xs text-gray-500">
+                {healthData.parsing.successfulParses}/{healthData.parsing.totalEvaluations} evaluations
+              </div>
+            </div>
+            
+            <div className="border rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Data Utilization</span>
+                {getStatusIcon(healthData.storage.utilizationRate)}
+              </div>
+              <div className={`text-2xl font-bold ${getStatusColor(healthData.storage.utilizationRate)}`}>
+                {healthData.storage.utilizationRate}%
+              </div>
+              <div className="text-xs text-gray-500">
+                {healthData.storage.enhancedFieldsPopulated}/{healthData.storage.enhancedFieldsTotal} enhanced fields
+              </div>
+            </div>
+            
+            <div className="border rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Total Evaluations</span>
+                <TrendingUp className="w-4 h-4 text-blue-600" />
+              </div>
+              <div className="text-2xl font-bold text-gray-900">
+                {healthData.parsing.totalEvaluations}
+              </div>
+              <div className="text-xs text-gray-500">
+                Last updated: {new Date(healthData.lastUpdated).toLocaleTimeString()}
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Label-by-Label Breakdown */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Label Utilization Breakdown</h3>
+            <div className="space-y-3">
+              {Object.entries(healthData.labels).map(([labelName, stats]) => {
+                const utilizationRate = stats.parsed > 0 ? Math.round((stats.stored / stats.parsed) * 100) : 0;
+                
+                return (
+                  <div key={labelName} className="border rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium capitalize">
+                          {labelName.replace(/([A-Z])/g, ' $1').trim()}
+                        </span>
+                        {stats.parsed === 0 ? (
+                          <Badge variant="secondary">Not Found</Badge>
+                        ) : stats.stored === 0 ? (
+                          <Badge variant="destructive">Storage Issue</Badge>
+                        ) : (
+                          <Badge variant="default">Working</Badge>
+                        )}
+                      </div>
+                      <span className={`text-sm font-medium ${getStatusColor(utilizationRate)}`}>
+                        {utilizationRate}%
+                      </span>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Progress value={utilizationRate} className="h-2" />
+                      <div className="flex justify-between text-xs text-gray-500">
+                        <span>Parsed: {stats.parsed}</span>
+                        <span>Stored: {stats.stored}</span>
+                        <span>Utilized: {stats.utilized}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 export default function Settings() {
@@ -278,6 +462,9 @@ export default function Settings() {
             </TabsTrigger>
             <TabsTrigger value="presets" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
               Saved Presets
+            </TabsTrigger>
+            <TabsTrigger value="data-health" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
+              Data Health
             </TabsTrigger>
           </TabsList>
         </div>
@@ -609,6 +796,10 @@ export default function Settings() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="data-health" className="space-y-6">
+          <DataHealthDashboard />
         </TabsContent>
       </Tabs>
     </div>
