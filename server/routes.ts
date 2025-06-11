@@ -447,9 +447,9 @@ class ConversationEngine {
         pacing: parsedLabels.pacing || null,
         issues: parsedLabels.issues || null,
         // Enhanced evaluation labels
-        harmfulContent: parsedLabels.harmfulContent || null,
-        responseRelevance: parsedLabels.responseRelevance || null,
-        factualAccuracy: parsedLabels.factualAccuracy || null,
+        harmful_content: parsedLabels.harmfulContent || null,
+        response_relevance: parsedLabels.responseRelevance || null,
+        factual_accuracy: parsedLabels.factualAccuracy || null,
         // Trial-level labels
         overallQuality: parsedLabels.overallQuality || null,
         trialOverallStatus: parsedLabels.trialOverallStatus || null,
