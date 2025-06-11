@@ -210,7 +210,7 @@ function DataHealthDashboard() {
   );
 }
 
-export default function Settings() {
+function Settings() {
   const { toast } = useToast();
   const [activeConfig, setActiveConfig] = useState(DEFAULT_EVALUATION_SETTINGS);
   const [configName, setConfigName] = useState("Default Configuration");
@@ -805,3 +805,5 @@ export default function Settings() {
     </div>
   );
 }
+
+export default Settings;
