@@ -221,19 +221,19 @@ body {
 
 /* Component-specific styles */
 .conversation-bubble {
-  @apply rounded-lg p-3 max-w-[85%] text-sm;
+  @apply rounded-lg p-3 w-full text-sm;
 }
 
 .conversation-bubble.user {
-  @apply bg-primary text-primary-foreground ml-auto;
+  @apply bg-primary text-primary-foreground;
 }
 
 .conversation-bubble.assistant {
-  @apply bg-muted text-muted-foreground mr-auto;
+  @apply bg-muted text-muted-foreground;
 }
 
 .conversation-bubble.system {
-  @apply bg-secondary text-secondary-foreground mx-auto text-center;
+  @apply bg-secondary text-secondary-foreground text-center;
 }
 
 /* Progress bars */

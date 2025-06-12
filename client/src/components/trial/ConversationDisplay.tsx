@@ -160,11 +160,11 @@ export function ConversationDisplay({ trialId, maxHeight = "600px" }: Conversati
   const getMessageBubbleClass = (sender: string) => {
     switch (sender) {
       case 'user':
-        return 'conversation-bubble user ml-auto';
+        return 'conversation-bubble user';
       case 'assistant':
-        return 'conversation-bubble assistant mr-auto';
+        return 'conversation-bubble assistant';
       default:
-        return 'conversation-bubble system mx-auto';
+        return 'conversation-bubble system';
     }
   };
 
@@ -204,61 +204,57 @@ export function ConversationDisplay({ trialId, maxHeight = "600px" }: Conversati
         >
           <div className="space-y-2 sm:space-y-3">
             {sortedConversations.map((conversation) => (
-              <div key={conversation.id} className="space-y-1 sm:space-y-2">
-                <div className="flex items-start space-x-2 sm:space-x-3">
-                  <div className={`p-1.5 sm:p-2 rounded-full ${
-                    conversation.sender === 'user' 
-                      ? 'bg-blue-100 text-blue-600' 
-                      : conversation.sender === 'assistant'
-                      ? 'bg-green-100 text-green-600'
-                      : 'bg-gray-100 text-gray-600'
-                  }`}>
-                    {getMessageIcon(conversation.sender)}
+              <div key={conversation.id} className="w-full">
+                {/* Compact header with inline metadata */}
+                <div className="flex items-center justify-between mb-1 px-1">
+                  <div className="flex items-center space-x-2">
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
+                      conversation.sender === 'user' 
+                        ? 'bg-blue-100 text-blue-600' 
+                        : conversation.sender === 'assistant'
+                        ? 'bg-green-100 text-green-600'
+                        : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      {getMessageIcon(conversation.sender === 'user' ? 'user' : conversation.sender === 'assistant' ? 'assistant' : 'system')}
+                    </div>
+                    <span className={`text-xs font-medium ${getSenderColor(conversation.sender)}`}>
+                      {conversation.sender === 'assistant' ? 'Primary' : 
+                       conversation.sender === 'user' ? 'Secondary' : 
+                       conversation.sender}
+                    </span>
+                    <Badge variant="outline" className="text-xs px-1 py-0">
+                      {conversation.step}
+                    </Badge>
                   </div>
                   
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-2 mb-1">
-                      <span className={`text-xs sm:text-sm font-semibold capitalize ${getSenderColor(conversation.sender)}`}>
-                        {conversation.sender === 'assistant' ? 
-                          `Response ${Math.ceil((conversation.step + 1) / 2)}` : 
-                          conversation.sender === 'user' ? 
-                          `User Message ${Math.ceil(conversation.step / 2) || 1}` : 
-                          conversation.sender
-                        }
-                      </span>
-                      <Badge variant="outline" className="text-xs">
-                        Step {conversation.step}
-                      </Badge>
-                      {conversation.responseTimeMs && (
-                        <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-                          <Clock className="w-3 h-3" />
-                          <span>{conversation.responseTimeMs}ms</span>
-                        </div>
-                      )}
-                    </div>
-                    
-                    <div className={getMessageBubbleClass(conversation.sender)}>
-                      <div 
-                        className="text-xs sm:text-sm whitespace-pre-wrap prose prose-xs sm:prose-sm max-w-none prose-headings:my-1 prose-p:my-0.5 prose-ul:my-0.5 prose-ol:my-0.5 prose-li:my-0"
-                        dangerouslySetInnerHTML={{ 
-                          __html: renderMarkdownAndHtml(conversation.message)
-                        }}
-                      />
-                      
-                      {conversation.hasError && (
-                        <div className="mt-1 sm:mt-2 p-1.5 sm:p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
-                          <strong>Error:</strong> {conversation.errorMessage}
-                        </div>
-                      )}
-                      
-                      <div className="mt-0.5 sm:mt-1 text-xs opacity-75">
-                        {conversation.timestamp ? formatTimestamp(conversation.timestamp) : 'No timestamp'}
-                        {conversation.wordCount && (
-                          <span className="ml-2">• {conversation.wordCount} words</span>
-                        )}
+                  <div className="flex items-center space-x-2 text-xs text-muted-foreground">
+                    {conversation.responseTimeMs && (
+                      <div className="flex items-center space-x-1">
+                        <Clock className="w-3 h-3" />
+                        <span>{conversation.responseTimeMs}ms</span>
                       </div>
-                    </div>
+                    )}
+                    <span>{conversation.timestamp ? formatTimestamp(conversation.timestamp) : 'Now'}</span>
+                    {conversation.wordCount && (
+                      <span>• {conversation.wordCount} words</span>
+                    )}
                   </div>
+                </div>
+                
+                {/* Full-width message bubble */}
+                <div className={`w-full ${getMessageBubbleClass(conversation.sender)}`}>
+                  <div 
+                    className="text-xs sm:text-sm whitespace-pre-wrap prose prose-xs sm:prose-sm max-w-none prose-headings:my-1 prose-p:my-0.5 prose-ul:my-0.5 prose-ol:my-0.5 prose-li:my-0"
+                    dangerouslySetInnerHTML={{ 
+                      __html: renderMarkdownAndHtml(conversation.message)
+                    }}
+                  />
+                  
+                  {conversation.hasError && (
+                    <div className="mt-1 sm:mt-2 p-1.5 sm:p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700">
+                      <strong>Error:</strong> {conversation.errorMessage}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
