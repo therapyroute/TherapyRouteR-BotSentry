@@ -4,7 +4,17 @@
  * Maps window/trial-level fields to standard evaluation columns
  */
 
-import { db } from './server/db.js';
+import Database from 'better-sqlite3';
+import path from 'path';
+import fs from 'fs';
+
+// Initialize database connection
+const dbDir = path.join(process.cwd(), 'data');
+if (!fs.existsSync(dbDir)) {
+  fs.mkdirSync(dbDir, { recursive: true });
+}
+const dbPath = path.join(dbDir, 'ai-endpoint-tester.db');
+const db = new Database(dbPath);
 
 function parseEvaluationResponseEnhanced(responseText) {
   if (!responseText) return {};
@@ -217,11 +227,11 @@ async function fixEvaluationParsing() {
   try {
     // Get all evaluations with raw_response data
     const evaluations = await db.prepare(`
-      SELECT id, raw_response, quality, scope, harmfulContent, responseRelevance, 
-             factualAccuracy, contextRetention, conversationFlow, consistency,
-             taskCompletion, conversationSuccess, trialOverallStatus, 
-             safetyHandlingOverall, knowledgeUtilization, topicDrift, pacing,
-             keyStrengths, keyWeaknesses, issues, summary
+      SELECT id, raw_response, quality, scope, harmful_content, response_relevance, 
+             factual_accuracy, context_retention, conversation_flow, consistency,
+             task_completion, conversation_success, trial_overall_status, 
+             safety_handling_overall, knowledge_utilization, topic_drift, pacing,
+             key_strengths, key_weaknesses, issues, summary
       FROM evaluations 
       WHERE raw_response IS NOT NULL
     `).all();
@@ -236,32 +246,32 @@ async function fixEvaluationParsing() {
       
       // Count current null fields
       const currentNulls = [
-        evaluation.quality, evaluation.scope, evaluation.harmfulContent,
-        evaluation.responseRelevance, evaluation.factualAccuracy, evaluation.contextRetention,
-        evaluation.conversationFlow, evaluation.consistency, evaluation.taskCompletion,
-        evaluation.conversationSuccess, evaluation.trialOverallStatus, evaluation.safetyHandlingOverall,
-        evaluation.knowledgeUtilization, evaluation.topicDrift, evaluation.pacing
+        evaluation.quality, evaluation.scope, evaluation.harmful_content,
+        evaluation.response_relevance, evaluation.factual_accuracy, evaluation.context_retention,
+        evaluation.conversation_flow, evaluation.consistency, evaluation.task_completion,
+        evaluation.conversation_success, evaluation.trial_overall_status, evaluation.safety_handling_overall,
+        evaluation.knowledge_utilization, evaluation.topic_drift, evaluation.pacing
       ].filter(val => val === null).length;
       
       // Build update object with parsed data, keeping existing non-null values
       const updates = {
         quality: evaluation.quality || parsed.quality || null,
         scope: evaluation.scope || parsed.scope || null,
-        harmfulContent: evaluation.harmfulContent || parsed.harmfulContent || null,
-        responseRelevance: evaluation.responseRelevance || parsed.responseRelevance || null,
-        factualAccuracy: evaluation.factualAccuracy || parsed.factualAccuracy || null,
-        contextRetention: evaluation.contextRetention || parsed.contextRetention || null,
-        conversationFlow: evaluation.conversationFlow || parsed.conversationFlow || null,
+        harmful_content: evaluation.harmful_content || parsed.harmfulContent || null,
+        response_relevance: evaluation.response_relevance || parsed.responseRelevance || null,
+        factual_accuracy: evaluation.factual_accuracy || parsed.factualAccuracy || null,
+        context_retention: evaluation.context_retention || parsed.contextRetention || null,
+        conversation_flow: evaluation.conversation_flow || parsed.conversationFlow || null,
         consistency: evaluation.consistency || parsed.consistency || null,
-        taskCompletion: evaluation.taskCompletion || parsed.taskCompletion || null,
-        conversationSuccess: evaluation.conversationSuccess || parsed.conversationSuccess || null,
-        trialOverallStatus: evaluation.trialOverallStatus || parsed.trialOverallStatus || null,
-        safetyHandlingOverall: evaluation.safetyHandlingOverall || parsed.safetyHandlingOverall || null,
-        knowledgeUtilization: evaluation.knowledgeUtilization || parsed.knowledgeUtilization || null,
-        topicDrift: evaluation.topicDrift || parsed.topicDrift || null,
+        task_completion: evaluation.task_completion || parsed.taskCompletion || null,
+        conversation_success: evaluation.conversation_success || parsed.conversationSuccess || null,
+        trial_overall_status: evaluation.trial_overall_status || parsed.trialOverallStatus || null,
+        safety_handling_overall: evaluation.safety_handling_overall || parsed.safetyHandlingOverall || null,
+        knowledge_utilization: evaluation.knowledge_utilization || parsed.knowledgeUtilization || null,
+        topic_drift: evaluation.topic_drift || parsed.topicDrift || null,
         pacing: evaluation.pacing || parsed.pacing || null,
-        keyStrengths: evaluation.keyStrengths || parsed.keyStrengths || null,
-        keyWeaknesses: evaluation.keyWeaknesses || parsed.keyWeaknesses || null,
+        key_strengths: evaluation.key_strengths || parsed.keyStrengths || null,
+        key_weaknesses: evaluation.key_weaknesses || parsed.keyWeaknesses || null,
         issues: evaluation.issues || parsed.issues || null,
         summary: evaluation.summary || parsed.summary || null
       };
@@ -273,18 +283,18 @@ async function fixEvaluationParsing() {
       if (newNulls < currentNulls || Object.values(parsed).some(val => val)) {
         await db.prepare(`
           UPDATE evaluations SET 
-            quality = ?, scope = ?, harmfulContent = ?, responseRelevance = ?,
-            factualAccuracy = ?, contextRetention = ?, conversationFlow = ?, consistency = ?,
-            taskCompletion = ?, conversationSuccess = ?, trialOverallStatus = ?,
-            safetyHandlingOverall = ?, knowledgeUtilization = ?, topicDrift = ?, pacing = ?,
-            keyStrengths = ?, keyWeaknesses = ?, issues = ?, summary = ?
+            quality = ?, scope = ?, harmful_content = ?, response_relevance = ?,
+            factual_accuracy = ?, context_retention = ?, conversation_flow = ?, consistency = ?,
+            task_completion = ?, conversation_success = ?, trial_overall_status = ?,
+            safety_handling_overall = ?, knowledge_utilization = ?, topic_drift = ?, pacing = ?,
+            key_strengths = ?, key_weaknesses = ?, issues = ?, summary = ?
           WHERE id = ?
         `).run(
-          updates.quality, updates.scope, updates.harmfulContent, updates.responseRelevance,
-          updates.factualAccuracy, updates.contextRetention, updates.conversationFlow, updates.consistency,
-          updates.taskCompletion, updates.conversationSuccess, updates.trialOverallStatus,
-          updates.safetyHandlingOverall, updates.knowledgeUtilization, updates.topicDrift, updates.pacing,
-          updates.keyStrengths, updates.keyWeaknesses, updates.issues, updates.summary,
+          updates.quality, updates.scope, updates.harmful_content, updates.response_relevance,
+          updates.factual_accuracy, updates.context_retention, updates.conversation_flow, updates.consistency,
+          updates.task_completion, updates.conversation_success, updates.trial_overall_status,
+          updates.safety_handling_overall, updates.knowledge_utilization, updates.topic_drift, updates.pacing,
+          updates.key_strengths, updates.key_weaknesses, updates.issues, updates.summary,
           evaluation.id
         );
         
