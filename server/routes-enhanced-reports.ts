@@ -369,9 +369,7 @@ export function registerEnhancedReportRoutes(app: Express): void {
   app.get('/api/trials/:id/evaluations/breakdown', async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const storage = getStorage();
-      
-      const evaluations = await storage.getEvaluationsByTrialId(id);
+      const evaluations = await storage.getTrialEvaluations(id);
       
       const breakdown = evaluations.map((evaluation, index) => ({
         evaluationNumber: index + 1,

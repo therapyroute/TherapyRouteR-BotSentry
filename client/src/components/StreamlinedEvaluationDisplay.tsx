@@ -17,7 +17,10 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
   
   const { data: evaluations = [], isLoading } = useQuery<any[]>({
     queryKey: [`/api/trials/${trialId}/evaluations`],
-    refetchInterval: 5000
+    refetchInterval: 2000,
+    staleTime: 0, // Always consider data stale
+    refetchOnMount: true,
+    refetchOnWindowFocus: true
   });
 
   // Auto-scroll to latest evaluation when new ones arrive
