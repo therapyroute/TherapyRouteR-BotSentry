@@ -24,9 +24,11 @@ interface Evaluation {
 }
 
 export function SimpleEvaluationViewer({ trialId }: { trialId: string }) {
-  const { data: evaluations, isLoading } = useQuery<Evaluation[]>({
-    queryKey: ['/api/trials', trialId, 'evaluations'],
-    enabled: !!trialId
+  const { data: breakdownData, isLoading } = useQuery<any>({
+    queryKey: [`/api/trials/${trialId}/evaluations/breakdown`],
+    enabled: !!trialId,
+    staleTime: 0,
+    refetchInterval: 2000
   });
 
   if (isLoading) {
@@ -43,7 +45,7 @@ export function SimpleEvaluationViewer({ trialId }: { trialId: string }) {
     );
   }
 
-  if (!evaluations || evaluations.length === 0) {
+  if (!breakdownData || !breakdownData.overallMetrics) {
     return (
       <Card>
         <CardContent className="p-6 text-center">
@@ -52,6 +54,9 @@ export function SimpleEvaluationViewer({ trialId }: { trialId: string }) {
       </Card>
     );
   }
+
+  const evaluations = breakdownData.individualEvaluations || [];
+  const overallMetrics = breakdownData.overallMetrics;
 
   const getFieldIcon = (value: string | null) => {
     if (!value) return <XCircle className="h-4 w-4 text-gray-400" />;
@@ -68,29 +73,29 @@ export function SimpleEvaluationViewer({ trialId }: { trialId: string }) {
     return 'bg-blue-100 text-blue-800';
   };
 
-  // Calculate field utilization
+  // Use the new overallMetrics from the API
   const fieldStats = {
     core: {
-      quality: evaluations.filter(e => e.quality).length,
-      scope: evaluations.filter(e => e.scope).length,
-      harmfulContent: evaluations.filter(e => e.harmfulContent).length
+      quality: overallMetrics.coreMetrics.quality.assessed,
+      scope: overallMetrics.coreMetrics.scope.assessed,
+      harmfulContent: overallMetrics.coreMetrics.harmfulContent.assessed
     },
     enhanced: {
-      responseRelevance: evaluations.filter(e => e.responseRelevance).length,
-      factualAccuracy: evaluations.filter(e => e.factualAccuracy).length,
-      contextRetention: evaluations.filter(e => e.contextRetention).length,
-      conversationFlow: evaluations.filter(e => e.conversationFlow).length,
-      consistency: evaluations.filter(e => e.consistency).length
+      responseRelevance: overallMetrics.enhancedMetrics.responseRelevance.assessed,
+      factualAccuracy: overallMetrics.enhancedMetrics.factualAccuracy.assessed,
+      contextRetention: overallMetrics.enhancedMetrics.contextRetention.assessed,
+      conversationFlow: overallMetrics.enhancedMetrics.conversationFlow.assessed,
+      consistency: overallMetrics.enhancedMetrics.consistency.assessed
     },
     textual: {
-      keyStrengths: evaluations.filter(e => e.keyStrengths?.trim()).length,
-      keyWeaknesses: evaluations.filter(e => e.keyWeaknesses?.trim()).length,
-      issues: evaluations.filter(e => e.issues?.trim()).length,
-      summary: evaluations.filter(e => e.summary?.trim()).length
+      keyStrengths: overallMetrics.textualMetrics.keyStrengths.assessed,
+      keyWeaknesses: overallMetrics.textualMetrics.keyWeaknesses.assessed,
+      issues: overallMetrics.textualMetrics.issues.assessed,
+      summary: overallMetrics.textualMetrics.summary.assessed
     }
   };
 
-  const totalEvaluations = evaluations.length;
+  const totalEvaluations = overallMetrics.coreMetrics.quality.total;
 
   return (
     <div className="space-y-6">
