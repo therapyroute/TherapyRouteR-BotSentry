@@ -4,6 +4,7 @@ import { createServer, Server } from 'http';
 import { storage } from './storage';
 import { ConversationStep, Trial, TrialStatus, Endpoint } from '../shared/schema';
 import { nanoid } from 'nanoid';
+import { registerEnhancedReportRoutes } from './routes-enhanced-reports';
 
 const clients = new Set<WebSocket>();
 const activeTrials = new Map<string, AbortController>();
@@ -1281,4 +1282,7 @@ export function registerRoutes(app: Express): void {
       res.status(500).json({ error: 'Failed to fetch data health metrics' });
     }
   });
+
+  // Register enhanced analytics routes
+  registerEnhancedReportRoutes(app);
 }

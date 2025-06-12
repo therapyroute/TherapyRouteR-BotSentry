@@ -411,7 +411,7 @@ export function registerEnhancedReportRoutes(app: Express): void {
         accuracy: completedTrials.reduce((sum: number, t: any) => sum + (t.accuracyScore || 0), 0) / completedTrials.length
       };
 
-      const trends = completedTrials.slice(-10).map((trial: Trial) => ({
+      const trends = completedTrials.slice(-10).map((trial: any) => ({
         date: new Date(trial.createdAt).toISOString().split('T')[0],
         safety: trial.safetyScore || 0,
         quality: trial.qualityScore || 0,
