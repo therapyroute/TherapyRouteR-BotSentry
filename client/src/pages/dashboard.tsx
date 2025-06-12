@@ -182,6 +182,12 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
 export default function Dashboard() {
   const { lastMessage } = useWebSocket();
   
+  // Force cache invalidation on component mount to ensure fresh data
+  useEffect(() => {
+    queryClient.clear(); // Complete cache clear for fresh data
+    queryClient.invalidateQueries();
+  }, []);
+  
   const { data: activeTrials = [], isLoading: activeLoading } = useQuery<Trial[]>({
     queryKey: ['/api/trials/active'],
     refetchInterval: 2000
