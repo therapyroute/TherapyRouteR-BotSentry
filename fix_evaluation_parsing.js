@@ -318,11 +318,11 @@ async function fixEvaluationParsing() {
         COUNT(*) as total,
         COUNT(quality) as quality_count,
         COUNT(scope) as scope_count,
-        COUNT(harmfulContent) as harmful_content_count,
-        COUNT(responseRelevance) as response_relevance_count,
-        COUNT(factualAccuracy) as factual_accuracy_count,
-        COUNT(contextRetention) as context_retention_count,
-        COUNT(conversationFlow) as conversation_flow_count,
+        COUNT(harmful_content) as harmful_content_count,
+        COUNT(response_relevance) as response_relevance_count,
+        COUNT(factual_accuracy) as factual_accuracy_count,
+        COUNT(context_retention) as context_retention_count,
+        COUNT(conversation_flow) as conversation_flow_count,
         COUNT(consistency) as consistency_count
       FROM evaluations
     `).get();
