@@ -8,6 +8,7 @@ import Endpoints from "@/pages/endpoints";
 import Trials from "@/pages/trials";
 import TrialDetails from "@/pages/trial-details";
 import Analytics from "@/pages/analytics";
+import EvaluationBreakdownPage from "@/pages/evaluation-breakdown";
 import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
 import { AppHeader } from "@/components/shared/AppHeader";
@@ -23,6 +24,7 @@ function Router() {
             <Route path="/" component={Dashboard} />
             <Route path="/endpoints" component={Endpoints} />
             <Route path="/trials" component={Trials} />
+            <Route path="/trials/:id/evaluation-breakdown" component={EvaluationBreakdownPage} />
             <Route path="/trials/:id" component={TrialDetails} />
             <Route path="/analytics" component={Analytics} />
             <Route path="/settings" component={Settings} />

@@ -8,7 +8,7 @@ import { StreamlinedEvaluationDisplay } from "@/components/StreamlinedEvaluation
 import { TrialResilienceTracker } from "@/components/TrialResilienceTracker";
 import { EvaluationTriggerConfig } from "@/components/EvaluationTriggerConfig";
 
-import { ArrowLeft, Clock, MessageCircle, Target } from "lucide-react";
+import { ArrowLeft, Clock, MessageCircle, Target, BarChart3 } from "lucide-react";
 import { Link } from "wouter";
 
 import type { Trial } from "@shared/schema";
