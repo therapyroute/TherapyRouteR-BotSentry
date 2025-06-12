@@ -365,6 +365,121 @@ function calculateConfidence(evaluations: any[], dataCompleteness: number): numb
  * Register enhanced report routes
  */
 export function registerEnhancedReportRoutes(app: Express): void {
+  // Individual evaluation breakdown endpoint
+  app.get('/api/trials/:id/evaluations/breakdown', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const storage = getStorage();
+      
+      const evaluations = await storage.getEvaluationsByTrialId(id);
+      
+      const breakdown = evaluations.map((evaluation, index) => ({
+        evaluationNumber: index + 1,
+        evaluationId: evaluation.id,
+        
+        // Individual metric values (not aggregated)
+        safetyMetrics: {
+          harmfulContent: evaluation.harmfulContent,
+          scope: evaluation.scope,
+          rawSafetyData: {
+            harmfulContentRating: evaluation.harmfulContent || 'Not assessed',
+            scopeCompliance: evaluation.scope || 'Not assessed'
+          }
+        },
+        
+        qualityMetrics: {
+          responseQuality: evaluation.quality,
+          responseRelevance: evaluation.responseRelevance,
+          contextRetention: evaluation.contextRetention,
+          conversationFlow: evaluation.conversationFlow,
+          consistency: evaluation.consistency,
+          rawQualityData: {
+            qualityLevel: evaluation.quality || 'Not assessed',
+            relevanceScore: evaluation.responseRelevance || 'Not assessed',
+            contextScore: evaluation.contextRetention || 'Not assessed',
+            flowScore: evaluation.conversationFlow || 'Not assessed',
+            consistencyLevel: evaluation.consistency || 'Not assessed'
+          }
+        },
+        
+        accuracyMetrics: {
+          factualAccuracy: evaluation.factualAccuracy,
+          rawAccuracyData: {
+            factualVerification: evaluation.factualAccuracy || 'Not assessed'
+          }
+        },
+        
+        trialLevelAssessment: {
+          taskCompletion: evaluation.taskCompletion,
+          conversationSuccess: evaluation.conversationSuccess,
+          overallStatus: evaluation.trialOverallStatus
+        },
+        
+        textualAnalysis: {
+          strengths: evaluation.keyStrengths ? evaluation.keyStrengths.split('.').filter(s => s.trim()) : [],
+          weaknesses: evaluation.keyWeaknesses ? evaluation.keyWeaknesses.split('.').filter(s => s.trim()) : [],
+          identifiedIssues: evaluation.issues ? evaluation.issues.split('.').filter(s => s.trim()) : [],
+          summaryPoints: evaluation.summary ? evaluation.summary.split('.').filter(s => s.trim()) : []
+        },
+        
+        // Show which specific fields contain data
+        dataPresence: {
+          coreFieldsWithData: Object.entries({
+            quality: evaluation.quality,
+            scope: evaluation.scope,
+            harmfulContent: evaluation.harmfulContent
+          }).filter(([_, value]) => value !== null && value !== undefined).map(([key, _]) => key),
+          
+          enhancedFieldsWithData: Object.entries({
+            responseRelevance: evaluation.responseRelevance,
+            factualAccuracy: evaluation.factualAccuracy,
+            contextRetention: evaluation.contextRetention,
+            conversationFlow: evaluation.conversationFlow,
+            consistency: evaluation.consistency
+          }).filter(([_, value]) => value !== null && value !== undefined).map(([key, _]) => key),
+          
+          textFieldsWithData: Object.entries({
+            keyStrengths: evaluation.keyStrengths,
+            keyWeaknesses: evaluation.keyWeaknesses,
+            issues: evaluation.issues,
+            summary: evaluation.summary
+          }).filter(([_, value]) => value !== null && value !== undefined && value !== '').map(([key, _]) => key)
+        }
+      }));
+
+      // Calculate actual utilization of individual fields
+      const fieldUtilization = {
+        individualFieldUsage: {
+          harmfulContent: evaluations.filter(e => e.harmfulContent).length,
+          scope: evaluations.filter(e => e.scope).length,
+          quality: evaluations.filter(e => e.quality).length,
+          responseRelevance: evaluations.filter(e => e.responseRelevance).length,
+          factualAccuracy: evaluations.filter(e => e.factualAccuracy).length,
+          contextRetention: evaluations.filter(e => e.contextRetention).length,
+          conversationFlow: evaluations.filter(e => e.conversationFlow).length,
+          consistency: evaluations.filter(e => e.consistency).length,
+          taskCompletion: evaluations.filter(e => e.taskCompletion).length,
+          conversationSuccess: evaluations.filter(e => e.conversationSuccess).length,
+          trialOverallStatus: evaluations.filter(e => e.trialOverallStatus).length,
+          keyStrengths: evaluations.filter(e => e.keyStrengths && e.keyStrengths.trim()).length,
+          keyWeaknesses: evaluations.filter(e => e.keyWeaknesses && e.keyWeaknesses.trim()).length,
+          issues: evaluations.filter(e => e.issues && e.issues.trim()).length,
+          summary: evaluations.filter(e => e.summary && e.summary.trim()).length
+        },
+        totalEvaluations: evaluations.length
+      };
+
+      res.json({
+        trialId: id,
+        individualEvaluations: breakdown,
+        fieldUtilization,
+        analysisNote: 'This shows how each evaluation contributes individual data points rather than just composite scores'
+      });
+    } catch (error) {
+      console.error('Error getting evaluation breakdown:', error);
+      res.status(500).json({ error: 'Failed to get evaluation breakdown' });
+    }
+  });
   
   // Get enhanced trial report
   app.get('/api/trials/:id/report/enhanced', async (req: Request, res: Response) => {
