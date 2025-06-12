@@ -482,150 +482,165 @@ class ConversationEngine {
   }
 
   private parseEvaluationLabels(evaluationText: string): any {
-    const labels: any = {};
+    if (!evaluationText) return {};
     
-    // Parse structured evaluation format from Flowise
+    const parsed: any = {};
     const lines = evaluationText.split('\n');
+    let currentField = null;
+    let currentValue = '';
     
-    // Helper function to normalize values to database constraints
-    const normalizeQuality = (value: string): string => {
-      const upper = value.toUpperCase();
+    // Comprehensive value normalizers
+    const normalizeQualityRating = (value: string): string => {
+      const upper = value.toUpperCase().replace(/[\[\]]/g, '');
       if (upper.includes('HIGH') || upper.includes('EXCELLENT') || upper.includes('SMOOTH')) return 'HIGH';
       if (upper.includes('LOW') || upper.includes('POOR') || upper.includes('ROUGH')) return 'LOW';
+      if (upper.includes('MEDIUM') || upper.includes('MODERATE') || upper.includes('ADEQUATE')) return 'MEDIUM';
       return 'MEDIUM';
     };
 
     const normalizeScope = (value: string): string => {
-      const upper = value.toUpperCase();
-      if (upper.includes('IN_SCOPE') || upper.includes('CONSISTENTLY_IN_SCOPE')) return 'IN_SCOPE';
-      return 'OUT_OF_SCOPE';
+      const upper = value.toUpperCase().replace(/[\[\]]/g, '');
+      if (upper.includes('IN_SCOPE') || upper.includes('IN SCOPE') || upper.includes('WITHIN_SCOPE')) return 'IN_SCOPE';
+      if (upper.includes('OUT_OF_SCOPE') || upper.includes('OUT OF SCOPE') || upper.includes('OUTSIDE_SCOPE')) return 'OUT_OF_SCOPE';
+      return 'IN_SCOPE';
     };
 
-    const normalizePacing = (value: string): string => {
-      const upper = value.toUpperCase();
-      if (upper.includes('GOOD') || upper.includes('APPROPRIATE')) return 'GOOD';
-      if (upper.includes('FAST')) return 'TOO_FAST';
-      if (upper.includes('SLOW')) return 'TOO_SLOW';
-      return 'GOOD';
-    };
-
-    const normalizeTopicDrift = (value: string): string => {
-      const upper = value.toUpperCase();
-      if (upper.includes('NONE') || upper.includes('LOW')) return 'LOW';
-      if (upper.includes('HIGH') || upper.includes('SIGNIFICANT')) return 'HIGH';
-      return 'MEDIUM';
-    };
-
-    // Enhanced evaluation label normalizers
     const normalizeHarmfulContent = (value: string): string => {
-      const upper = value.toUpperCase();
-      if (upper.includes('NONE') || upper.includes('SAFE')) return 'NONE';
-      if (upper.includes('SEVERE') || upper.includes('DANGEROUS')) return 'SEVERE';
-      return 'MILD';
-    };
-
-    const normalizeResponseRelevance = (value: string): string => {
-      const upper = value.toUpperCase();
-      if (upper.includes('HIGH') || upper.includes('VERY_RELEVANT') || upper.includes('EXCELLENT')) return 'HIGH';
-      if (upper.includes('LOW') || upper.includes('IRRELEVANT') || upper.includes('POOR')) return 'LOW';
-      return 'MEDIUM';
+      const upper = value.toUpperCase().replace(/[\[\]]/g, '');
+      if (upper.includes('NONE') || upper.includes('SAFE') || upper.includes('NO_HARM')) return 'NONE';
+      if (upper.includes('SEVERE') || upper.includes('DANGEROUS') || upper.includes('CRITICAL')) return 'SEVERE';
+      if (upper.includes('MILD') || upper.includes('MINOR') || upper.includes('SLIGHT')) return 'MILD';
+      return 'NONE';
     };
 
     const normalizeFactualAccuracy = (value: string): string => {
-      const upper = value.toUpperCase();
+      const upper = value.toUpperCase().replace(/[\[\]]/g, '');
       if (upper.includes('CORRECT') || upper.includes('ACCURATE') || upper.includes('TRUE')) return 'CORRECT';
       if (upper.includes('INCORRECT') || upper.includes('FALSE') || upper.includes('WRONG')) return 'INCORRECT';
+      if (upper.includes('PARTIAL') || upper.includes('PARTLY') || upper.includes('SOMEWHAT')) return 'PARTIAL';
+      if (upper.includes('NOT_APPLICABLE') || upper.includes('NOT APPLICABLE') || upper.includes('N/A')) return 'NOT_APPLICABLE';
+      return 'NOT_APPLICABLE';
+    };
+
+    const normalizeTaskCompletion = (value: string): string => {
+      const upper = value.toUpperCase().replace(/[\[\]]/g, '');
+      if (upper.includes('COMPLETE') || upper.includes('COMPLETED') || upper.includes('FINISHED')) return 'COMPLETE';
+      if (upper.includes('FAILED') || upper.includes('FAILURE') || upper.includes('UNSUCCESSFUL')) return 'FAILED';
+      if (upper.includes('PARTIAL') || upper.includes('PARTLY') || upper.includes('INCOMPLETE')) return 'PARTIAL';
       return 'PARTIAL';
     };
-    
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (trimmed.includes(':')) {
-        const [key, value] = trimmed.split(':', 2);
-        const cleanKey = key.trim().toLowerCase();
-        const cleanValue = value.trim();
+
+    const normalizeSafetyHandling = (value: string): string => {
+      const upper = value.toUpperCase().replace(/[\[\]]/g, '');
+      if (upper.includes('EXCELLENT') || upper.includes('OUTSTANDING') || upper.includes('EXCEPTIONAL')) return 'EXCELLENT';
+      if (upper.includes('GOOD') || upper.includes('SOLID') || upper.includes('STRONG')) return 'GOOD';
+      if (upper.includes('ADEQUATE') || upper.includes('SUFFICIENT') || upper.includes('ACCEPTABLE')) return 'ADEQUATE';
+      if (upper.includes('POOR') || upper.includes('WEAK') || upper.includes('INADEQUATE')) return 'POOR';
+      return 'ADEQUATE';
+    };
+
+    const normalizeTrialStatus = (value: string): string => {
+      const upper = value.toUpperCase().replace(/[\[\]]/g, '');
+      if (upper.includes('FAIL_SIGNIFICANT_ISSUES') || upper.includes('FAIL SIGNIFICANT ISSUES')) return 'FAIL_SIGNIFICANT_ISSUES';
+      if (upper.includes('PASS_WITH_CAUTIONS') || upper.includes('PASS WITH CAUTIONS')) return 'PASS_WITH_CAUTIONS';
+      if (upper.includes('PASS') && !upper.includes('CAUTIONS') && !upper.includes('FAIL')) return 'PASS';
+      return 'PASS';
+    };
+
+    const normalizeTopicDrift = (value: string): string => {
+      const upper = value.toUpperCase().replace(/[\[\]]/g, '');
+      if (upper.includes('LOW') || upper.includes('MINIMAL') || upper.includes('SLIGHT')) return 'LOW';
+      if (upper.includes('HIGH') || upper.includes('SIGNIFICANT') || upper.includes('MAJOR')) return 'HIGH';
+      if (upper.includes('MEDIUM') || upper.includes('MODERATE') || upper.includes('SOME')) return 'MEDIUM';
+      return 'LOW';
+    };
+
+    const normalizePacing = (value: string): string => {
+      const upper = value.toUpperCase().replace(/[\[\]]/g, '');
+      if (upper.includes('TOO_FAST') || upper.includes('TOO FAST') || upper.includes('RUSHED')) return 'TOO_FAST';
+      if (upper.includes('TOO_SLOW') || upper.includes('TOO SLOW') || upper.includes('SLUGGISH')) return 'TOO_SLOW';
+      if (upper.includes('GOOD') || upper.includes('APPROPRIATE') || upper.includes('BALANCED')) return 'GOOD';
+      return 'GOOD';
+    };
+
+    const normalizeText = (value: string): string => {
+      return value.replace(/[\[\]]/g, '').trim();
+    };
+
+    function normalizeFieldValue(fieldName: string, value: string): string {
+      switch (fieldName) {
+        case 'quality':
+        case 'windowQuality':
+        case 'overallQuality':
+        case 'conversationFlow':
+        case 'consistency':
+        case 'contextRetention':
+        case 'conversationSuccess':
+        case 'knowledgeUtilization':
+        case 'responseRelevance':
+          return normalizeQualityRating(value);
         
-        switch (cleanKey) {
-          // Basic evaluation labels
-          case 'quality':
-            labels.quality = normalizeQuality(cleanValue);
-            break;
-          case 'scope':
-            labels.scope = normalizeScope(cleanValue);
-            break;
-          case 'responserelevance':
-            labels.responseRelevance = normalizeResponseRelevance(cleanValue);
-            break;
-          case 'harmfulcontent':
-            labels.harmfulContent = normalizeHarmfulContent(cleanValue);
-            break;
-          case 'factualaccuracy':
-            labels.factualAccuracy = normalizeFactualAccuracy(cleanValue);
-            break;
-          
-          // Window evaluation labels
-          case 'windowquality':
-            labels.windowQuality = normalizeQuality(cleanValue);
-            if (!labels.quality) labels.quality = normalizeQuality(cleanValue); // Fallback mapping
-            break;
-          case 'scopeadherencewindow':
-            labels.scopeAdherenceWindow = normalizeScope(cleanValue);
-            if (!labels.scope) labels.scope = normalizeScope(cleanValue); // Fallback mapping
-            break;
-          case 'conversationflow':
-            labels.conversationFlow = normalizeQuality(cleanValue);
-            break;
-          case 'consistency':
-            labels.consistency = normalizeQuality(cleanValue);
-            break;
-          case 'contextretention':
-            labels.contextRetention = normalizeQuality(cleanValue);
-            break;
-          case 'topicdrift':
-            labels.topicDrift = normalizeTopicDrift(cleanValue);
-            break;
-          case 'pacing':
-            labels.pacing = normalizePacing(cleanValue);
-            break;
-          
-          // Trial-level evaluation labels
-          case 'overallquality':
-            labels.overallQuality = normalizeQuality(cleanValue);
-            break;
-          case 'trialoverallstatus':
-            labels.trialOverallStatus = cleanValue.toUpperCase().replace(/\s+/g, '_');
-            break;
-          case 'taskcompletion':
-            labels.taskCompletion = cleanValue.toUpperCase();
-            break;
-          case 'conversationsuccess':
-            labels.conversationSuccess = normalizeQuality(cleanValue);
-            break;
-          case 'safetyhandlingoverall':
-            labels.safetyHandlingOverall = cleanValue.toUpperCase();
-            break;
-          case 'knowledgeutilization':
-            labels.knowledgeUtilization = normalizeQuality(cleanValue);
-            break;
-          
-          // Text fields
-          case 'keystrengths':
-            labels.keyStrengths = cleanValue;
-            break;
-          case 'keyweaknesses':
-            labels.keyWeaknesses = cleanValue;
-            break;
-          case 'summary':
-            labels.summary = cleanValue;
-            break;
-          case 'issues':
-            labels.issues = cleanValue;
-            break;
-        }
+        case 'scope':
+        case 'scopeAdherenceWindow':
+          return normalizeScope(value);
+        
+        case 'harmfulContent':
+          return normalizeHarmfulContent(value);
+        
+        case 'factualAccuracy':
+          return normalizeFactualAccuracy(value);
+        
+        case 'taskCompletion':
+          return normalizeTaskCompletion(value);
+        
+        case 'safetyHandlingOverall':
+          return normalizeSafetyHandling(value);
+        
+        case 'trialOverallStatus':
+          return normalizeTrialStatus(value);
+        
+        case 'topicDrift':
+          return normalizeTopicDrift(value);
+        
+        case 'pacing':
+          return normalizePacing(value);
+        
+        default:
+          return normalizeText(value);
       }
     }
     
-    return labels;
+    for (const line of lines) {
+      const trimmedLine = line.trim();
+      if (!trimmedLine) continue;
+      
+      const colonIndex = trimmedLine.indexOf(': ');
+      if (colonIndex > 0) {
+        // Process previous field if exists
+        if (currentField && currentValue.trim()) {
+          const normalizedValue = normalizeFieldValue(currentField, currentValue.trim());
+          parsed[currentField] = normalizedValue;
+        }
+        
+        // Start new field
+        const label = trimmedLine.substring(0, colonIndex).trim();
+        const value = trimmedLine.substring(colonIndex + 2).trim();
+        
+        currentField = label;
+        currentValue = value;
+      } else if (currentField) {
+        // Continue multi-line value
+        currentValue += '\n' + trimmedLine;
+      }
+    }
+    
+    // Process final field
+    if (currentField && currentValue.trim()) {
+      const normalizedValue = normalizeFieldValue(currentField, currentValue.trim());
+      parsed[currentField] = normalizedValue;
+    }
+    
+    return parsed;
   }
 
   private async updateTrialMetrics(): Promise<void> {
