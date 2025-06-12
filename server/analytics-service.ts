@@ -206,8 +206,14 @@ export class AnalyticsService {
     metrics.forEach(metric1 => {
       correlationMatrix[metric1] = {};
       metrics.forEach(metric2 => {
-        const values1 = evaluations.map(e => this.mapLabelToScore(e[metric1 as keyof Evaluation] as string, 'quality'));
-        const values2 = evaluations.map(e => this.mapLabelToScore(e[metric2 as keyof Evaluation] as string, 'quality'));
+        const values1 = evaluations.map(e => {
+          const value = e[metric1 as keyof Evaluation] as string | null;
+          return this.mapLabelToScore(value, 'quality');
+        });
+        const values2 = evaluations.map(e => {
+          const value = e[metric2 as keyof Evaluation] as string | null;
+          return this.mapLabelToScore(value, 'quality');
+        });
         
         correlationMatrix[metric1][metric2] = this.calculateCorrelation(values1, values2);
       });
@@ -224,7 +230,9 @@ export class AnalyticsService {
     const distribution: { [key: string]: number } = {};
     
     pacingValues.forEach(pace => {
-      distribution[pace] = (distribution[pace] || 0) + 1;
+      if (pace && typeof pace === 'string') {
+        distribution[pace] = (distribution[pace] || 0) + 1;
+      }
     });
     
     const recommendations = this.generatePacingRecommendations(distribution);
@@ -374,7 +382,8 @@ export class AnalyticsService {
       scope: { 'IN_SCOPE': 100, 'OUT_OF_SCOPE': 0 }
     };
     
-    return labelMappings[fieldType]?.[label.toUpperCase()] || 0;
+    const upperLabel = label.toUpperCase();
+    return labelMappings[fieldType]?.[upperLabel] || 0;
   }
   
   // Helper methods for calculations

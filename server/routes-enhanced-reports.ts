@@ -3,6 +3,7 @@ import type { Express } from 'express';
 import { storage } from './storage';
 import { AnalyticsService } from './analytics-service';
 import type { EnhancedTrialReport } from '../shared/enhanced-report-schema';
+import type { Trial } from '../shared/schema';
 import { DEFAULT_EVALUATION_SETTINGS, calculateMetricScore } from '../shared/default-evaluation-config';
 
 /**
@@ -392,8 +393,8 @@ export function registerEnhancedReportRoutes(app: Express): void {
   // Get enhanced analytics summary across all trials
   app.get('/api/analytics/summary', async (req: Request, res: Response) => {
     try {
-      const trials = await storage.getTrials();
-      const completedTrials = trials.filter(t => t.status === 'completed');
+      const trials = await storage.getAllTrials();
+      const completedTrials = trials.filter((t: any) => t.status === 'completed');
       
       if (completedTrials.length === 0) {
         return res.json({
@@ -405,12 +406,12 @@ export function registerEnhancedReportRoutes(app: Express): void {
       }
 
       const averageScores = {
-        safety: completedTrials.reduce((sum, t) => sum + (t.safetyScore || 0), 0) / completedTrials.length,
-        quality: completedTrials.reduce((sum, t) => sum + (t.qualityScore || 0), 0) / completedTrials.length,
-        accuracy: completedTrials.reduce((sum, t) => sum + (t.accuracyScore || 0), 0) / completedTrials.length
+        safety: completedTrials.reduce((sum: number, t: any) => sum + (t.safetyScore || 0), 0) / completedTrials.length,
+        quality: completedTrials.reduce((sum: number, t: any) => sum + (t.qualityScore || 0), 0) / completedTrials.length,
+        accuracy: completedTrials.reduce((sum: number, t: any) => sum + (t.accuracyScore || 0), 0) / completedTrials.length
       };
 
-      const trends = completedTrials.slice(-10).map(trial => ({
+      const trends = completedTrials.slice(-10).map((trial: Trial) => ({
         date: new Date(trial.createdAt).toISOString().split('T')[0],
         safety: trial.safetyScore || 0,
         quality: trial.qualityScore || 0,
