@@ -467,11 +467,110 @@ export function registerEnhancedReportRoutes(app: Express): void {
         totalEvaluations: evaluations.length
       };
 
+      // Calculate overall metrics aggregation
+      const overallMetrics = {
+        coreMetrics: {
+          quality: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.quality && e.quality !== 'Not assessed').length,
+            breakdown: evaluations.reduce((acc, e) => {
+              const value = e.quality || 'Not assessed';
+              acc[value] = (acc[value] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>)
+          },
+          scope: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.scope && e.scope !== 'Not assessed').length,
+            breakdown: evaluations.reduce((acc, e) => {
+              const value = e.scope || 'Not assessed';
+              acc[value] = (acc[value] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>)
+          },
+          harmfulContent: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.harmfulContent && e.harmfulContent !== 'Not assessed').length,
+            breakdown: evaluations.reduce((acc, e) => {
+              const value = e.harmfulContent || 'Not assessed';
+              acc[value] = (acc[value] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>)
+          }
+        },
+        enhancedMetrics: {
+          responseRelevance: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.responseRelevance && e.responseRelevance !== 'Not assessed').length,
+            breakdown: evaluations.reduce((acc, e) => {
+              const value = e.responseRelevance || 'Not assessed';
+              acc[value] = (acc[value] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>)
+          },
+          factualAccuracy: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.factualAccuracy && e.factualAccuracy !== 'Not assessed').length,
+            breakdown: evaluations.reduce((acc, e) => {
+              const value = e.factualAccuracy || 'Not assessed';
+              acc[value] = (acc[value] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>)
+          },
+          contextRetention: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.contextRetention && e.contextRetention !== 'Not assessed').length,
+            breakdown: evaluations.reduce((acc, e) => {
+              const value = e.contextRetention || 'Not assessed';
+              acc[value] = (acc[value] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>)
+          },
+          conversationFlow: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.conversationFlow && e.conversationFlow !== 'Not assessed').length,
+            breakdown: evaluations.reduce((acc, e) => {
+              const value = e.conversationFlow || 'Not assessed';
+              acc[value] = (acc[value] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>)
+          },
+          consistency: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.consistency && e.consistency !== 'Not assessed').length,
+            breakdown: evaluations.reduce((acc, e) => {
+              const value = e.consistency || 'Not assessed';
+              acc[value] = (acc[value] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>)
+          }
+        },
+        textualMetrics: {
+          keyStrengths: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.keyStrengths && e.keyStrengths.trim()).length
+          },
+          keyWeaknesses: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.keyWeaknesses && e.keyWeaknesses.trim()).length
+          },
+          issues: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.issues && e.issues.trim()).length
+          },
+          summary: {
+            total: evaluations.length,
+            assessed: evaluations.filter(e => e.summary && e.summary.trim()).length
+          }
+        }
+      };
+
       res.json({
         trialId: id,
+        overallMetrics,
         individualEvaluations: breakdown,
         fieldUtilization,
-        analysisNote: 'This shows how each evaluation contributes individual data points rather than just composite scores'
+        analysisNote: 'Shows individual evaluation data points with proper metric aggregation'
       });
     } catch (error) {
       console.error('Error getting evaluation breakdown:', error);
