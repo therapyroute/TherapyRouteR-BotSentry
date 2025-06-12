@@ -97,6 +97,12 @@ export default function TrialDetails() {
               Back to Trials
             </Button>
           </Link>
+          <Link href={`/trials/${id}/evaluation-breakdown`}>
+            <Button variant="outline" size="sm" className="w-full sm:w-auto">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Individual Metrics
+            </Button>
+          </Link>
           <Badge className={getStatusColor(trial.status)}>
             {trial.status}
           </Badge>
