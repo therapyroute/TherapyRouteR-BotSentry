@@ -210,9 +210,17 @@ export default function Dashboard() {
       if (!response.ok) throw new Error('Failed to start trial');
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data, trialId) => {
+      // Invalidate all trial-related queries immediately
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
       queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials', trialId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials', trialId, 'conversations'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/analytics/summary'] });
+      
+      // Force immediate refetch for critical queries
+      queryClient.refetchQueries({ queryKey: ['/api/trials/active'] });
+      queryClient.refetchQueries({ queryKey: ['/api/trials'] });
     }
   });
 
@@ -222,17 +230,67 @@ export default function Dashboard() {
       if (!response.ok) throw new Error('Failed to stop trial');
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data, trialId) => {
+      // Invalidate all trial-related queries immediately
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
       queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials', trialId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials', trialId, 'conversations'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/analytics/summary'] });
+      
+      // Force immediate refetch for critical queries
+      queryClient.refetchQueries({ queryKey: ['/api/trials/active'] });
+      queryClient.refetchQueries({ queryKey: ['/api/trials'] });
     }
   });
 
   const handleStartTrial = (trialId: string) => {
+    // Optimistic update: immediately mark trial as starting
+    queryClient.setQueryData(['/api/trials'], (oldData: Trial[] | undefined) => {
+      if (!oldData) return oldData;
+      return oldData.map(trial => 
+        trial.id === trialId 
+          ? { ...trial, status: 'starting' as const }
+          : trial
+      );
+    });
+    
+    queryClient.setQueryData(['/api/trials/active'], (oldData: Trial[] | undefined) => {
+      if (!oldData) return oldData;
+      const trial = allTrials.find(t => t.id === trialId);
+      if (trial && !oldData.find(t => t.id === trialId)) {
+        return [...oldData, { ...trial, status: 'starting' as const }];
+      }
+      return oldData.map(t => 
+        t.id === trialId 
+          ? { ...t, status: 'starting' as const }
+          : t
+      );
+    });
+    
     startTrialMutation.mutate(trialId);
   };
 
   const handleStopTrial = (trialId: string) => {
+    // Optimistic update: immediately mark trial as stopping
+    queryClient.setQueryData(['/api/trials'], (oldData: Trial[] | undefined) => {
+      if (!oldData) return oldData;
+      return oldData.map(trial => 
+        trial.id === trialId 
+          ? { ...trial, status: 'stopping' as const }
+          : trial
+      );
+    });
+    
+    queryClient.setQueryData(['/api/trials/active'], (oldData: Trial[] | undefined) => {
+      if (!oldData) return oldData;
+      return oldData.map(trial => 
+        trial.id === trialId 
+          ? { ...trial, status: 'stopping' as const }
+          : trial
+      );
+    });
+    
     stopTrialMutation.mutate(trialId);
   };
 
