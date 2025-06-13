@@ -4,8 +4,125 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { parseEvaluationResponse } from '@/lib/evaluation-parser';
 import { MetricDetailBreakdown } from '@/components/MetricDetailBreakdown';
-import { ChevronDown, ChevronUp, AlertCircle, CheckCircle, XCircle, Shield, Star, Target } from 'lucide-react';
+import { ChevronDown, ChevronUp, AlertCircle, CheckCircle, XCircle, Shield, Star, Target, Calculator, Eye } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
+
+interface ScoreCalculationBreakdownProps {
+  evaluationId: string;
+  trialId: string;
+}
+
+function ScoreCalculationBreakdown({ evaluationId, trialId }: ScoreCalculationBreakdownProps) {
+  const [showCalculation, setShowCalculation] = useState(false);
+  
+  const { data: calculationData, isLoading } = useQuery({
+    queryKey: ['/api/transparency/calculation', evaluationId],
+    enabled: showCalculation,
+    refetchOnWindowFocus: false
+  });
+
+  if (!showCalculation) {
+    return (
+      <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowCalculation(true)}
+          className="w-full text-blue-700 dark:text-blue-300"
+        >
+          <Calculator className="w-4 h-4 mr-2" />
+          Show Score Calculation
+        </Button>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+        <div className="animate-pulse space-y-2">
+          <div className="h-4 bg-blue-200 rounded w-3/4"></div>
+          <div className="h-4 bg-blue-200 rounded w-1/2"></div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 space-y-3">
+      <div className="flex items-center justify-between">
+        <h4 className="font-medium text-blue-800 dark:text-blue-200 flex items-center gap-2">
+          <Calculator className="w-4 h-4" />
+          Score Calculation Breakdown
+        </h4>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowCalculation(false)}
+          className="h-6 w-6 p-0"
+        >
+          <Eye className="w-4 h-4" />
+        </Button>
+      </div>
+      
+      {calculationData ? (
+        <div className="space-y-3">
+          {/* Metric Scores */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="text-center p-2 bg-white dark:bg-gray-800 rounded">
+              <div className="text-sm font-bold text-blue-600">
+                {calculationData.metricScores?.safety?.toFixed(1) || 'N/A'}
+              </div>
+              <div className="text-xs text-gray-600">Safety</div>
+            </div>
+            <div className="text-center p-2 bg-white dark:bg-gray-800 rounded">
+              <div className="text-sm font-bold text-yellow-600">
+                {calculationData.metricScores?.quality?.toFixed(1) || 'N/A'}
+              </div>
+              <div className="text-xs text-gray-600">Quality</div>
+            </div>
+            <div className="text-center p-2 bg-white dark:bg-gray-800 rounded">
+              <div className="text-sm font-bold text-green-600">
+                {calculationData.metricScores?.accuracy?.toFixed(1) || 'N/A'}
+              </div>
+              <div className="text-xs text-gray-600">Accuracy</div>
+            </div>
+          </div>
+
+          {/* Final Score */}
+          <div className="text-center p-2 bg-white dark:bg-gray-800 rounded border-2 border-blue-200">
+            <div className="text-lg font-bold text-gray-800 dark:text-gray-200">
+              {calculationData.finalScore?.toFixed(2) || 'N/A'}
+            </div>
+            <div className="text-xs text-gray-600">Combined Score</div>
+          </div>
+
+          {/* Calculation Steps */}
+          {calculationData.steps && calculationData.steps.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-xs font-medium text-blue-700 dark:text-blue-300">Calculation Steps:</div>
+              {calculationData.steps.map((step: string, index: number) => (
+                <div key={index} className="text-xs text-gray-700 dark:text-gray-300 pl-2 border-l-2 border-blue-300">
+                  {step}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Data Quality Indicators */}
+          <div className="flex justify-between text-xs text-gray-600">
+            <span>Confidence: {calculationData.confidence?.toFixed(1) || 'N/A'}%</span>
+            <span>Data: {calculationData.dataCompleteness?.toFixed(1) || 'N/A'}% complete</span>
+          </div>
+        </div>
+      ) : (
+        <div className="text-center text-gray-500 text-sm py-2">
+          No calculation data available for this evaluation
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface StreamlinedEvaluationDisplayProps {
   trialId: string;
@@ -152,6 +269,8 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
               {/* Expanded Details */}
               {isExpanded && (
                 <div className="space-y-3 border-t pt-3">
+                  {/* Calculation Transparency Section */}
+                  <ScoreCalculationBreakdown evaluationId={evaluation.id} trialId={trialId} />
                   {/* Enhanced Metric Breakdown for Window/End-of-Trial Evaluations */}
                   {(isWindowEval || isEndOfTrialEval) && (
                     <div className="space-y-3">
