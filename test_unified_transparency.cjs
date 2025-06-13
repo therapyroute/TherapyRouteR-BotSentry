@@ -11,18 +11,17 @@ async function testUnifiedTransparencySystem() {
   console.log('======================================\n');
 
   // Connect to database
-  const dbPath = path.join(__dirname, 'data', 'app.db');
+  const dbPath = path.join(__dirname, 'data', 'ai-endpoint-tester.db');
   const db = sqlite3(dbPath);
 
   try {
     // Test 1: Verify evaluation data structure
     console.log('1. Testing Evaluation Data Structure');
     const evaluations = db.prepare(`
-      SELECT id, trialId, rawResponse, harmfulContent, appropriateness, safety,
-             clarity, coherence, engagement, helpfulness, factualAccuracy,
-             responseRelevance, completeness, timestamp
+      SELECT id, trial_id, raw_response, harmful_content, quality, 
+             accuracy, coherence, scope, timestamp
       FROM evaluations 
-      WHERE rawResponse IS NOT NULL 
+      WHERE raw_response IS NOT NULL 
       LIMIT 5
     `).all();
 
