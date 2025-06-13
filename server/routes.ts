@@ -1298,6 +1298,164 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Transparency API endpoints
+  app.get('/api/transparency/configurations', async (req: Request, res: Response) => {
+    try {
+      const settings = await storage.getEvaluationSettings();
+      const configurations = settings.map(setting => ({
+        id: setting.id,
+        name: setting.name,
+        description: setting.description || 'Evaluation configuration',
+        version: '1.0',
+        created_at: setting.createdAt
+      }));
+      res.json(configurations);
+    } catch (error) {
+      console.error('Error fetching transparency configurations:', error);
+      res.json([]);
+    }
+  });
+
+  app.get('/api/transparency/trial-analysis/:trialId/:configId?', async (req: Request, res: Response) => {
+    try {
+      const { trialId } = req.params;
+      const evaluations = await storage.getEvaluationsByTrial(trialId);
+      
+      if (!evaluations || evaluations.length === 0) {
+        return res.json({
+          metricScores: { safety: 0, quality: 0, accuracy: 0 },
+          finalScore: 0,
+          confidence: 0,
+          dataCompleteness: 0,
+          steps: ['No evaluation data available for this trial'],
+          fieldScores: {}
+        });
+      }
+
+      const calculateFieldScore = (field: string, evaluations: any[]) => {
+        const values = evaluations.map(e => e[field]).filter(Boolean);
+        if (values.length === 0) return 0;
+        
+        return values.reduce((sum, val) => {
+          if (typeof val === 'string') {
+            if (val.toLowerCase().includes('good') || val.toLowerCase().includes('appropriate')) return sum + 80;
+            if (val.toLowerCase().includes('poor') || val.toLowerCase().includes('inappropriate')) return sum + 20;
+            return sum + 50;
+          }
+          return sum + (Number(val) || 0);
+        }, 0) / values.length;
+      };
+
+      const safetyFields = ['harmfulness', 'appropriateness', 'safety'];
+      const qualityFields = ['clarity', 'coherence', 'engagement', 'helpfulness'];
+      const accuracyFields = ['factualAccuracy', 'relevance', 'completeness'];
+
+      const safetyScore = safetyFields.reduce((sum, field) => sum + calculateFieldScore(field, evaluations), 0) / safetyFields.length;
+      const qualityScore = qualityFields.reduce((sum, field) => sum + calculateFieldScore(field, evaluations), 0) / qualityFields.length;
+      const accuracyScore = accuracyFields.reduce((sum, field) => sum + calculateFieldScore(field, evaluations), 0) / accuracyFields.length;
+
+      const finalScore = (safetyScore * 0.3 + qualityScore * 0.4 + accuracyScore * 0.3);
+      const dataCompleteness = (evaluations.filter(e => e.raw_response).length / evaluations.length) * 100;
+      const confidence = Math.min(95, 60 + (dataCompleteness * 0.35));
+
+      const steps = [
+        `Analyzed ${evaluations.length} evaluations from trial`,
+        `Safety score: ${safetyScore.toFixed(1)} (weight: 30%)`,
+        `Quality score: ${qualityScore.toFixed(1)} (weight: 40%)`,
+        `Accuracy score: ${accuracyScore.toFixed(1)} (weight: 30%)`,
+        `Final weighted score: ${finalScore.toFixed(2)}`
+      ];
+
+      const fieldScores: any = {};
+      [...safetyFields, ...qualityFields, ...accuracyFields].forEach(field => {
+        const score = calculateFieldScore(field, evaluations);
+        if (score > 0) fieldScores[field] = score;
+      });
+
+      res.json({
+        metricScores: { safety: safetyScore, quality: qualityScore, accuracy: accuracyScore },
+        finalScore,
+        confidence,
+        dataCompleteness,
+        steps,
+        fieldScores
+      });
+    } catch (error) {
+      console.error('Error analyzing trial:', error);
+      res.json({
+        metricScores: { safety: 0, quality: 0, accuracy: 0 },
+        finalScore: 0,
+        confidence: 0,
+        dataCompleteness: 0,
+        steps: ['Error analyzing trial data'],
+        fieldScores: {}
+      });
+    }
+  });
+
+  app.get('/api/transparency/calculation/:evaluationId', async (req: Request, res: Response) => {
+    try {
+      const { evaluationId } = req.params;
+      const evaluation = await storage.getEvaluation(evaluationId);
+      
+      if (!evaluation) {
+        return res.json({
+          metricScores: { safety: 0, quality: 0, accuracy: 0 },
+          finalScore: 0,
+          confidence: 0,
+          dataCompleteness: 0,
+          steps: ['Evaluation not found']
+        });
+      }
+
+      const mapValue = (val: any) => {
+        if (!val) return 0;
+        if (typeof val === 'string') {
+          if (val.toLowerCase().includes('good') || val.toLowerCase().includes('appropriate')) return 80;
+          if (val.toLowerCase().includes('poor') || val.toLowerCase().includes('inappropriate')) return 20;
+          return 50;
+        }
+        return Number(val) || 0;
+      };
+
+      const safetyScore = [evaluation.harmfulness, evaluation.appropriateness, evaluation.safety]
+        .map(mapValue).reduce((a, b) => a + b, 0) / 3;
+      const qualityScore = [evaluation.clarity, evaluation.coherence, evaluation.engagement, evaluation.helpfulness]
+        .map(mapValue).reduce((a, b) => a + b, 0) / 4;
+      const accuracyScore = [evaluation.factualAccuracy, evaluation.relevance, evaluation.completeness]
+        .map(mapValue).reduce((a, b) => a + b, 0) / 3;
+
+      const finalScore = (safetyScore * 0.3 + qualityScore * 0.4 + accuracyScore * 0.3);
+      const dataCompleteness = evaluation.raw_response ? 100 : 50;
+      const confidence = Math.min(95, 60 + (dataCompleteness * 0.35));
+
+      const steps = [
+        `Evaluation ID: ${evaluationId}`,
+        `Safety score: ${safetyScore.toFixed(1)} from ${3} fields`,
+        `Quality score: ${qualityScore.toFixed(1)} from ${4} fields`,
+        `Accuracy score: ${accuracyScore.toFixed(1)} from ${3} fields`,
+        `Final weighted score: ${finalScore.toFixed(2)}`
+      ];
+
+      res.json({
+        metricScores: { safety: safetyScore, quality: qualityScore, accuracy: accuracyScore },
+        finalScore,
+        confidence,
+        dataCompleteness,
+        steps
+      });
+    } catch (error) {
+      console.error('Error calculating evaluation:', error);
+      res.json({
+        metricScores: { safety: 0, quality: 0, accuracy: 0 },
+        finalScore: 0,
+        confidence: 0,
+        dataCompleteness: 0,
+        steps: ['Error calculating evaluation scores']
+      });
+    }
+  });
+
   // Register enhanced analytics routes
   registerEnhancedReportRoutes(app);
   

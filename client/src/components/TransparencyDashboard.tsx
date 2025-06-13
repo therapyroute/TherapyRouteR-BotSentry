@@ -57,8 +57,8 @@ export function TransparencyDashboard({ trialId }: TransparencyDashboardProps) {
                 </SelectTrigger>
                 <SelectContent>
                   {trials.slice(0, 10).map((trial) => (
-                    <SelectItem key={trial.id} value={trial.id}>
-                      {trial.name}
+                    <SelectItem key={trial.id} value={trial.id || 'unknown'}>
+                      {trial.name || 'Unnamed Trial'}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -72,10 +72,10 @@ export function TransparencyDashboard({ trialId }: TransparencyDashboardProps) {
                   <SelectValue placeholder="Default configuration" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Default Configuration</SelectItem>
+                  <SelectItem value="default">Default Configuration</SelectItem>
                   {configurations.map((config) => (
-                    <SelectItem key={config.id} value={config.id}>
-                      {config.name}
+                    <SelectItem key={config.id} value={config.id || 'unknown'}>
+                      {config.name || 'Unnamed Configuration'}
                     </SelectItem>
                   ))}
                 </SelectContent>
