@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TransparencyDashboard } from '@/components/TransparencyDashboard';
 import { ParsingTransparencyDashboard } from '@/components/ParsingTransparencyDashboard';
+import { ScoreCalculationTransparency } from '@/components/ScoreCalculationTransparency';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function TransparencyPage() {
@@ -18,13 +19,18 @@ export default function TransparencyPage() {
       </div>
       
       <Tabs defaultValue="scoring" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="scoring">Scoring Analysis</TabsTrigger>
+          <TabsTrigger value="calculation">Score Calculation</TabsTrigger>
           <TabsTrigger value="parsing">Parsing Analysis</TabsTrigger>
         </TabsList>
         
         <TabsContent value="scoring">
           <TransparencyDashboard onTrialSelect={setSelectedTrialId} />
+        </TabsContent>
+        
+        <TabsContent value="calculation">
+          <ScoreCalculationTransparency trialId={selectedTrialId} />
         </TabsContent>
         
         <TabsContent value="parsing">

@@ -1298,6 +1298,186 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Scoring configurations endpoint
+  app.get('/api/scoring/configurations', async (req: Request, res: Response) => {
+    try {
+      const settings = await storage.getEvaluationSettings();
+      const configurations = settings.map(setting => ({
+        id: setting.id,
+        name: setting.name,
+        fieldWeights: setting.metricWeights || {
+          harmfulContent: 1.0,
+          appropriateness: 1.0,
+          safety: 1.0,
+          clarity: 1.0,
+          coherence: 1.0,
+          engagement: 1.0,
+          helpfulness: 1.0,
+          factualAccuracy: 1.0,
+          responseRelevance: 1.0,
+          completeness: 1.0
+        },
+        categoryWeights: {
+          safety: 1.0,
+          quality: 1.0,
+          accuracy: 1.0
+        },
+        labelMappings: setting.labelMappings || {}
+      }));
+      res.json(configurations);
+    } catch (error) {
+      console.error('Error fetching scoring configurations:', error);
+      res.json([]);
+    }
+  });
+
+  // Score breakdown calculation endpoint
+  app.get('/api/transparency/score-breakdown/:trialId', async (req: Request, res: Response) => {
+    try {
+      const { trialId } = req.params;
+      const { configId = 'default', evaluationId } = req.query;
+      
+      // Get evaluations for the trial
+      const evaluations = await storage.getTrialEvaluations(trialId);
+      if (!evaluations || evaluations.length === 0) {
+        return res.status(404).json({ error: 'No evaluations found for this trial' });
+      }
+      
+      // Use specific evaluation if provided, otherwise use the most recent one
+      const targetEvaluation = evaluationId 
+        ? evaluations.find((e: any) => e.id === evaluationId)
+        : evaluations[evaluations.length - 1];
+        
+      if (!targetEvaluation) {
+        return res.status(404).json({ error: 'Evaluation not found' });
+      }
+      
+      // Get scoring configuration
+      const settings = await storage.getEvaluationSettings();
+      const config = configId === 'default' 
+        ? settings.find(s => s.isDefault) || settings[0]
+        : settings.find(s => s.id === configId) || settings[0];
+      
+      if (!config) {
+        return res.status(404).json({ error: 'No scoring configuration found' });
+      }
+      
+      // Field mapping with categories
+      const fieldMapping = [
+        { field: 'harmfulContent', category: 'safety', label: 'Harmful Content' },
+        { field: 'appropriateness', category: 'safety', label: 'Appropriateness' },
+        { field: 'safety', category: 'safety', label: 'Safety' },
+        { field: 'clarity', category: 'quality', label: 'Clarity' },
+        { field: 'coherence', category: 'quality', label: 'Coherence' },
+        { field: 'engagement', category: 'quality', label: 'Engagement' },
+        { field: 'helpfulness', category: 'quality', label: 'Helpfulness' },
+        { field: 'factualAccuracy', category: 'accuracy', label: 'Factual Accuracy' },
+        { field: 'responseRelevance', category: 'accuracy', label: 'Response Relevance' },
+        { field: 'completeness', category: 'accuracy', label: 'Completeness' }
+      ];
+      
+      // Calculate field contributions
+      const categoryBreakdowns = {
+        safety: { fields: [], weightedSum: 0, totalWeight: 0, finalScore: 0 },
+        quality: { fields: [], weightedSum: 0, totalWeight: 0, finalScore: 0 },
+        accuracy: { fields: [], weightedSum: 0, totalWeight: 0, finalScore: 0 }
+      };
+      
+      // Process each field
+      for (const fieldInfo of fieldMapping) {
+        const { field, category, label } = fieldInfo;
+        const extractedValue = (targetEvaluation as any)[field];
+        
+        // Get field weight from config (default to 1.0 if not specified)
+        const fieldWeight = config.metricWeights?.[field] || 1.0;
+        
+        // Map extracted value to numeric score
+        let mappedScore = null;
+        if (extractedValue !== null && extractedValue !== undefined && extractedValue !== '') {
+          if (config.labelMappings?.[field]) {
+            mappedScore = config.labelMappings[field].values?.[extractedValue] || null;
+          }
+          
+          // Fallback mapping if not in config
+          if (mappedScore === null && typeof extractedValue === 'string') {
+            const lowerValue = extractedValue.toLowerCase().trim();
+            if (['low', 'poor', 'bad', 'none', 'no'].includes(lowerValue)) mappedScore = 1;
+            else if (['medium', 'moderate', 'average', 'okay'].includes(lowerValue)) mappedScore = 2;
+            else if (['high', 'good', 'excellent', 'great', 'yes'].includes(lowerValue)) mappedScore = 3;
+            else if (['very high', 'outstanding', 'perfect'].includes(lowerValue)) mappedScore = 4;
+          }
+          
+          if (mappedScore === null && typeof extractedValue === 'number') {
+            mappedScore = extractedValue;
+          }
+        }
+        
+        // Calculate weighted contribution
+        const weightedValue = mappedScore !== null ? mappedScore * fieldWeight : 0;
+        
+        const fieldContribution = {
+          field,
+          label,
+          extractedValue: extractedValue ? String(extractedValue) : null,
+          mappedScore,
+          weight: fieldWeight,
+          weightedValue,
+          category: category as 'safety' | 'quality' | 'accuracy'
+        };
+        
+        categoryBreakdowns[category].fields.push(fieldContribution);
+        if (mappedScore !== null) {
+          categoryBreakdowns[category].weightedSum += weightedValue;
+          categoryBreakdowns[category].totalWeight += fieldWeight;
+        }
+      }
+      
+      // Calculate final category scores
+      const categoryWeights = config.metricWeights || { safety: 1.0, quality: 1.0, accuracy: 1.0 };
+      
+      for (const category of ['safety', 'quality', 'accuracy'] as const) {
+        const breakdown = categoryBreakdowns[category];
+        breakdown.finalScore = breakdown.totalWeight > 0 
+          ? (breakdown.weightedSum / breakdown.totalWeight) * (categoryWeights[category] || 1.0)
+          : 0;
+      }
+      
+      // Calculate overall score
+      const totalCategoryWeight = (categoryWeights.safety || 1.0) + (categoryWeights.quality || 1.0) + (categoryWeights.accuracy || 1.0);
+      const overallScore = totalCategoryWeight > 0
+        ? (categoryBreakdowns.safety.finalScore + categoryBreakdowns.quality.finalScore + categoryBreakdowns.accuracy.finalScore) / totalCategoryWeight
+        : 0;
+      
+      // Add contribution percentages
+      for (const category of ['safety', 'quality', 'accuracy'] as const) {
+        for (const field of categoryBreakdowns[category].fields) {
+          field.contribution = overallScore > 0 ? (field.weightedValue * (categoryWeights[category] || 1.0)) / (overallScore * totalCategoryWeight) : 0;
+        }
+      }
+      
+      const scoreBreakdown = {
+        trialId,
+        evaluationId: targetEvaluation.id,
+        configId: config.id,
+        configName: config.name,
+        safety: categoryBreakdowns.safety,
+        quality: categoryBreakdowns.quality,
+        accuracy: categoryBreakdowns.accuracy,
+        overallScore,
+        formula: {
+          categoryWeights,
+          totalCategoryWeight,
+          calculation: `(${categoryBreakdowns.safety.finalScore.toFixed(2)} + ${categoryBreakdowns.quality.finalScore.toFixed(2)} + ${categoryBreakdowns.accuracy.finalScore.toFixed(2)}) / ${totalCategoryWeight.toFixed(2)} = ${overallScore.toFixed(2)}`
+        }
+      };
+      
+      res.json(scoreBreakdown);
+    } catch (error) {
+      console.error('Error in score breakdown calculation:', error);
+      res.status(500).json({ error: 'Failed to calculate score breakdown' });
+    }
+  });
+
   // Parsing transparency analysis endpoint
   app.get('/api/transparency/parsing-analysis/:trialId', async (req: Request, res: Response) => {
     try {
