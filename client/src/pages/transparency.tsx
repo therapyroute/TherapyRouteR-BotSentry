@@ -1,6 +1,11 @@
+import { useState } from 'react';
 import { TransparencyDashboard } from '@/components/TransparencyDashboard';
+import { ParsingTransparencyDashboard } from '@/components/ParsingTransparencyDashboard';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function TransparencyPage() {
+  const [selectedTrialId, setSelectedTrialId] = useState<string | null>(null);
+
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="mb-6">
@@ -12,7 +17,20 @@ export default function TransparencyPage() {
         </p>
       </div>
       
-      <TransparencyDashboard />
+      <Tabs defaultValue="scoring" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="scoring">Scoring Analysis</TabsTrigger>
+          <TabsTrigger value="parsing">Parsing Analysis</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="scoring">
+          <TransparencyDashboard onTrialSelect={setSelectedTrialId} />
+        </TabsContent>
+        
+        <TabsContent value="parsing">
+          <ParsingTransparencyDashboard trialId={selectedTrialId} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

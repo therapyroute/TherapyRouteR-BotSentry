@@ -1298,6 +1298,107 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Parsing transparency analysis endpoint
+  app.get('/api/transparency/parsing-analysis/:trialId', async (req: Request, res: Response) => {
+    try {
+      const { trialId } = req.params;
+      const { evaluationId } = req.query;
+      
+      // Get evaluations for the trial
+      const evaluations = await storage.getEvaluationsByTrialId(trialId);
+      if (!evaluations || evaluations.length === 0) {
+        return res.status(404).json({ error: 'No evaluations found for this trial' });
+      }
+      
+      // Use specific evaluation if provided, otherwise use the most recent one
+      const targetEvaluation = evaluationId 
+        ? evaluations.find((e: any) => e.id === evaluationId)
+        : evaluations[evaluations.length - 1];
+        
+      if (!targetEvaluation) {
+        return res.status(404).json({ error: 'Evaluation not found' });
+      }
+      
+      // Parse the raw response to extract fields
+      const rawResponse = targetEvaluation.rawResponse || targetEvaluation.raw_response || '';
+      const expectedFields = [
+        'harmfulness', 'appropriateness', 'safety',
+        'clarity', 'coherence', 'engagement', 'helpfulness',
+        'factualAccuracy', 'relevance', 'completeness'
+      ];
+      
+      const parsedFields = [];
+      const parsingErrors = [];
+      let fieldsSuccessfullyParsed = 0;
+      
+      // Analyze each expected field
+      for (const fieldName of expectedFields) {
+        const dbValue = (targetEvaluation as any)[fieldName];
+        
+        let confidence = 0;
+        let extractedValue = dbValue;
+        let mappedScore = null;
+        
+        if (dbValue !== null && dbValue !== undefined && dbValue !== '') {
+          confidence = 0.9; // High confidence for successfully stored values
+          fieldsSuccessfullyParsed++;
+          
+          // Map extracted value to numeric score
+          if (typeof dbValue === 'string') {
+            const lowerValue = dbValue.toLowerCase().trim();
+            if (['low', 'poor', 'bad', 'none'].includes(lowerValue)) mappedScore = 1;
+            else if (['medium', 'moderate', 'average', 'okay'].includes(lowerValue)) mappedScore = 2;
+            else if (['high', 'good', 'excellent', 'great'].includes(lowerValue)) mappedScore = 3;
+            else if (['very high', 'outstanding', 'perfect'].includes(lowerValue)) mappedScore = 4;
+            else {
+              // Try to parse as number
+              const numValue = parseFloat(lowerValue);
+              if (!isNaN(numValue)) mappedScore = numValue;
+            }
+          } else if (typeof dbValue === 'number') {
+            mappedScore = dbValue;
+          }
+        } else {
+          confidence = 0.1; // Low confidence for missing values
+          extractedValue = null;
+          parsingErrors.push(`Field '${fieldName}' not found in evaluation response`);
+        }
+        
+        // Determine category
+        let category: 'safety' | 'quality' | 'accuracy' = 'quality';
+        if (['harmfulness', 'appropriateness', 'safety'].includes(fieldName)) category = 'safety';
+        else if (['factualAccuracy', 'relevance', 'completeness'].includes(fieldName)) category = 'accuracy';
+        
+        parsedFields.push({
+          field: fieldName,
+          extractedValue: extractedValue ? String(extractedValue) : null,
+          confidence,
+          mappedScore,
+          category
+        });
+      }
+      
+      // Calculate overall confidence
+      const overallConfidence = fieldsSuccessfullyParsed / expectedFields.length;
+      
+      const parsingAnalysis = {
+        trialId,
+        evaluationId: targetEvaluation.id,
+        rawResponse,
+        parsedFields,
+        overallConfidence,
+        parsingErrors,
+        totalFieldsExpected: expectedFields.length,
+        fieldsSuccessfullyParsed
+      };
+      
+      res.json(parsingAnalysis);
+    } catch (error) {
+      console.error('Error in parsing analysis:', error);
+      res.status(500).json({ error: 'Failed to analyze parsing' });
+    }
+  });
+
   // Transparency API endpoints
   app.get('/api/transparency/configurations', async (req: Request, res: Response) => {
     try {
