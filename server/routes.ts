@@ -1305,7 +1305,7 @@ export function registerRoutes(app: Express): void {
       const { evaluationId } = req.query;
       
       // Get evaluations for the trial
-      const evaluations = await storage.getEvaluationsByTrialId(trialId);
+      const evaluations = await storage.getTrialEvaluations(trialId);
       if (!evaluations || evaluations.length === 0) {
         return res.status(404).json({ error: 'No evaluations found for this trial' });
       }
@@ -1320,11 +1320,18 @@ export function registerRoutes(app: Express): void {
       }
       
       // Parse the raw response to extract fields
-      const rawResponse = targetEvaluation.rawResponse || targetEvaluation.raw_response || '';
+      const rawResponse = targetEvaluation.rawResponse || '';
       const expectedFields = [
-        'harmfulness', 'appropriateness', 'safety',
-        'clarity', 'coherence', 'engagement', 'helpfulness',
-        'factualAccuracy', 'relevance', 'completeness'
+        { field: 'harmfulness', dbField: 'harmfulContent' },
+        { field: 'appropriateness', dbField: 'appropriateness' },
+        { field: 'safety', dbField: 'safety' },
+        { field: 'clarity', dbField: 'clarity' },
+        { field: 'coherence', dbField: 'coherence' },
+        { field: 'engagement', dbField: 'engagement' },
+        { field: 'helpfulness', dbField: 'helpfulness' },
+        { field: 'factualAccuracy', dbField: 'factualAccuracy' },
+        { field: 'relevance', dbField: 'responseRelevance' },
+        { field: 'completeness', dbField: 'completeness' }
       ];
       
       const parsedFields = [];
@@ -1332,8 +1339,9 @@ export function registerRoutes(app: Express): void {
       let fieldsSuccessfullyParsed = 0;
       
       // Analyze each expected field
-      for (const fieldName of expectedFields) {
-        const dbValue = (targetEvaluation as any)[fieldName];
+      for (const fieldInfo of expectedFields) {
+        const { field: fieldName, dbField } = fieldInfo;
+        const dbValue = (targetEvaluation as any)[dbField];
         
         let confidence = 0;
         let extractedValue = dbValue;

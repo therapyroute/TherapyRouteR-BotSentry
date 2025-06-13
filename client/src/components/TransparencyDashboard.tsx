@@ -9,9 +9,10 @@ import { Calculator, TrendingUp, Settings, BarChart3, Eye, Shield, Star, Target 
 
 interface TransparencyDashboardProps {
   trialId?: string;
+  onTrialSelect?: (trialId: string) => void;
 }
 
-export function TransparencyDashboard({ trialId }: TransparencyDashboardProps) {
+export function TransparencyDashboard({ trialId, onTrialSelect }: TransparencyDashboardProps) {
   const [selectedConfigId, setSelectedConfigId] = useState<string>("");
   const [selectedTrialId, setSelectedTrialId] = useState<string>(trialId || "");
   const [comparisonMode, setComparisonMode] = useState(false);
@@ -51,7 +52,12 @@ export function TransparencyDashboard({ trialId }: TransparencyDashboardProps) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="text-sm font-medium mb-2 block">Select Trial</label>
-              <Select value={selectedTrialId} onValueChange={setSelectedTrialId}>
+              <Select value={selectedTrialId} onValueChange={(value) => {
+                setSelectedTrialId(value);
+                if (onTrialSelect) {
+                  onTrialSelect(value);
+                }
+              }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choose trial..." />
                 </SelectTrigger>
