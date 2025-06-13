@@ -286,14 +286,14 @@ function ScoringTransparencyInterface() {
   const updateFieldWeight = (field: string, weight: number) => {
     setFieldWeights(prev => ({
       ...prev,
-      [field]: { ...prev[field], weight }
+      [field]: { ...prev[field as keyof typeof prev], weight }
     }));
   };
 
   const toggleField = (field: string) => {
     setFieldWeights(prev => ({
       ...prev,
-      [field]: { ...prev[field], enabled: !prev[field].enabled }
+      [field]: { ...prev[field as keyof typeof prev], enabled: !prev[field as keyof typeof prev].enabled }
     }));
   };
 
