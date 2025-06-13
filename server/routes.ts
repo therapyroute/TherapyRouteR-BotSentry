@@ -1300,4 +1300,15 @@ export function registerRoutes(app: Express): void {
 
   // Register enhanced analytics routes
   registerEnhancedReportRoutes(app);
+  
+  // Register transparency routes
+  try {
+    import('./routes-transparency.js').then(({ registerTransparencyRoutes }) => {
+      registerTransparencyRoutes(app);
+    }).catch((error) => {
+      console.log('Transparency routes not available yet:', error?.message || 'Unknown error');
+    });
+  } catch (error) {
+    console.log('Transparency routes initialization failed');
+  }
 }
