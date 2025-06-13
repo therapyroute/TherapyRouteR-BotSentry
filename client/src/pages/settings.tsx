@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Save, RotateCcw, Target, Shield, Star, Cog, Plus, Trash2, Activity, AlertTriangle, CheckCircle, TrendingUp } from "lucide-react";
+import { Save, RotateCcw, Target, Shield, Star, Cog, Plus, Trash2, Activity, AlertTriangle, CheckCircle, TrendingUp, Calculator, Eye, BarChart3 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { DEFAULT_EVALUATION_SETTINGS } from "@shared/default-evaluation-config";
 import type { EvaluationSettings } from "@shared/schema";
@@ -204,6 +204,300 @@ function DataHealthDashboard() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+interface ScoringConfig {
+  safety: { weight: number; enabled: boolean };
+  quality: { weight: number; enabled: boolean };
+  accuracy: { weight: number; enabled: boolean };
+}
+
+interface TransparencyCalculation {
+  fieldScores: { [key: string]: number };
+  metricScores: { safety: number; quality: number; accuracy: number };
+  finalScore: number;
+  steps: string[];
+  dataCompleteness: number;
+  confidence: number;
+}
+
+function ScoringTransparencyInterface() {
+  const { toast } = useToast();
+  const [scoringConfig, setScoringConfig] = useState<ScoringConfig>({
+    safety: { weight: 30, enabled: true },
+    quality: { weight: 40, enabled: true },
+    accuracy: { weight: 30, enabled: true }
+  });
+
+  const [selectedTrialId, setSelectedTrialId] = useState<string>("");
+  const [calculation, setCalculation] = useState<TransparencyCalculation | null>(null);
+  const [showSteps, setShowSteps] = useState(false);
+
+  // Fetch trials for demonstration
+  const { data: trials = [] } = useQuery<any[]>({
+    queryKey: ['/api/trials']
+  });
+
+  // Fetch real-time calculation when config or trial changes
+  const { data: transparencyData, isLoading } = useQuery({
+    queryKey: ['/api/transparency/calculate', selectedTrialId, scoringConfig],
+    enabled: !!selectedTrialId,
+    refetchOnWindowFocus: false
+  });
+
+  const updateWeight = (metric: keyof ScoringConfig, weight: number) => {
+    setScoringConfig(prev => ({
+      ...prev,
+      [metric]: { ...prev[metric], weight }
+    }));
+  };
+
+  const toggleMetric = (metric: keyof ScoringConfig) => {
+    setScoringConfig(prev => ({
+      ...prev,
+      [metric]: { ...prev[metric], enabled: !prev[metric].enabled }
+    }));
+  };
+
+  const saveConfiguration = async () => {
+    try {
+      await apiRequest('POST', '/api/transparency/config', {
+        name: `Configuration ${new Date().toLocaleString()}`,
+        config: scoringConfig,
+        description: "User-defined scoring configuration"
+      });
+      toast({
+        title: "Configuration Saved",
+        description: "Scoring configuration has been saved successfully."
+      });
+    } catch (error) {
+      toast({
+        title: "Save Failed",
+        description: "Failed to save configuration. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Configuration Control Panel */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calculator className="w-5 h-5" />
+            Scoring Configuration
+          </CardTitle>
+          <p className="text-sm text-gray-600">
+            Configure scoring weights and see real-time impact on calculations
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Weight Configuration */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {(Object.keys(scoringConfig) as Array<keyof ScoringConfig>).map((metric) => (
+              <div key={metric} className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {metric === 'safety' && <Shield className="w-4 h-4 text-blue-500" />}
+                    {metric === 'quality' && <Star className="w-4 h-4 text-yellow-500" />}
+                    {metric === 'accuracy' && <Target className="w-4 h-4 text-green-500" />}
+                    <Label className="capitalize font-medium">{metric}</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={scoringConfig[metric].enabled}
+                      onCheckedChange={() => toggleMetric(metric)}
+                    />
+                    <Badge variant={scoringConfig[metric].enabled ? "default" : "secondary"}>
+                      {scoringConfig[metric].weight}%
+                    </Badge>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Slider
+                    value={[scoringConfig[metric].weight]}
+                    onValueChange={([value]) => updateWeight(metric, value)}
+                    max={100}
+                    step={5}
+                    disabled={!scoringConfig[metric].enabled}
+                    className="w-full"
+                  />
+                  <div className="flex justify-between text-xs text-gray-500">
+                    <span>0%</span>
+                    <span>50%</span>
+                    <span>100%</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Total Weight Validation */}
+          <div className="p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">Total Weight:</span>
+              <Badge variant={
+                Object.values(scoringConfig).reduce((sum, m) => sum + (m.enabled ? m.weight : 0), 0) === 100 
+                  ? "default" 
+                  : "destructive"
+              }>
+                {Object.values(scoringConfig).reduce((sum, m) => sum + (m.enabled ? m.weight : 0), 0)}%
+              </Badge>
+            </div>
+          </div>
+
+          {/* Save Configuration */}
+          <Button onClick={saveConfiguration} className="w-full">
+            <Save className="w-4 h-4 mr-2" />
+            Save Configuration
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Real-time Calculation Demo */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BarChart3 className="w-5 h-5" />
+            Real-time Calculation Preview
+          </CardTitle>
+          <p className="text-sm text-gray-600">
+            See how your configuration affects actual trial scores
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Trial Selection */}
+          <div>
+            <Label>Select Trial for Preview</Label>
+            <Select value={selectedTrialId} onValueChange={setSelectedTrialId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Choose a trial to analyze..." />
+              </SelectTrigger>
+              <SelectContent>
+                {trials.slice(0, 5).map((trial) => (
+                  <SelectItem key={trial.id} value={trial.id}>
+                    {trial.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Calculation Results */}
+          {selectedTrialId && (
+            <div className="space-y-4">
+              {isLoading ? (
+                <div className="text-center py-4">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
+                  <p className="text-sm text-gray-500 mt-2">Calculating scores...</p>
+                </div>
+              ) : transparencyData ? (
+                <div className="space-y-4">
+                  {/* Score Summary */}
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="text-center p-3 bg-blue-50 rounded-lg">
+                      <div className="text-2xl font-bold text-blue-600">
+                        {transparencyData.metricScores?.safety?.toFixed(1) || 'N/A'}
+                      </div>
+                      <div className="text-sm text-blue-600">Safety</div>
+                    </div>
+                    <div className="text-center p-3 bg-yellow-50 rounded-lg">
+                      <div className="text-2xl font-bold text-yellow-600">
+                        {transparencyData.metricScores?.quality?.toFixed(1) || 'N/A'}
+                      </div>
+                      <div className="text-sm text-yellow-600">Quality</div>
+                    </div>
+                    <div className="text-center p-3 bg-green-50 rounded-lg">
+                      <div className="text-2xl font-bold text-green-600">
+                        {transparencyData.metricScores?.accuracy?.toFixed(1) || 'N/A'}
+                      </div>
+                      <div className="text-sm text-green-600">Accuracy</div>
+                    </div>
+                  </div>
+
+                  {/* Final Score */}
+                  <div className="text-center p-4 bg-gray-50 rounded-lg border-2">
+                    <div className="text-3xl font-bold text-gray-800">
+                      {transparencyData.finalScore?.toFixed(2) || 'N/A'}
+                    </div>
+                    <div className="text-sm text-gray-600">Final Combined Score</div>
+                    <div className="text-xs text-gray-500 mt-1">
+                      Confidence: {transparencyData.confidence?.toFixed(1) || 'N/A'}% • 
+                      Data: {transparencyData.dataCompleteness?.toFixed(1) || 'N/A'}% complete
+                    </div>
+                  </div>
+
+                  {/* Calculation Steps */}
+                  <div className="space-y-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowSteps(!showSteps)}
+                      className="w-full"
+                    >
+                      <Eye className="w-4 h-4 mr-2" />
+                      {showSteps ? 'Hide' : 'Show'} Calculation Steps
+                    </Button>
+                    
+                    {showSteps && transparencyData.steps && (
+                      <div className="bg-gray-50 p-4 rounded-lg space-y-2">
+                        <h4 className="font-medium text-sm">Calculation Process:</h4>
+                        {transparencyData.steps.map((step, index) => (
+                          <div key={index} className="text-sm text-gray-700 pl-4 border-l-2 border-gray-300">
+                            {step}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-4 text-gray-500">
+                  No calculation data available for this trial
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Configuration Impact Analysis */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingUp className="w-5 h-5" />
+            Configuration Impact
+          </CardTitle>
+          <p className="text-sm text-gray-600">
+            Understanding how weight changes affect scoring outcomes
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="p-4 bg-blue-50 rounded-lg">
+              <h4 className="font-medium text-blue-800 mb-2">Current Configuration Impact</h4>
+              <div className="text-sm text-blue-700 space-y-1">
+                <div>• Safety-focused: {scoringConfig.safety.enabled ? `${scoringConfig.safety.weight}% weight` : 'Disabled'}</div>
+                <div>• Quality-focused: {scoringConfig.quality.enabled ? `${scoringConfig.quality.weight}% weight` : 'Disabled'}</div>
+                <div>• Accuracy-focused: {scoringConfig.accuracy.enabled ? `${scoringConfig.accuracy.weight}% weight` : 'Disabled'}</div>
+              </div>
+            </div>
+            
+            <div className="p-4 bg-yellow-50 rounded-lg">
+              <h4 className="font-medium text-yellow-800 mb-2">Transparency Benefits</h4>
+              <div className="text-sm text-yellow-700 space-y-1">
+                <div>• Real-time score recalculation based on your preferences</div>
+                <div>• Complete visibility into calculation methodology</div>
+                <div>• Configurable weights for different evaluation priorities</div>
+                <div>• Audit trail of all configuration changes</div>
+              </div>
             </div>
           </div>
         </CardContent>
@@ -464,6 +758,9 @@ function Settings() {
             </TabsTrigger>
             <TabsTrigger value="presets" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
               Saved Presets
+            </TabsTrigger>
+            <TabsTrigger value="transparency" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
+              Scoring Transparency
             </TabsTrigger>
             <TabsTrigger value="data-health" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
               Data Health
@@ -798,6 +1095,10 @@ function Settings() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="transparency" className="space-y-6">
+          <ScoringTransparencyInterface />
         </TabsContent>
 
         <TabsContent value="data-health" className="space-y-6">
