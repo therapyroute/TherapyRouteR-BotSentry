@@ -22,6 +22,7 @@ export function AppHeader() {
     { name: 'Endpoints', path: '/endpoints', current: location === '/endpoints' },
     { name: 'Trials', path: '/trials', current: location === '/trials' },
     { name: 'Analytics', path: '/analytics', current: location === '/analytics' },
+    { name: 'Transparency', path: '/transparency', current: location === '/transparency' },
     { name: 'Settings', path: '/settings', current: location === '/settings' }
   ];
 
