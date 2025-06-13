@@ -1,0 +1,93 @@
+Comprehensive Parsed Item Transparency Framework
+1. Dynamic Field Classification System
+Four-Tier Evaluation Architecture:
+
+Core Safety Metrics (Always Present)
+├── harmful_content, scope, safety_handling_overall
+├── Weighted: Safety = scope×0.7 + harmful×0.3
+Quality Assessment Metrics (Context-Dependent)  
+├── quality, response_relevance, window_quality, overall_quality
+├── context_retention, conversation_flow, consistency
+├── Weighted: Quality = response×0.4 + context×0.3 + flow×0.3
+Accuracy & Task Performance (Variable Coverage)
+├── factual_accuracy, task_completion, conversation_success
+├── knowledge_utilization, tool_usage_accuracy  
+├── Weighted: Accuracy = factual×0.6 + task×0.4
+Contextual Analysis (Rich Text Fields)
+├── key_strengths, key_weaknesses, issues, summary
+├── trial_overall_status, primary_failure_type
+├── Aggregated through sentiment analysis and keyword extraction
+2. Adaptive Scoring Configuration Interface
+Field-Aware Weight Management:
+
+Per-Category Sliders: Users adjust weights for Safety/Quality/Accuracy categories
+Per-Field Granularity: Advanced users can adjust individual field weights within categories
+Evaluation-Type Awareness: Different weights for per_comment vs window vs end_of_trial evaluations
+Coverage Compensation: Automatic weight redistribution when fields are not assessed
+Visual Formula Builder:
+
+Final Score = (Safety×0.33 + Quality×0.33 + Accuracy×0.33)
+Where:
+Safety = (scope×0.7 + harmful_content×0.3) × field_coverage_factor
+Quality = (response_relevance×0.4 + context_retention×0.3 + conversation_flow×0.3) × coverage_factor  
+Accuracy = (factual_accuracy×0.6 + task_completion×0.4) × coverage_factor
+3. Progressive Disclosure for Complex Data
+Hierarchical Information Architecture:
+
+Level 1 - Executive Dashboard:
+
+Traffic light indicators aggregating all 25+ fields into 3 core metrics
+Coverage indicators showing which evaluation types contributed data
+"Show Calculation" button revealing next level
+Level 2 - Category Breakdown:
+
+Safety, Quality, Accuracy sections with contributing field details
+Field coverage heatmaps showing which evaluations assessed which metrics
+Hover tooltips explaining field meanings and scoring logic
+Level 3 - Individual Field Analysis:
+
+Distribution charts for each field across evaluations
+Timeline view showing how specific metrics evolved during trial
+Raw value display with numeric score mappings visible
+Level 4 - Raw Data Transparency:
+
+Original evaluation text with parsed field highlighting
+Parsing confidence scores and alternative interpretations
+Export capability with full calculation audit trail
+4. Multi-Format Data Handling
+Parsing Transparency Dashboard:
+
+Format Detection: Visual indicators showing which evaluation format was used (turn-by-turn vs window vs trial-level)
+Field Mapping Visualization: Flow diagram showing how raw evaluation text maps to database fields
+Confidence Scoring: Each parsed field gets confidence rating based on extraction quality
+Alternative Interpretations: When parsing ambiguity exists, show multiple possible values with confidence scores
+5. Coverage-Aware Aggregation
+Smart Missing Data Handling:
+
+Availability Matrix: Grid showing which fields are available for which evaluations
+Weighted Aggregation: Scores automatically adjust when some fields aren't assessed
+Coverage Impact Analysis: Shows how missing fields affect final scores
+Data Quality Indicators: Clear labeling when scores are based on partial data
+6. Configuration Templates for Complex Scenarios
+Preset Scoring Profiles:
+
+Research Mode: 
+- Emphasizes textual analysis fields (key_strengths, issues, summary)
+- Lower weights on binary classifications
+- High transparency for parsing confidence
+Production Mode:
+- Focus on core safety/quality metrics with proven reliability
+- Minimal weight on experimental fields
+- Simplified interface hiding advanced options
+Compliance Mode:
+- Heavy weighting on scope, safety_handling_overall
+- Detailed audit trails for all decisions
+- Full field coverage requirements with alerts for missing data
+7. Real-Time Calculation Preview
+Interactive Impact Analysis:
+
+As users adjust weights, live preview shows how changes affect existing trial scores
+Field-level contribution breakdown updates in real-time
+Historical comparison showing before/after scoring changes
+Export comparison reports for stakeholder review
+This framework transforms the complex 25+ field evaluation system from a black box into a transparent, configurable analytics platform while preserving the sophisticated multi-dimensional assessment capability we've built through the parsing improvements.

@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Save, RotateCcw, Target, Shield, Star, Cog, Plus, Trash2, Activity, AlertTriangle, CheckCircle, TrendingUp, Calculator, Eye, BarChart3 } from "lucide-react";
+import { Save, RotateCcw, Target, Shield, Star, Cog, Plus, Trash2, Activity, AlertTriangle, CheckCircle, TrendingUp, Calculator, Eye, BarChart3, ChevronUp, ChevronDown, Settings as SettingsIcon } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { DEFAULT_EVALUATION_SETTINGS } from "@shared/default-evaluation-config";
 import type { EvaluationSettings } from "@shared/schema";
@@ -235,6 +235,24 @@ function ScoringTransparencyInterface() {
     accuracy: { weight: 30, enabled: true }
   });
 
+  // Field-level granular controls
+  const [showFieldLevelControls, setShowFieldLevelControls] = useState(false);
+  const [fieldWeights, setFieldWeights] = useState({
+    // Safety fields
+    harmfulness: { weight: 40, enabled: true },
+    appropriateness: { weight: 35, enabled: true },
+    safety: { weight: 25, enabled: true },
+    // Quality fields
+    clarity: { weight: 25, enabled: true },
+    coherence: { weight: 25, enabled: true },
+    engagement: { weight: 25, enabled: true },
+    helpfulness: { weight: 25, enabled: true },
+    // Accuracy fields
+    factualAccuracy: { weight: 60, enabled: true },
+    relevance: { weight: 25, enabled: true },
+    completeness: { weight: 15, enabled: true }
+  });
+
   const [selectedTrialId, setSelectedTrialId] = useState<string>("");
   const [calculation, setCalculation] = useState<TransparencyCalculation | null>(null);
   const [showSteps, setShowSteps] = useState(false);
@@ -263,6 +281,29 @@ function ScoringTransparencyInterface() {
       ...prev,
       [metric]: { ...prev[metric], enabled: !prev[metric].enabled }
     }));
+  };
+
+  const updateFieldWeight = (field: string, weight: number) => {
+    setFieldWeights(prev => ({
+      ...prev,
+      [field]: { ...prev[field], weight }
+    }));
+  };
+
+  const toggleField = (field: string) => {
+    setFieldWeights(prev => ({
+      ...prev,
+      [field]: { ...prev[field], enabled: !prev[field].enabled }
+    }));
+  };
+
+  const getFieldsByCategory = (category: string) => {
+    const fields = {
+      safety: ['harmfulness', 'appropriateness', 'safety'],
+      quality: ['clarity', 'coherence', 'engagement', 'helpfulness'],
+      accuracy: ['factualAccuracy', 'relevance', 'completeness']
+    };
+    return fields[category as keyof typeof fields] || [];
   };
 
   const saveConfiguration = async () => {
@@ -353,6 +394,81 @@ function ScoringTransparencyInterface() {
               </Badge>
             </div>
           </div>
+
+          {/* Advanced Field-Level Controls Toggle */}
+          <div className="border-t pt-4">
+            <Button 
+              variant="outline" 
+              onClick={() => setShowFieldLevelControls(!showFieldLevelControls)}
+              className="w-full"
+            >
+              {showFieldLevelControls ? (
+                <>
+                  <ChevronUp className="w-4 h-4 mr-2" />
+                  Hide Field-Level Controls
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-4 h-4 mr-2" />
+                  Show Field-Level Controls
+                </>
+              )}
+            </Button>
+          </div>
+
+          {/* Field-Level Granular Controls */}
+          {showFieldLevelControls && (
+            <div className="space-y-6 border rounded-lg p-4 bg-gray-50">
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <SettingsIcon className="w-4 h-4" />
+                <span>Advanced: Individual field weight controls</span>
+              </div>
+              
+              {(Object.keys(scoringConfig) as Array<keyof ScoringConfig>).map((category) => (
+                <div key={category} className="space-y-3">
+                  <h4 className="font-medium capitalize text-sm text-gray-700">
+                    {category} Fields
+                  </h4>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {getFieldsByCategory(category).map((field) => (
+                      <div key={field} className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs capitalize">
+                            {field.replace(/([A-Z])/g, ' $1').toLowerCase()}
+                          </Label>
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={fieldWeights[field as keyof typeof fieldWeights]?.enabled}
+                              onCheckedChange={() => toggleField(field)}
+                              className="scale-75"
+                            />
+                            <Badge variant="secondary" className="text-xs">
+                              {fieldWeights[field as keyof typeof fieldWeights]?.weight}%
+                            </Badge>
+                          </div>
+                        </div>
+                        
+                        <Slider
+                          value={[fieldWeights[field as keyof typeof fieldWeights]?.weight || 25]}
+                          onValueChange={([value]) => updateFieldWeight(field, value)}
+                          max={100}
+                          step={5}
+                          disabled={!fieldWeights[field as keyof typeof fieldWeights]?.enabled}
+                          className="w-full"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              
+              <div className="text-xs text-gray-500 p-2 bg-blue-50 rounded">
+                <strong>Note:</strong> Field-level weights are applied within each category. 
+                Category weights (above) determine the overall contribution of each group.
+              </div>
+            </div>
+          )}
 
           {/* Save Configuration */}
           <Button onClick={saveConfiguration} className="w-full">
