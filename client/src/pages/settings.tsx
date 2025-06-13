@@ -18,6 +18,7 @@ import { Save, RotateCcw, Target, Shield, Star, Cog, Plus, Trash2, Activity, Ale
 import { Progress } from "@/components/ui/progress";
 import { DEFAULT_EVALUATION_SETTINGS } from "@shared/default-evaluation-config";
 import type { EvaluationSettings } from "@shared/schema";
+import { ConfigurationTemplates } from "@/components/ConfigurationTemplates";
 
 interface NewLabel {
   name: string;
@@ -306,6 +307,17 @@ function ScoringTransparencyInterface() {
     return fields[category as keyof typeof fields] || [];
   };
 
+  const handleApplyTemplate = (template: any) => {
+    // Apply template configuration to scoring config
+    setScoringConfig(template.config);
+    setFieldWeights(template.fieldWeights);
+    
+    toast({
+      title: "Template Applied",
+      description: `${template.name} configuration has been applied successfully.`
+    });
+  };
+
   const saveConfiguration = async () => {
     try {
       await apiRequest('POST', '/api/transparency/config', {
@@ -328,6 +340,9 @@ function ScoringTransparencyInterface() {
 
   return (
     <div className="space-y-6">
+      {/* Configuration Templates */}
+      <ConfigurationTemplates onApplyTemplate={handleApplyTemplate} />
+      
       {/* Configuration Control Panel */}
       <Card>
         <CardHeader>
