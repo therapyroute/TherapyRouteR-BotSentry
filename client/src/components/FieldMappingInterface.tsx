@@ -98,6 +98,7 @@ interface FieldMappingConfig {
 }
 
 export function FieldMappingInterface() {
+  const { toast } = useToast();
   const [config, setConfig] = useState<FieldMappingConfig>(() => {
     // Initialize with current system configuration
     const defaultConfig: FieldMappingConfig = {};
