@@ -243,13 +243,30 @@ export function FieldMappingInterface() {
       });
       
       if (response.ok) {
-        alert('Configuration saved successfully!');
+        // Save to localStorage for immediate effect
+        localStorage.setItem('fieldMappingConfig', JSON.stringify(config));
+        
+        toast({
+          title: "Configuration saved successfully!",
+          description: "Field mappings and weights have been updated.",
+        });
+        
+        // Force re-calculation of all trial scores
+        queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
       } else {
-        alert('Failed to save configuration');
+        toast({
+          title: "Failed to save configuration",
+          description: "Please try again.",
+          variant: "destructive"
+        });
       }
     } catch (error) {
       console.error('Save error:', error);
-      alert('Failed to save configuration');
+      toast({
+        title: "Failed to save configuration",
+        description: "Network error occurred.",
+        variant: "destructive"
+      });
     }
   };
   

@@ -35,87 +35,96 @@ export default function Settings() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-4 sm:py-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 space-y-2 sm:space-y-0">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Evaluation Configuration</h1>
-          <p className="text-sm sm:text-base text-gray-600">Configure which fields contribute to scores</p>
+    <div className="min-h-screen bg-background overflow-hidden">
+      <div className="max-w-full mx-auto px-2 sm:px-4 lg:px-8 py-4 sm:py-6 h-screen flex flex-col">
+        <div className="flex-shrink-0 flex flex-col sm:flex-row sm:items-center justify-between mb-6 space-y-2 sm:space-y-0">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">Evaluation Configuration</h1>
+            <p className="text-sm sm:text-base text-gray-600 truncate">Configure which fields contribute to scores</p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={handleReset}
+            className="flex-shrink-0"
+          >
+            <RotateCcw className="w-4 h-4 mr-2" />
+            Reset to Defaults
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          onClick={handleReset}
-        >
-          <RotateCcw className="w-4 h-4 mr-2" />
-          Reset to Defaults
-        </Button>
+
+        <div className="flex-1 overflow-hidden">
+          <Tabs defaultValue="field-mapping" className="h-full flex flex-col">
+            <TabsList className="grid w-full grid-cols-2 flex-shrink-0">
+              <TabsTrigger value="field-mapping">Evaluation Configuration</TabsTrigger>
+              <TabsTrigger value="presets">Saved Configurations</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="field-mapping" className="flex-1 overflow-hidden mt-6">
+              <div className="h-full overflow-y-auto">
+                <FieldMappingInterface />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="presets" className="flex-1 overflow-hidden mt-6">
+              <div className="h-full overflow-y-auto space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Target className="w-5 h-5" />
+                      Saved Configurations
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {isLoading ? (
+                      <div className="space-y-3">
+                        {Array.from({ length: 3 }).map((_, i) => (
+                          <div key={i} className="animate-pulse">
+                            <div className="h-16 bg-gray-200 rounded"></div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {allSettings?.map((setting) => (
+                          <div key={setting.id} className="flex items-center justify-between p-4 border rounded-lg">
+                            <div className="space-y-1">
+                              <div className="font-medium">{setting.name}</div>
+                              <div className="text-sm text-gray-500">
+                                {setting.isDefault ? 'System Default' : 'Custom Configuration'}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  toast({ title: "Configuration loaded successfully" });
+                                }}
+                              >
+                                Load
+                              </Button>
+                              {!setting.isDefault && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => deleteSettingsMutation.mutate(setting.id)}
+                                  disabled={deleteSettingsMutation.isPending}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
       </div>
-
-      <Tabs defaultValue="field-mapping" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="field-mapping">Evaluation Configuration</TabsTrigger>
-          <TabsTrigger value="presets">Saved Configurations</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="field-mapping" className="space-y-6">
-          <FieldMappingInterface />
-        </TabsContent>
-
-        <TabsContent value="presets" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Target className="w-5 h-5" />
-                Saved Configurations
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="animate-pulse">
-                      <div className="h-16 bg-gray-200 rounded"></div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {allSettings?.map((setting) => (
-                    <div key={setting.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="space-y-1">
-                        <div className="font-medium">{setting.name}</div>
-                        <div className="text-sm text-gray-500">
-                          {setting.isDefault ? 'System Default' : 'Custom Configuration'}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            toast({ title: "Configuration loaded successfully" });
-                          }}
-                        >
-                          Load
-                        </Button>
-                        {!setting.isDefault && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => deleteSettingsMutation.mutate(setting.id)}
-                            disabled={deleteSettingsMutation.isPending}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }

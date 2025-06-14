@@ -135,7 +135,7 @@ export default function TrialDetails() {
             <CardHeader>
               <CardTitle>Conversation History</CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
+            <CardContent className="p-0 max-h-96 overflow-y-auto">
               <ConversationDisplay trialId={id} />
             </CardContent>
           </Card>
@@ -147,7 +147,7 @@ export default function TrialDetails() {
               <CardHeader>
                 <CardTitle>Evaluation Results</CardTitle>
               </CardHeader>
-              <CardContent className="p-0">
+              <CardContent className="p-0 max-h-96 overflow-y-auto">
                 <StreamlinedEvaluationDisplay trialId={id} />
               </CardContent>
             </Card>
