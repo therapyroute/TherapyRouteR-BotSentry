@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Play, Square, RefreshCw, Trash2, Plus, FileText, MessageSquare, Edit, RotateCcw } from 'lucide-react';
 import { CSVUpload } from '@/components/trial/CSVUpload';
+import { Link } from 'wouter';
 import type { Trial, Endpoint, ConversationStep } from '../../../shared/schema';
 
 interface NewTrial {
@@ -539,19 +540,21 @@ export default function TrialsPage() {
         ) : (
           (trials as Trial[]).map((trial: Trial) => (
             <Card key={trial.id} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-3">
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start space-y-2 sm:space-y-0">
-                  <div className="space-y-1 min-w-0 flex-1">
-                    <CardTitle className="text-base sm:text-lg break-words">{trial.name}</CardTitle>
-                    {trial.description && (
-                      <CardDescription className="text-sm break-words">{trial.description}</CardDescription>
-                    )}
+              <Link href={`/trials/${trial.id}`} className="block">
+                <CardHeader className="pb-3 cursor-pointer">
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start space-y-2 sm:space-y-0">
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <CardTitle className="text-base sm:text-lg break-words">{trial.name}</CardTitle>
+                      {trial.description && (
+                        <CardDescription className="text-sm break-words">{trial.description}</CardDescription>
+                      )}
+                    </div>
+                    <Badge className={`${getStatusColor(trial.status)} text-white text-xs flex-shrink-0`}>
+                      {trial.status}
+                    </Badge>
                   </div>
-                  <Badge className={`${getStatusColor(trial.status)} text-white text-xs flex-shrink-0`}>
-                    {trial.status}
-                  </Badge>
-                </div>
-              </CardHeader>
+                </CardHeader>
+              </Link>
               
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 text-sm">
