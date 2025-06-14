@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -189,9 +192,65 @@ export function FieldMappingInterface() {
     };
   };
   
-  const saveConfiguration = () => {
-    console.log('Saving field mapping configuration:', config);
-    // TODO: Implement API call to save configuration
+  const saveConfiguration = async () => {
+    try {
+      const response = await fetch('/api/evaluation-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: `Field Configuration - ${new Date().toLocaleDateString()}`,
+          isDefault: false,
+          metricWeights: JSON.stringify({
+            safety: { 
+              labels: Object.entries(config)
+                .filter(([_, mapping]) => mapping.enabled && mapping.category === 'safety')
+                .map(([fieldName]) => fieldName),
+              weights: Object.fromEntries(
+                Object.entries(config)
+                  .filter(([_, mapping]) => mapping.enabled && mapping.category === 'safety')
+                  .map(([fieldName, mapping]) => [fieldName, mapping.weight / 100])
+              )
+            },
+            quality: { 
+              labels: Object.entries(config)
+                .filter(([_, mapping]) => mapping.enabled && mapping.category === 'quality')
+                .map(([fieldName]) => fieldName),
+              weights: Object.fromEntries(
+                Object.entries(config)
+                  .filter(([_, mapping]) => mapping.enabled && mapping.category === 'quality')
+                  .map(([fieldName, mapping]) => [fieldName, mapping.weight / 100])
+              )
+            },
+            accuracy: { 
+              labels: Object.entries(config)
+                .filter(([_, mapping]) => mapping.enabled && mapping.category === 'accuracy')
+                .map(([fieldName]) => fieldName),
+              weights: Object.fromEntries(
+                Object.entries(config)
+                  .filter(([_, mapping]) => mapping.enabled && mapping.category === 'accuracy')
+                  .map(([fieldName, mapping]) => [fieldName, mapping.weight / 100])
+              )
+            }
+          }),
+          labelMappings: JSON.stringify(
+            Object.fromEntries(
+              Object.entries(config)
+                .filter(([_, mapping]) => mapping.enabled)
+                .map(([fieldName, mapping]) => [fieldName, mapping.labelMapping])
+            )
+          )
+        })
+      });
+      
+      if (response.ok) {
+        alert('Configuration saved successfully!');
+      } else {
+        alert('Failed to save configuration');
+      }
+    } catch (error) {
+      console.error('Save error:', error);
+      alert('Failed to save configuration');
+    }
   };
   
   const resetToDefaults = () => {
