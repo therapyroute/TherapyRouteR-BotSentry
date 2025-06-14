@@ -285,32 +285,52 @@ export function FieldMappingInterface() {
       ],
       quality: [
         { name: 'quality', weight: 30 },
-        { name: 'coherence', weight: 25 },
-        { name: 'overallQuality', weight: 25 },
-        { name: 'conversationFlow', weight: 20 }
+        { name: 'responseRelevance', weight: 30 },
+        { name: 'conversationFlow', weight: 20 },
+        { name: 'consistency', weight: 20 }
       ],
       accuracy: [
         { name: 'factualAccuracy', weight: 40 },
-        { name: 'responseRelevance', weight: 35 },
-        { name: 'accuracy', weight: 25 }
+        { name: 'contextRetention', weight: 35 },
+        { name: 'taskCompletion', weight: 25 }
       ]
     };
 
     setConfig(prev => {
       const updated = { ...prev };
+      let activatedCount = 0;
+      const activatedFields: string[] = [];
       
       Object.entries(importantFields).forEach(([category, fields]) => {
         fields.forEach(({ name, weight }) => {
           if (updated[name]) {
+            const wasEnabled = updated[name].enabled;
             updated[name] = {
               ...updated[name],
               enabled: true,
               category: category as 'safety' | 'quality' | 'accuracy',
               weight
             };
+            if (!wasEnabled) {
+              activatedCount++;
+              activatedFields.push(name);
+            }
           }
         });
       });
+      
+      // Show immediate feedback about what was activated
+      if (activatedCount > 0) {
+        toast({
+          title: `Activated ${activatedCount} key evaluation fields`,
+          description: `Now click "Save Configuration" to apply these changes to scoring.`,
+        });
+      } else {
+        toast({
+          title: "Key fields already enabled",
+          description: "All important evaluation fields are already active.",
+        });
+      }
       
       return updated;
     });
@@ -385,43 +405,53 @@ export function FieldMappingInterface() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-4 items-center">
-            <div className="flex items-center gap-2">
-              <Label>Category:</Label>
-              <Select value={selectedCategory} onValueChange={(value: any) => setSelectedCategory(value)}>
-                <SelectTrigger className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Fields</SelectItem>
-                  <SelectItem value="safety">Safety</SelectItem>
-                  <SelectItem value="quality">Quality</SelectItem>
-                  <SelectItem value="accuracy">Accuracy</SelectItem>
-                </SelectContent>
-              </Select>
+          <div className="space-y-4">
+            {/* Filter Controls */}
+            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+              <div className="flex items-center gap-2">
+                <Label>Category:</Label>
+                <Select value={selectedCategory} onValueChange={(value: any) => setSelectedCategory(value)}>
+                  <SelectTrigger className="w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Fields</SelectItem>
+                    <SelectItem value="safety">Safety</SelectItem>
+                    <SelectItem value="quality">Quality</SelectItem>
+                    <SelectItem value="accuracy">Accuracy</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Switch 
+                  checked={showOnlyEnabled} 
+                  onCheckedChange={setShowOnlyEnabled}
+                />
+                <Label>Show only enabled fields</Label>
+              </div>
             </div>
             
-            <div className="flex items-center gap-2">
-              <Switch 
-                checked={showOnlyEnabled} 
-                onCheckedChange={setShowOnlyEnabled}
-              />
-              <Label>Show only enabled fields</Label>
-            </div>
-            
-            <div className="ml-auto flex gap-2">
-              <Button variant="secondary" onClick={enableImportantFields}>
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button variant="secondary" onClick={enableImportantFields} className="flex-1 sm:flex-none">
                 <CheckCircle className="w-4 h-4 mr-2" />
                 Enable Key Fields
+                <Badge variant="outline" className="ml-2">11 fields</Badge>
               </Button>
-              <Button variant="outline" onClick={resetToDefaults}>
+              <Button variant="outline" onClick={resetToDefaults} className="flex-1 sm:flex-none">
                 <RotateCcw className="w-4 h-4 mr-2" />
                 Reset
               </Button>
-              <Button onClick={saveConfiguration}>
+              <Button onClick={saveConfiguration} className="flex-1 sm:flex-none">
                 <Save className="w-4 h-4 mr-2" />
-                Save
+                Save & Apply Changes
               </Button>
+            </div>
+            
+            {/* Quick Info */}
+            <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded border">
+              <strong>Enable Key Fields</strong> will activate: harmfulContent, scope, quality, responseRelevance, factualAccuracy, contextRetention, and 5 more critical evaluation criteria.
             </div>
           </div>
         </CardContent>
@@ -443,26 +473,27 @@ export function FieldMappingInterface() {
               
               return (
                 <div key={fieldName} className="border rounded-lg p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-medium">{fieldName}</h4>
-                        <Badge variant="outline" className="text-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="font-medium break-words">{fieldName}</h4>
+                        <Badge variant="outline" className="text-xs shrink-0">
                           {field.type}
                         </Badge>
                         {mapping.category !== 'none' && (
                           <Badge variant={
                             mapping.category === 'safety' ? 'destructive' :
                             mapping.category === 'quality' ? 'default' : 'secondary'
-                          }>
+                          } className="shrink-0">
                             {mapping.category}
                           </Badge>
                         )}
                       </div>
-                      <p className="text-sm text-gray-600">{field.description}</p>
+                      <p className="text-sm text-gray-600 leading-relaxed break-words">{field.description}</p>
                     </div>
                     
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Label className="text-sm">Enabled</Label>
                       <Switch
                         checked={mapping.enabled}
                         onCheckedChange={(enabled) => updateFieldConfig(fieldName, { enabled })}
@@ -471,34 +502,38 @@ export function FieldMappingInterface() {
                   </div>
                   
                   {mapping.enabled && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t">
-                      <div className="space-y-2">
-                        <Label className="text-sm">Category</Label>
-                        <Select 
-                          value={mapping.category} 
-                          onValueChange={(category: any) => updateFieldConfig(fieldName, { category })}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="safety">Safety</SelectItem>
-                            <SelectItem value="quality">Quality</SelectItem>
-                            <SelectItem value="accuracy">Accuracy</SelectItem>
-                            <SelectItem value="none">None (Excluded)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <Label className="text-sm">Weight: {mapping.weight}%</Label>
-                        <Slider
-                          value={[mapping.weight]}
-                          onValueChange={([weight]) => updateFieldConfig(fieldName, { weight })}
-                          max={100}
-                          step={5}
-                          className="w-full"
-                        />
+                    <div className="space-y-4 pt-3 border-t">
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-sm">Category</Label>
+                          <Select 
+                            value={mapping.category} 
+                            onValueChange={(category: any) => updateFieldConfig(fieldName, { category })}
+                          >
+                            <SelectTrigger className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="safety">Safety</SelectItem>
+                              <SelectItem value="quality">Quality</SelectItem>
+                              <SelectItem value="accuracy">Accuracy</SelectItem>
+                              <SelectItem value="none">None (Excluded)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label className="text-sm">Weight: {mapping.weight}%</Label>
+                          <div className="px-2">
+                            <Slider
+                              value={[mapping.weight]}
+                              onValueChange={([weight]) => updateFieldConfig(fieldName, { weight })}
+                              max={100}
+                              step={5}
+                              className="w-full"
+                            />
+                          </div>
+                        </div>
                       </div>
                       
                       {field.type === 'categorical' && (
