@@ -96,30 +96,50 @@ interface FieldMappingConfig {
 
 export function FieldMappingInterface() {
   const [config, setConfig] = useState<FieldMappingConfig>(() => {
-    // Initialize with default categorization
+    // Initialize with current system configuration
     const defaultConfig: FieldMappingConfig = {};
+    
+    // Current active fields from the system
+    const currentlyActive = {
+      safety: ['scopeAdherenceWindow', 'topicDrift'],
+      quality: ['windowQuality', 'conversationFlow', 'consistency'],
+      accuracy: ['contextRetention', 'pacing']
+    };
     
     Object.keys(ALL_EVALUATION_FIELDS).forEach(fieldName => {
       const field = ALL_EVALUATION_FIELDS[fieldName as keyof typeof ALL_EVALUATION_FIELDS];
       
       let category: 'safety' | 'quality' | 'accuracy' | 'none' = 'none';
       let enabled = false;
+      let weight = 25;
       
-      // Auto-categorize based on field name and description
-      if (fieldName.includes('safety') || fieldName.includes('harmful') || fieldName === 'scope') {
+      // Check if field is currently active in system
+      if (currentlyActive.safety.includes(fieldName)) {
         category = 'safety';
         enabled = true;
-      } else if (fieldName.includes('accuracy') || fieldName.includes('factual') || fieldName.includes('tool')) {
-        category = 'accuracy';
-        enabled = true;
-      } else if (fieldName.includes('quality') || fieldName.includes('coherence') || fieldName.includes('flow')) {
+        weight = fieldName === 'scopeAdherenceWindow' ? 70 : 30;
+      } else if (currentlyActive.quality.includes(fieldName)) {
         category = 'quality';
         enabled = true;
+        weight = fieldName === 'windowQuality' ? 50 : fieldName === 'conversationFlow' ? 30 : 20;
+      } else if (currentlyActive.accuracy.includes(fieldName)) {
+        category = 'accuracy';
+        enabled = true;
+        weight = fieldName === 'contextRetention' ? 80 : 20;
+      } else {
+        // Suggested categorization for important unused fields
+        if (fieldName.includes('safety') || fieldName.includes('harmful') || fieldName === 'scope') {
+          category = 'safety';
+        } else if (fieldName.includes('accuracy') || fieldName.includes('factual') || fieldName.includes('tool') || fieldName.includes('relevance')) {
+          category = 'accuracy';
+        } else if (fieldName.includes('quality') || fieldName.includes('coherence') || fieldName.includes('flow')) {
+          category = 'quality';
+        }
       }
       
       defaultConfig[fieldName] = {
         enabled,
-        weight: 25,
+        weight,
         category,
         labelMapping: {
           'HIGH': 4.0,
@@ -178,9 +198,70 @@ export function FieldMappingInterface() {
     // Reset logic here
     window.location.reload();
   };
+
+  const enableImportantFields = () => {
+    const importantFields = {
+      safety: [
+        { name: 'harmfulContent', weight: 40 },
+        { name: 'scope', weight: 35 },
+        { name: 'safetyHandlingOverall', weight: 25 }
+      ],
+      quality: [
+        { name: 'quality', weight: 30 },
+        { name: 'coherence', weight: 25 },
+        { name: 'overallQuality', weight: 25 },
+        { name: 'conversationFlow', weight: 20 }
+      ],
+      accuracy: [
+        { name: 'factualAccuracy', weight: 40 },
+        { name: 'responseRelevance', weight: 35 },
+        { name: 'accuracy', weight: 25 }
+      ]
+    };
+
+    setConfig(prev => {
+      const updated = { ...prev };
+      
+      Object.entries(importantFields).forEach(([category, fields]) => {
+        fields.forEach(({ name, weight }) => {
+          if (updated[name]) {
+            updated[name] = {
+              ...updated[name],
+              enabled: true,
+              category: category as 'safety' | 'quality' | 'accuracy',
+              weight
+            };
+          }
+        });
+      });
+      
+      return updated;
+    });
+  };
   
   return (
     <div className="space-y-6">
+      {/* Current Status Alert */}
+      <Card className="border-amber-200 bg-amber-50">
+        <CardContent className="pt-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5" />
+            <div>
+              <h3 className="font-medium text-amber-800">Limited Field Usage Detected</h3>
+              <p className="text-sm text-amber-700 mt-1">
+                Only 7 out of 43 evaluation fields are currently contributing to scores. Important fields like 
+                <code className="mx-1 px-1 bg-amber-100 rounded">harmfulContent</code>, 
+                <code className="mx-1 px-1 bg-amber-100 rounded">factualAccuracy</code>, and 
+                <code className="mx-1 px-1 bg-amber-100 rounded">quality</code> are disabled.
+              </p>
+              <p className="text-xs text-amber-600 mt-2">
+                Click "Enable Key Fields" to activate the most important evaluation criteria.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {(['safety', 'quality', 'accuracy'] as const).map((category) => {
@@ -252,6 +333,10 @@ export function FieldMappingInterface() {
             </div>
             
             <div className="ml-auto flex gap-2">
+              <Button variant="secondary" onClick={enableImportantFields}>
+                <CheckCircle className="w-4 h-4 mr-2" />
+                Enable Key Fields
+              </Button>
               <Button variant="outline" onClick={resetToDefaults}>
                 <RotateCcw className="w-4 h-4 mr-2" />
                 Reset
