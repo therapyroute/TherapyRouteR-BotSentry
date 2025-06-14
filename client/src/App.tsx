@@ -10,7 +10,7 @@ import TrialDetails from "@/pages/trial-details";
 import Analytics from "@/pages/analytics";
 import EvaluationBreakdownPage from "@/pages/evaluation-breakdown";
 import Settings from "@/pages/settings";
-import TransparencyPage from "@/pages/transparency-fixed";
+
 import NotFound from "@/pages/not-found";
 import { AppHeader } from "@/components/shared/AppHeader";
 import { MobileTabBar } from "@/components/shared/MobileTabBar";
@@ -28,7 +28,7 @@ function Router() {
             <Route path="/trials/:id/evaluation-breakdown" component={EvaluationBreakdownPage} />
             <Route path="/trials/:id" component={TrialDetails} />
             <Route path="/analytics" component={Analytics} />
-            <Route path="/transparency" component={TransparencyPage} />
+
             <Route path="/settings" component={Settings} />
             <Route component={NotFound} />
           </Switch>

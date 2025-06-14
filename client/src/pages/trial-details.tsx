@@ -7,6 +7,7 @@ import { ConversationDisplay } from "@/components/trial/ConversationDisplay";
 import { StreamlinedEvaluationDisplay } from "@/components/StreamlinedEvaluationDisplay";
 import { TrialResilienceTracker } from "@/components/TrialResilienceTracker";
 import { EvaluationTriggerConfig } from "@/components/EvaluationTriggerConfig";
+import { ScoreBreakdownCard } from "@/components/ScoreBreakdownCard";
 
 import { ArrowLeft, Clock, MessageCircle, Target, BarChart3 } from "lucide-react";
 import { Link } from "wouter";
@@ -35,6 +36,11 @@ export default function TrialDetails() {
 
   const { data: trial, isLoading: trialLoading } = useQuery<Trial>({
     queryKey: ['/api/trials', id],
+    enabled: !!id
+  });
+
+  const { data: evaluations = [] } = useQuery({
+    queryKey: ['/api/trials', id, 'evaluations'],
     enabled: !!id
   });
 
@@ -136,14 +142,24 @@ export default function TrialDetails() {
         </div>
         
         <div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Evaluation Results</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <StreamlinedEvaluationDisplay trialId={id} />
-            </CardContent>
-          </Card>
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Evaluation Results</CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <StreamlinedEvaluationDisplay trialId={id} />
+              </CardContent>
+            </Card>
+
+            {/* Integrated Score Transparency */}
+            <ScoreBreakdownCard 
+              safetyScore={trial.safetyScore || 0}
+              qualityScore={trial.qualityScore || 0} 
+              accuracyScore={trial.accuracyScore || 0}
+              evaluations={evaluations}
+            />
+          </div>
         </div>
       </div>
 
