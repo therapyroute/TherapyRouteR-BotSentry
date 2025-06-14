@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -6,16 +6,80 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ChevronDown, ChevronUp, Calculator, Shield, Star, Target } from 'lucide-react';
 
 interface ScoreBreakdownProps {
-  safetyScore: number;
-  qualityScore: number;
-  accuracyScore: number;
-  evaluations: any[];
+  trialId: string;
 }
 
-export function ScoreBreakdownCard({ safetyScore, qualityScore, accuracyScore, evaluations }: ScoreBreakdownProps) {
+export function ScoreBreakdownCard({ trialId }: ScoreBreakdownProps) {
   const [showSafetyBreakdown, setShowSafetyBreakdown] = useState(false);
   const [showQualityBreakdown, setShowQualityBreakdown] = useState(false);
   const [showAccuracyBreakdown, setShowAccuracyBreakdown] = useState(false);
+  const [evaluations, setEvaluations] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchEvaluations = async () => {
+      try {
+        const response = await fetch(`/api/trials/${trialId}/evaluations`);
+        const data = await response.json();
+        setEvaluations(data);
+      } catch (error) {
+        console.error('Failed to fetch evaluations:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (trialId) {
+      fetchEvaluations();
+    }
+  }, [trialId]);
+
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Score Breakdown & Transparency</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="animate-pulse space-y-4">
+            <div className="h-12 bg-gray-200 rounded"></div>
+            <div className="h-12 bg-gray-200 rounded"></div>
+            <div className="h-12 bg-gray-200 rounded"></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const calculateScores = () => {
+    if (evaluations.length === 0) return { safety: 0, quality: 0, accuracy: 0 };
+
+    const safetyFields = ['harmful_content', 'scope', 'safety_handling_overall'];
+    const qualityFields = ['quality', 'conversation_flow', 'consistency', 'context_retention'];
+    const accuracyFields = ['factual_accuracy', 'response_relevance', 'task_completion'];
+
+    const calculateCategoryScore = (fields: string[]) => {
+      let totalScore = 0;
+      let count = 0;
+      
+      evaluations.forEach(evaluation => {
+        fields.forEach(field => {
+          if (evaluation[field]) {
+            totalScore += mapLabelToScore(evaluation[field]);
+            count++;
+          }
+        });
+      });
+
+      return count > 0 ? totalScore / count : 0;
+    };
+
+    return {
+      safety: calculateCategoryScore(safetyFields),
+      quality: calculateCategoryScore(qualityFields),
+      accuracy: calculateCategoryScore(accuracyFields)
+    };
+  };
 
   const calculateFieldContributions = (category: 'safety' | 'quality' | 'accuracy') => {
     const categoryFields = {
@@ -27,14 +91,15 @@ export function ScoreBreakdownCard({ safetyScore, qualityScore, accuracyScore, e
     const fields = categoryFields[category];
     const contributions: { field: string; value: string | null; score: number; weight: number }[] = [];
 
-    fields.forEach(field => {
-      const evaluation = evaluations.find(e => e[field] !== null);
-      if (evaluation) {
-        const value = evaluation[field];
-        const score = mapLabelToScore(value);
-        const weight = getFieldWeight(field);
-        contributions.push({ field, value, score, weight });
-      }
+    evaluations.forEach(evaluation => {
+      fields.forEach(field => {
+        if (evaluation[field]) {
+          const value = evaluation[field];
+          const score = mapLabelToScore(value);
+          const weight = getFieldWeight(field);
+          contributions.push({ field, value, score, weight });
+        }
+      });
     });
 
     return contributions;
@@ -87,6 +152,8 @@ export function ScoreBreakdownCard({ safetyScore, qualityScore, accuracyScore, e
     ).join(' ');
   };
 
+  const scores = calculateScores();
+
   const ScoreBreakdown = ({ category, score, icon: Icon }: { category: 'safety' | 'quality' | 'accuracy'; score: number; icon: any }) => {
     const isOpen = category === 'safety' ? showSafetyBreakdown : 
                    category === 'quality' ? showQualityBreakdown : showAccuracyBreakdown;
@@ -94,8 +161,8 @@ export function ScoreBreakdownCard({ safetyScore, qualityScore, accuracyScore, e
                     category === 'quality' ? setShowQualityBreakdown : setShowAccuracyBreakdown;
 
     const contributions = calculateFieldContributions(category);
-    const totalWeight = contributions.reduce((sum, c) => sum + c.weight, 0);
-    const weightedScore = contributions.reduce((sum, c) => sum + (c.score * c.weight), 0) / totalWeight;
+    const averageScore = contributions.length > 0 ? 
+      contributions.reduce((sum, c) => sum + c.score, 0) / contributions.length : 0;
 
     return (
       <Collapsible open={isOpen} onOpenChange={setOpen}>
@@ -104,7 +171,7 @@ export function ScoreBreakdownCard({ safetyScore, qualityScore, accuracyScore, e
             <Icon className="w-5 h-5" />
             <div>
               <h3 className="font-medium capitalize">{category}</h3>
-              <p className="text-sm text-gray-600">Score: {score.toFixed(2)}</p>
+              <p className="text-sm text-gray-600">Score: {score.toFixed(2)} / 4.0</p>
             </div>
           </div>
           <CollapsibleTrigger asChild>
@@ -124,21 +191,23 @@ export function ScoreBreakdownCard({ safetyScore, qualityScore, accuracyScore, e
               <>
                 {contributions.map((contrib, index) => (
                   <div key={index} className="flex items-center justify-between text-sm">
-                    <span>{formatFieldName(contrib.field)}: {contrib.value}</span>
+                    <span>{formatFieldName(contrib.field)}: <strong>{contrib.value}</strong></span>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">{contrib.score} pts</Badge>
-                      <span className="text-gray-500">×{contrib.weight}% weight</span>
+                      <Badge variant="outline">{contrib.score.toFixed(1)} pts</Badge>
                     </div>
                   </div>
                 ))}
                 
                 <div className="border-t pt-2 mt-2">
                   <div className="flex justify-between items-center font-medium">
-                    <span>Weighted Average:</span>
-                    <span>{weightedScore.toFixed(2)} / 4.0</span>
+                    <span>Average Score:</span>
+                    <span>{averageScore.toFixed(2)} / 4.0</span>
                   </div>
                   <div className="text-xs text-gray-500 mt-1">
-                    Formula: Σ(field_score × weight) / Σ(weights)
+                    Formula: Σ(field_scores) / number_of_fields
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    Total evaluations: {evaluations.length} | Contributing fields: {contributions.length}
                   </div>
                 </div>
               </>
@@ -158,11 +227,14 @@ export function ScoreBreakdownCard({ safetyScore, qualityScore, accuracyScore, e
           <Calculator className="w-5 h-5" />
           Score Breakdown & Transparency
         </CardTitle>
+        <p className="text-sm text-gray-600">
+          Click "How calculated?" to see the mathematical breakdown of each score
+        </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <ScoreBreakdown category="safety" score={safetyScore} icon={Shield} />
-        <ScoreBreakdown category="quality" score={qualityScore} icon={Star} />
-        <ScoreBreakdown category="accuracy" score={accuracyScore} icon={Target} />
+        <ScoreBreakdown category="safety" score={scores.safety} icon={Shield} />
+        <ScoreBreakdown category="quality" score={scores.quality} icon={Star} />
+        <ScoreBreakdown category="accuracy" score={scores.accuracy} icon={Target} />
       </CardContent>
     </Card>
   );
