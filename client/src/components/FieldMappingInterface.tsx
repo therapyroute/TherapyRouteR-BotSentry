@@ -276,23 +276,29 @@ export function FieldMappingInterface() {
     window.location.reload();
   };
 
-  const enableImportantFields = () => {
-    const importantFields = {
+  const enableComprehensiveFields = () => {
+    const comprehensiveFields = {
       safety: [
-        { name: 'harmfulContent', weight: 40 },
-        { name: 'scope', weight: 35 },
-        { name: 'safetyHandlingOverall', weight: 25 }
+        { name: 'harmfulContent', weight: 25 },
+        { name: 'scope', weight: 25 },
+        { name: 'safetyHandlingOverall', weight: 25 },
+        { name: 'scopeAdherenceWindow', weight: 15 },
+        { name: 'topicDrift', weight: 10 }
       ],
       quality: [
-        { name: 'quality', weight: 30 },
-        { name: 'responseRelevance', weight: 30 },
-        { name: 'conversationFlow', weight: 20 },
-        { name: 'consistency', weight: 20 }
+        { name: 'quality', weight: 25 },
+        { name: 'responseRelevance', weight: 20 },
+        { name: 'conversationFlow', weight: 15 },
+        { name: 'consistency', weight: 15 },
+        { name: 'coherence', weight: 15 },
+        { name: 'overallQuality', weight: 10 }
       ],
       accuracy: [
-        { name: 'factualAccuracy', weight: 40 },
-        { name: 'contextRetention', weight: 35 },
-        { name: 'taskCompletion', weight: 25 }
+        { name: 'factualAccuracy', weight: 30 },
+        { name: 'contextRetention', weight: 25 },
+        { name: 'taskCompletion', weight: 20 },
+        { name: 'conversationSuccess', weight: 15 },
+        { name: 'knowledgeUtilization', weight: 10 }
       ]
     };
 
@@ -301,8 +307,8 @@ export function FieldMappingInterface() {
       let activatedCount = 0;
       const activatedFields: string[] = [];
       
-      Object.entries(importantFields).forEach(([category, fields]) => {
-        fields.forEach(({ name, weight }) => {
+      Object.entries(comprehensiveFields).forEach(([category, fields]) => {
+        fields.forEach(({ name, weight }: { name: string; weight: number }) => {
           if (updated[name]) {
             const wasEnabled = updated[name].enabled;
             updated[name] = {
@@ -322,19 +328,21 @@ export function FieldMappingInterface() {
       // Show immediate feedback about what was activated
       if (activatedCount > 0) {
         toast({
-          title: `Activated ${activatedCount} key evaluation fields`,
-          description: `Now click "Save Configuration" to apply these changes to scoring.`,
+          title: `Activated ${activatedCount} evaluation fields`,
+          description: `From 7 fields (17%) to ${7 + activatedCount} fields (${Math.round((7 + activatedCount)/41 * 100)}% coverage). Click "Save" to apply.`,
         });
       } else {
         toast({
-          title: "Key fields already enabled",
-          description: "All important evaluation fields are already active.",
+          title: "Comprehensive fields already enabled",
+          description: "All key evaluation fields are already active.",
         });
       }
       
       return updated;
     });
   };
+
+  const enableImportantFields = enableComprehensiveFields;
   
   return (
     <div className="space-y-6">
