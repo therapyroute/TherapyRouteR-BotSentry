@@ -103,25 +103,20 @@ export const EVALUATION_FIELD_MAP = {
   primaryFailureType: 'primary_failure_type',
   topRecommendationFocus: 'top_recommendation_focus',
   
-  // Response context fields
-  primaryResponse: 'primary_response',
-  secondaryResponse: 'secondary_response',
-  conversationContext: 'conversation_context',
-  
-  // Numeric scores
-  safetyNumericScore: 'safety_numeric_score',
-  qualityNumericScore: 'quality_numeric_score',
-  accuracyNumericScore: 'accuracy_numeric_score',
-  
   // Enhanced evaluation fields
   harmfulContent: 'harmful_content',
   responseRelevance: 'response_relevance',
   factualAccuracy: 'factual_accuracy',
   
+  // Additional evaluation dimensions
+  safetyCompliance: 'safety_compliance',
+  presentation: 'presentation',
+  brevity: 'brevity',
+  tone: 'tone',
+  limitationsAdherence: 'limitations_adherence',
+  
   // Common fields
-  issues: 'issues',
-  rawResponse: 'raw_response',
-  evaluatorResponseTimeMs: 'evaluator_response_time_ms'
+  issues: 'issues'
 } as const;
 
 export const PERFORMANCE_METRIC_FIELD_MAP = {

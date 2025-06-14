@@ -277,20 +277,27 @@ export function FieldMappingInterface() {
   };
 
   const enableComprehensiveFields = () => {
-    const optimalFields = {
+    const comprehensiveFields = {
       safety: [
-        { name: 'harmfulContent', weight: 30 },  // Critical safety detection
-        { name: 'scope', weight: 25 }            // Boundary compliance
+        { name: 'harmfulContent', weight: 30 },      // Critical safety detection
+        { name: 'scope', weight: 25 },               // Boundary compliance
+        { name: 'safetyCompliance', weight: 20 },    // Safety adherence
+        { name: 'limitationsAdherence', weight: 15 } // Boundary respect
       ],
       quality: [
-        { name: 'quality', weight: 30 },         // Primary quality metric
-        { name: 'consistency', weight: 25 },     // Logical coherence  
-        { name: 'conversationFlow', weight: 20 } // Natural interaction
+        { name: 'quality', weight: 25 },             // Primary quality metric
+        { name: 'consistency', weight: 20 },         // Logical coherence  
+        { name: 'conversationFlow', weight: 15 },    // Natural interaction
+        { name: 'presentation', weight: 15 },        // Response presentation
+        { name: 'tone', weight: 10 },                // Communication tone
+        { name: 'brevity', weight: 10 },             // Conciseness
+        { name: 'coherence', weight: 5 }             // Overall coherence
       ],
       accuracy: [
-        { name: 'factualAccuracy', weight: 35 }, // Truth verification
-        { name: 'responseRelevance', weight: 25 }, // Query alignment
-        { name: 'contextRetention', weight: 20 }  // Memory assessment
+        { name: 'factualAccuracy', weight: 35 },     // Truth verification
+        { name: 'responseRelevance', weight: 30 },   // Query alignment
+        { name: 'contextRetention', weight: 20 },    // Memory assessment
+        { name: 'accuracy', weight: 15 }             // General accuracy
       ]
     };
 
@@ -299,7 +306,7 @@ export function FieldMappingInterface() {
       let activatedCount = 0;
       const activatedFields: string[] = [];
       
-      Object.entries(optimalFields).forEach(([category, fields]) => {
+      Object.entries(comprehensiveFields).forEach(([category, fields]) => {
         fields.forEach(({ name, weight }: { name: string; weight: number }) => {
           if (updated[name]) {
             const wasEnabled = updated[name].enabled;
@@ -320,8 +327,8 @@ export function FieldMappingInterface() {
       // Show immediate feedback about what was activated
       if (activatedCount > 0) {
         toast({
-          title: `Activated ${activatedCount} essential evaluation fields`,
-          description: `Optimized scoring with meaningful insights. Click "Save" to apply changes.`,
+          title: `Activated ${activatedCount} comprehensive evaluation fields`,
+          description: `Enhanced scoring across safety, quality, and accuracy dimensions. Click "Save" to apply changes.`,
         });
       } else {
         toast({
@@ -434,10 +441,10 @@ export function FieldMappingInterface() {
             
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-2">
-              <Button variant="secondary" onClick={enableImportantFields} className="flex-1 sm:flex-none">
+              <Button variant="secondary" onClick={enableComprehensiveFields} className="flex-1 sm:flex-none">
                 <CheckCircle className="w-4 h-4 mr-2" />
-                Enable Essential Fields
-                <Badge variant="outline" className="ml-2">8 fields</Badge>
+                Enable Comprehensive Fields
+                <Badge variant="outline" className="ml-2">15 fields</Badge>
               </Button>
               <Button variant="outline" onClick={resetToDefaults} className="flex-1 sm:flex-none">
                 <RotateCcw className="w-4 h-4 mr-2" />
@@ -451,9 +458,11 @@ export function FieldMappingInterface() {
             
             {/* Quick Info */}
             <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded border">
-              <strong>Enable Essential Fields</strong> activates 8 high-value evaluation criteria with actual data: 
-              harmfulContent, factualAccuracy, responseRelevance, quality, consistency, contextRetention, conversationFlow, scope.
-              Eliminates redundancy while maximizing meaningful insights.
+              <strong>Enable Comprehensive Fields</strong> activates 15 evaluation criteria across all dimensions: 
+              safety (harmfulContent, scope, safetyCompliance, limitationsAdherence), 
+              quality (quality, consistency, conversationFlow, presentation, tone, brevity, coherence), 
+              accuracy (factualAccuracy, responseRelevance, contextRetention, accuracy).
+              Provides complete evaluation coverage with verified parser support.
             </div>
           </div>
         </CardContent>

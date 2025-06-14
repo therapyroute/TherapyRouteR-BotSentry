@@ -19,7 +19,14 @@ export type FieldType =
   | 'safetyHandlingOverall'
   | 'knowledgeUtilization'
   | 'topicDrift'
-  | 'pacing';
+  | 'pacing'
+  | 'accuracy'
+  | 'coherence'
+  | 'safetyCompliance'
+  | 'presentation'
+  | 'brevity'
+  | 'tone'
+  | 'limitationsAdherence';
 
 export interface FieldMapping {
   fieldName: string;
