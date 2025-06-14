@@ -6,17 +6,35 @@ import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { Target, Clock, Settings, Calculator, ArrowRight } from "lucide-react";
 
+// Type definitions for data structure
+interface Trial {
+  id: string;
+  name: string;
+}
+
+interface Evaluation {
+  id: string;
+  trialId: string;
+  timestamp: number;
+  evaluationType?: string;
+  quality?: string;
+  accuracy?: string;
+  scope?: string;
+  coherence?: string;
+  rawResponse?: string;
+}
+
 export default function TransparencyPage() {
   const [selectedTrialId, setSelectedTrialId] = useState<string | null>(null);
   const [selectedEvaluationId, setSelectedEvaluationId] = useState<string | null>(null);
 
   // Fetch all trials for selection
-  const { data: trials = [], isLoading: trialsLoading } = useQuery({
+  const { data: trials = [], isLoading: trialsLoading } = useQuery<Trial[]>({
     queryKey: ['/api/trials']
   });
 
   // Fetch evaluations for selected trial
-  const { data: evaluations = [], isLoading: evaluationsLoading } = useQuery({
+  const { data: evaluations = [], isLoading: evaluationsLoading } = useQuery<Evaluation[]>({
     queryKey: ['/api/trials', selectedTrialId, 'evaluations'],
     enabled: !!selectedTrialId
   });
