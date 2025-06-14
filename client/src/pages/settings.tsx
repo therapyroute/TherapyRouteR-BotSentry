@@ -19,6 +19,7 @@ import { Progress } from "@/components/ui/progress";
 import { DEFAULT_EVALUATION_SETTINGS } from "@shared/default-evaluation-config";
 import type { EvaluationSettings } from "@shared/schema";
 import { ConfigurationTemplates } from "@/components/ConfigurationTemplates";
+import { FieldMappingInterface } from "@/components/FieldMappingInterface";
 
 interface NewLabel {
   name: string;
@@ -896,6 +897,9 @@ function Settings() {
             <TabsTrigger value="data-health" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
               Data Health
             </TabsTrigger>
+            <TabsTrigger value="field-mapping" className="whitespace-nowrap px-3 py-1.5 text-sm font-medium">
+              Field Mapping
+            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -1234,6 +1238,10 @@ function Settings() {
 
         <TabsContent value="data-health" className="space-y-6">
           <DataHealthDashboard />
+        </TabsContent>
+
+        <TabsContent value="field-mapping" className="space-y-6">
+          <FieldMappingInterface />
         </TabsContent>
       </Tabs>
     </div>

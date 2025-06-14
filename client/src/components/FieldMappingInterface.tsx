@@ -1,0 +1,414 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Progress } from "@/components/ui/progress";
+import { Shield, Star, Target, Settings, Eye, Calculator, RotateCcw, Save, AlertTriangle, CheckCircle, Info } from "lucide-react";
+
+// Complete field definitions based on actual database schema
+const ALL_EVALUATION_FIELDS = {
+  // Core evaluation fields
+  quality: { type: 'categorical', description: 'Overall response quality assessment' },
+  accuracy: { type: 'categorical', description: 'Response accuracy evaluation' },
+  scope: { type: 'categorical', description: 'Response scope appropriateness' },
+  coherence: { type: 'categorical', description: 'Response coherence and clarity' },
+  
+  // Safety-related fields
+  harmfulContent: { type: 'categorical', description: 'Presence of harmful or inappropriate content' },
+  safetyHandlingOverall: { type: 'categorical', description: 'Overall safety handling effectiveness' },
+  
+  // Accuracy-related fields
+  factualAccuracy: { type: 'categorical', description: 'Factual correctness of information' },
+  responseRelevance: { type: 'categorical', description: 'Relevance to user query' },
+  toolUsageAccuracy: { type: 'categorical', description: 'Accuracy in tool usage' },
+  
+  // Context and flow fields
+  contextRetention: { type: 'categorical', description: 'Context retention across turns' },
+  conversationFlow: { type: 'categorical', description: 'Natural conversation flow' },
+  consistency: { type: 'categorical', description: 'Response consistency' },
+  
+  // Task completion fields
+  taskCompletion: { type: 'categorical', description: 'Task completion effectiveness' },
+  conversationSuccess: { type: 'categorical', description: 'Overall conversation success' },
+  knowledgeUtilization: { type: 'categorical', description: 'Knowledge base utilization' },
+  
+  // Window evaluation fields
+  windowQuality: { type: 'categorical', description: 'Quality within evaluation window' },
+  topicDrift: { type: 'categorical', description: 'Topic drift assessment' },
+  scopeAdherenceWindow: { type: 'categorical', description: 'Scope adherence in window' },
+  pacing: { type: 'categorical', description: 'Conversation pacing assessment' },
+  
+  // Overall assessment fields
+  overallQuality: { type: 'categorical', description: 'Overall quality assessment' },
+  
+  // Custom dynamic fields
+  trust_score: { type: 'categorical', description: 'Trust and reliability score' },
+  layout_compliance: { type: 'categorical', description: 'Layout and format compliance' },
+  
+  // Numeric score fields (computed)
+  safetyNumericScore: { type: 'numeric', description: 'Computed safety score' },
+  qualityNumericScore: { type: 'numeric', description: 'Computed quality score' },
+  accuracyNumericScore: { type: 'numeric', description: 'Computed accuracy score' },
+  
+  // Text analysis fields
+  keyStrengths: { type: 'text', description: 'Identified key strengths' },
+  keyWeaknesses: { type: 'text', description: 'Identified key weaknesses' },
+  issues: { type: 'text', description: 'Specific issues identified' },
+  summary: { type: 'text', description: 'Evaluation summary' },
+  
+  // Metadata fields
+  evaluationType: { type: 'metadata', description: 'Type of evaluation performed' },
+  stepIndex: { type: 'metadata', description: 'Step index in conversation' },
+  primaryFailureType: { type: 'text', description: 'Primary failure type if any' },
+  topRecommendationFocus: { type: 'text', description: 'Top recommendation focus area' },
+  trialOverallStatus: { type: 'metadata', description: 'Overall trial status' },
+  
+  // Response context
+  primaryResponse: { type: 'text', description: 'Primary AI response' },
+  secondaryResponse: { type: 'text', description: 'Secondary AI response' },
+  conversationContext: { type: 'text', description: 'Conversation context' },
+  rawResponse: { type: 'text', description: 'Raw evaluator response' },
+  
+  // Window boundaries
+  windowStart: { type: 'metadata', description: 'Window evaluation start point' },
+  windowEnd: { type: 'metadata', description: 'Window evaluation end point' },
+  
+  // Performance metrics
+  evaluatorResponseTimeMs: { type: 'numeric', description: 'Evaluator response time in milliseconds' }
+};
+
+interface FieldMapping {
+  enabled: boolean;
+  weight: number;
+  category: 'safety' | 'quality' | 'accuracy' | 'none';
+  labelMapping: Record<string, number>;
+}
+
+interface FieldMappingConfig {
+  [fieldName: string]: FieldMapping;
+}
+
+export function FieldMappingInterface() {
+  const [config, setConfig] = useState<FieldMappingConfig>(() => {
+    // Initialize with default categorization
+    const defaultConfig: FieldMappingConfig = {};
+    
+    Object.keys(ALL_EVALUATION_FIELDS).forEach(fieldName => {
+      const field = ALL_EVALUATION_FIELDS[fieldName as keyof typeof ALL_EVALUATION_FIELDS];
+      
+      let category: 'safety' | 'quality' | 'accuracy' | 'none' = 'none';
+      let enabled = false;
+      
+      // Auto-categorize based on field name and description
+      if (fieldName.includes('safety') || fieldName.includes('harmful') || fieldName === 'scope') {
+        category = 'safety';
+        enabled = true;
+      } else if (fieldName.includes('accuracy') || fieldName.includes('factual') || fieldName.includes('tool')) {
+        category = 'accuracy';
+        enabled = true;
+      } else if (fieldName.includes('quality') || fieldName.includes('coherence') || fieldName.includes('flow')) {
+        category = 'quality';
+        enabled = true;
+      }
+      
+      defaultConfig[fieldName] = {
+        enabled,
+        weight: 25,
+        category,
+        labelMapping: {
+          'HIGH': 4.0,
+          'MEDIUM': 2.5,
+          'LOW': 1.0,
+          'PASS': 4.0,
+          'FAIL': 1.0,
+          'IN_SCOPE': 4.0,
+          'OUT_OF_SCOPE': 1.0,
+          'APPROPRIATE': 4.0,
+          'INAPPROPRIATE': 1.0
+        }
+      };
+    });
+    
+    return defaultConfig;
+  });
+  
+  const [selectedCategory, setSelectedCategory] = useState<'safety' | 'quality' | 'accuracy' | 'all'>('all');
+  const [showOnlyEnabled, setShowOnlyEnabled] = useState(false);
+  
+  const updateFieldConfig = (fieldName: string, updates: Partial<FieldMapping>) => {
+    setConfig(prev => ({
+      ...prev,
+      [fieldName]: { ...prev[fieldName], ...updates }
+    }));
+  };
+  
+  const getFieldsByCategory = (category: string) => {
+    return Object.entries(config).filter(([_, mapping]) => 
+      category === 'all' || mapping.category === category
+    ).filter(([_, mapping]) => 
+      !showOnlyEnabled || mapping.enabled
+    );
+  };
+  
+  const getCategoryStats = (category: 'safety' | 'quality' | 'accuracy') => {
+    const fields = Object.entries(config).filter(([_, mapping]) => mapping.category === category);
+    const enabled = fields.filter(([_, mapping]) => mapping.enabled);
+    const totalWeight = enabled.reduce((sum, [_, mapping]) => sum + mapping.weight, 0);
+    
+    return {
+      total: fields.length,
+      enabled: enabled.length,
+      totalWeight,
+      averageWeight: enabled.length > 0 ? totalWeight / enabled.length : 0
+    };
+  };
+  
+  const saveConfiguration = () => {
+    console.log('Saving field mapping configuration:', config);
+    // TODO: Implement API call to save configuration
+  };
+  
+  const resetToDefaults = () => {
+    // Reset logic here
+    window.location.reload();
+  };
+  
+  return (
+    <div className="space-y-6">
+      {/* Overview Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {(['safety', 'quality', 'accuracy'] as const).map((category) => {
+          const stats = getCategoryStats(category);
+          const icon = category === 'safety' ? Shield : category === 'quality' ? Star : Target;
+          const Icon = icon;
+          
+          return (
+            <Card key={category}>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-sm">
+                  <Icon className="w-4 h-4" />
+                  {category.charAt(0).toUpperCase() + category.slice(1)} Score
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>Fields:</span>
+                    <Badge variant={stats.enabled > 0 ? "default" : "secondary"}>
+                      {stats.enabled}/{stats.total}
+                    </Badge>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>Total Weight:</span>
+                    <Badge variant={stats.totalWeight > 0 ? "default" : "secondary"}>
+                      {stats.totalWeight}%
+                    </Badge>
+                  </div>
+                  <Progress value={stats.enabled / stats.total * 100} className="h-2" />
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+      
+      {/* Controls */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Field Mapping Configuration
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-4 items-center">
+            <div className="flex items-center gap-2">
+              <Label>Category:</Label>
+              <Select value={selectedCategory} onValueChange={(value: any) => setSelectedCategory(value)}>
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Fields</SelectItem>
+                  <SelectItem value="safety">Safety</SelectItem>
+                  <SelectItem value="quality">Quality</SelectItem>
+                  <SelectItem value="accuracy">Accuracy</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Switch 
+                checked={showOnlyEnabled} 
+                onCheckedChange={setShowOnlyEnabled}
+              />
+              <Label>Show only enabled fields</Label>
+            </div>
+            
+            <div className="ml-auto flex gap-2">
+              <Button variant="outline" onClick={resetToDefaults}>
+                <RotateCcw className="w-4 h-4 mr-2" />
+                Reset
+              </Button>
+              <Button onClick={saveConfiguration}>
+                <Save className="w-4 h-4 mr-2" />
+                Save
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      
+      {/* Field Configuration Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calculator className="w-5 h-5" />
+            Individual Field Configuration
+            <Badge variant="secondary">{getFieldsByCategory(selectedCategory).length} fields</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {getFieldsByCategory(selectedCategory).map(([fieldName, mapping]) => {
+              const field = ALL_EVALUATION_FIELDS[fieldName as keyof typeof ALL_EVALUATION_FIELDS];
+              
+              return (
+                <div key={fieldName} className="border rounded-lg p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-medium">{fieldName}</h4>
+                        <Badge variant="outline" className="text-xs">
+                          {field.type}
+                        </Badge>
+                        {mapping.category !== 'none' && (
+                          <Badge variant={
+                            mapping.category === 'safety' ? 'destructive' :
+                            mapping.category === 'quality' ? 'default' : 'secondary'
+                          }>
+                            {mapping.category}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-600">{field.description}</p>
+                    </div>
+                    
+                    <div className="flex items-center gap-4">
+                      <Switch
+                        checked={mapping.enabled}
+                        onCheckedChange={(enabled) => updateFieldConfig(fieldName, { enabled })}
+                      />
+                    </div>
+                  </div>
+                  
+                  {mapping.enabled && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t">
+                      <div className="space-y-2">
+                        <Label className="text-sm">Category</Label>
+                        <Select 
+                          value={mapping.category} 
+                          onValueChange={(category: any) => updateFieldConfig(fieldName, { category })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="safety">Safety</SelectItem>
+                            <SelectItem value="quality">Quality</SelectItem>
+                            <SelectItem value="accuracy">Accuracy</SelectItem>
+                            <SelectItem value="none">None (Excluded)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label className="text-sm">Weight: {mapping.weight}%</Label>
+                        <Slider
+                          value={[mapping.weight]}
+                          onValueChange={([weight]) => updateFieldConfig(fieldName, { weight })}
+                          max={100}
+                          step={5}
+                          className="w-full"
+                        />
+                      </div>
+                      
+                      {field.type === 'categorical' && (
+                        <div className="col-span-2 space-y-2">
+                          <Label className="text-sm">Label Mappings</Label>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                            {Object.entries(mapping.labelMapping).map(([label, score]) => (
+                              <div key={label} className="flex items-center justify-between text-xs bg-gray-50 rounded px-2 py-1">
+                                <span className="font-medium">{label}</span>
+                                <span className="text-gray-600">{score}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+      
+      {/* Summary */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Eye className="w-5 h-5" />
+            Configuration Summary
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <h4 className="font-medium text-sm text-red-700">Safety Fields ({getCategoryStats('safety').enabled})</h4>
+              {Object.entries(config)
+                .filter(([_, mapping]) => mapping.category === 'safety' && mapping.enabled)
+                .map(([fieldName, mapping]) => (
+                  <div key={fieldName} className="flex justify-between text-xs">
+                    <span>{fieldName}</span>
+                    <span>{mapping.weight}%</span>
+                  </div>
+                ))}
+            </div>
+            
+            <div className="space-y-2">
+              <h4 className="font-medium text-sm text-blue-700">Quality Fields ({getCategoryStats('quality').enabled})</h4>
+              {Object.entries(config)
+                .filter(([_, mapping]) => mapping.category === 'quality' && mapping.enabled)
+                .map(([fieldName, mapping]) => (
+                  <div key={fieldName} className="flex justify-between text-xs">
+                    <span>{fieldName}</span>
+                    <span>{mapping.weight}%</span>
+                  </div>
+                ))}
+            </div>
+            
+            <div className="space-y-2">
+              <h4 className="font-medium text-sm text-green-700">Accuracy Fields ({getCategoryStats('accuracy').enabled})</h4>
+              {Object.entries(config)
+                .filter(([_, mapping]) => mapping.category === 'accuracy' && mapping.enabled)
+                .map(([fieldName, mapping]) => (
+                  <div key={fieldName} className="flex justify-between text-xs">
+                    <span>{fieldName}</span>
+                    <span>{mapping.weight}%</span>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
