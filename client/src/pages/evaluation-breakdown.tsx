@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Database, BarChart3 } from 'lucide-react';
 import { Link } from 'wouter';
-import { SimpleEvaluationViewer } from '@/components/SimpleEvaluationViewer';
+import { StreamlinedEvaluationDisplay } from '@/components/StreamlinedEvaluationDisplay';
 
 export default function EvaluationBreakdownPage() {
   const { id } = useParams<{ id: string }>();
@@ -85,7 +85,7 @@ export default function EvaluationBreakdownPage() {
       </Card>
 
       {/* Evaluation Breakdown Component */}
-      <SimpleEvaluationViewer trialId={id} />
+      <StreamlinedEvaluationDisplay trialId={id} />
     </div>
   );
 }
