@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { parseEvaluationResponse } from '@/lib/evaluation-parser';
 import { MetricDetailBreakdown } from '@/components/MetricDetailBreakdown';
+import { InlineScoreBreakdown } from '@/components/InlineScoreBreakdown';
 import { ChevronDown, ChevronUp, AlertCircle, CheckCircle, XCircle, Shield, Star, Target, Calculator, Eye } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 
@@ -227,30 +228,91 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
             </CardHeader>
             
             <CardContent className="pt-0">
-              {/* Key Metrics Row */}
-              <div className="flex flex-wrap gap-2 mb-3">
-                {/* Quality Indicator */}
-                {(parsed.quality || parsed.windowQuality || parsed.overallQuality) && (
-                  <Badge className={getQualityColor(parsed.quality || parsed.windowQuality || parsed.overallQuality)}>
-                    Quality: {parsed.quality || parsed.windowQuality || parsed.overallQuality}
-                  </Badge>
-                )}
-                
-                {/* Scope Indicator */}
-                {(parsed.scope || parsed.scopeAdherenceWindow) && (
-                  <div className="flex items-center gap-1">
-                    {getScopeIcon(parsed.scope || parsed.scopeAdherenceWindow)}
-                    <span className="text-xs text-gray-600">
-                      {parsed.scope || parsed.scopeAdherenceWindow}
-                    </span>
+              {/* Key Metrics Row with Inline Transparency */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {/* Quality Indicator */}
+                  {(parsed.quality || parsed.windowQuality || parsed.overallQuality) && (
+                    <Badge className={getQualityColor(parsed.quality || parsed.windowQuality || parsed.overallQuality)}>
+                      Quality: {parsed.quality || parsed.windowQuality || parsed.overallQuality}
+                    </Badge>
+                  )}
+                  
+                  {/* Scope Indicator */}
+                  {(parsed.scope || parsed.scopeAdherenceWindow) && (
+                    <div className="flex items-center gap-1">
+                      {getScopeIcon(parsed.scope || parsed.scopeAdherenceWindow)}
+                      <span className="text-xs text-gray-600">
+                        {parsed.scope || parsed.scopeAdherenceWindow}
+                      </span>
+                    </div>
+                  )}
+                  
+                  {/* Trial Status for End-of-Trial */}
+                  {parsed.trialOverallStatus && (
+                    <Badge className={getQualityColor(parsed.trialOverallStatus)}>
+                      {parsed.trialOverallStatus.replace('_', ' ')}
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Inline Score Breakdowns - Always Visible */}
+                {(evaluation.safetyNumericScore || evaluation.qualityNumericScore || evaluation.accuracyNumericScore) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-50 rounded-lg p-3">
+                    {evaluation.safetyNumericScore && (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1">
+                            <Shield className="w-3 h-3 text-red-600" />
+                            <span className="text-xs font-medium">Safety</span>
+                          </div>
+                          <span className="text-sm font-bold text-red-600">{evaluation.safetyNumericScore}/100</span>
+                        </div>
+                        <InlineScoreBreakdown 
+                          trialId={trialId} 
+                          scoreType="safety" 
+                          score={evaluation.safetyNumericScore} 
+                          compact={true}
+                        />
+                      </div>
+                    )}
+                    
+                    {evaluation.qualityNumericScore && (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1">
+                            <Star className="w-3 h-3 text-blue-600" />
+                            <span className="text-xs font-medium">Quality</span>
+                          </div>
+                          <span className="text-sm font-bold text-blue-600">{evaluation.qualityNumericScore}/100</span>
+                        </div>
+                        <InlineScoreBreakdown 
+                          trialId={trialId} 
+                          scoreType="quality" 
+                          score={evaluation.qualityNumericScore} 
+                          compact={true}
+                        />
+                      </div>
+                    )}
+                    
+                    {evaluation.accuracyNumericScore && (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1">
+                            <Target className="w-3 h-3 text-green-600" />
+                            <span className="text-xs font-medium">Accuracy</span>
+                          </div>
+                          <span className="text-sm font-bold text-green-600">{evaluation.accuracyNumericScore}/100</span>
+                        </div>
+                        <InlineScoreBreakdown 
+                          trialId={trialId} 
+                          scoreType="accuracy" 
+                          score={evaluation.accuracyNumericScore} 
+                          compact={true}
+                        />
+                      </div>
+                    )}
                   </div>
-                )}
-                
-                {/* Trial Status for End-of-Trial */}
-                {parsed.trialOverallStatus && (
-                  <Badge className={getQualityColor(parsed.trialOverallStatus)}>
-                    {parsed.trialOverallStatus.replace('_', ' ')}
-                  </Badge>
                 )}
               </div>
 
