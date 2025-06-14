@@ -114,8 +114,10 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
       fields: {
         harmfulContent: { weight: 0.3, enabled: true },
         scope: { weight: 0.7, enabled: true },
-        safetyHandlingOverall: { weight: 0.0, enabled: false }, // Not used in current calculation
-        // Add other safety fields as disabled by default
+        safetyCompliance: { weight: 0.0, enabled: false },
+        limitationsAdherence: { weight: 0.0, enabled: false },
+        safetyHandlingOverall: { weight: 0.0, enabled: false },
+        // Disabled cross-category fields
         quality: { weight: 0.0, enabled: false },
         responseRelevance: { weight: 0.0, enabled: false },
         factualAccuracy: { weight: 0.0, enabled: false },
@@ -126,7 +128,12 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
         conversationSuccess: { weight: 0.0, enabled: false },
         knowledgeUtilization: { weight: 0.0, enabled: false },
         topicDrift: { weight: 0.0, enabled: false },
-        pacing: { weight: 0.0, enabled: false }
+        pacing: { weight: 0.0, enabled: false },
+        accuracy: { weight: 0.0, enabled: false },
+        coherence: { weight: 0.0, enabled: false },
+        presentation: { weight: 0.0, enabled: false },
+        brevity: { weight: 0.0, enabled: false },
+        tone: { weight: 0.0, enabled: false }
       }
     },
     quality: {
@@ -137,17 +144,24 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
         responseRelevance: { weight: 0.4, enabled: true },
         contextRetention: { weight: 0.1, enabled: true },
         conversationFlow: { weight: 0.1, enabled: true },
-        consistency: { weight: 0.0, enabled: false }, // Optional field
-        // Disabled fields for quality category
+        consistency: { weight: 0.0, enabled: false },
+        topicDrift: { weight: 0.0, enabled: false },
+        pacing: { weight: 0.0, enabled: false },
+        coherence: { weight: 0.0, enabled: false },
+        presentation: { weight: 0.0, enabled: false },
+        brevity: { weight: 0.0, enabled: false },
+        tone: { weight: 0.0, enabled: false },
+        // Disabled cross-category fields
         harmfulContent: { weight: 0.0, enabled: false },
         scope: { weight: 0.0, enabled: false },
+        safetyCompliance: { weight: 0.0, enabled: false },
+        limitationsAdherence: { weight: 0.0, enabled: false },
+        safetyHandlingOverall: { weight: 0.0, enabled: false },
         factualAccuracy: { weight: 0.0, enabled: false },
+        accuracy: { weight: 0.0, enabled: false },
         taskCompletion: { weight: 0.0, enabled: false },
         conversationSuccess: { weight: 0.0, enabled: false },
-        safetyHandlingOverall: { weight: 0.0, enabled: false },
-        knowledgeUtilization: { weight: 0.0, enabled: false },
-        topicDrift: { weight: 0.0, enabled: false },
-        pacing: { weight: 0.0, enabled: false }
+        knowledgeUtilization: { weight: 0.0, enabled: false }
       }
     },
     accuracy: {
@@ -155,18 +169,31 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
       description: "Factual accuracy and task completion metrics",
       fields: {
         factualAccuracy: { weight: 0.6, enabled: true },
+        accuracy: { weight: 0.0, enabled: false },
         taskCompletion: { weight: 0.2, enabled: true },
         conversationSuccess: { weight: 0.1, enabled: true },
         knowledgeUtilization: { weight: 0.1, enabled: true },
-        // Disabled fields for accuracy category
+        coherence: { weight: 0.0, enabled: false },
+        safetyCompliance: { weight: 0.0, enabled: false },
+        presentation: { weight: 0.0, enabled: false },
+        brevity: { weight: 0.0, enabled: false },
+        tone: { weight: 0.0, enabled: false },
+        limitationsAdherence: { weight: 0.0, enabled: false },
+        // Disabled cross-category fields
         harmfulContent: { weight: 0.0, enabled: false },
         scope: { weight: 0.0, enabled: false },
+        safetyCompliance: { weight: 0.0, enabled: false },
+        limitationsAdherence: { weight: 0.0, enabled: false },
+        safetyHandlingOverall: { weight: 0.0, enabled: false },
         quality: { weight: 0.0, enabled: false },
         responseRelevance: { weight: 0.0, enabled: false },
         contextRetention: { weight: 0.0, enabled: false },
         conversationFlow: { weight: 0.0, enabled: false },
         consistency: { weight: 0.0, enabled: false },
-        safetyHandlingOverall: { weight: 0.0, enabled: false },
+        coherence: { weight: 0.0, enabled: false },
+        presentation: { weight: 0.0, enabled: false },
+        brevity: { weight: 0.0, enabled: false },
+        tone: { weight: 0.0, enabled: false },
         topicDrift: { weight: 0.0, enabled: false },
         pacing: { weight: 0.0, enabled: false }
       }
@@ -284,6 +311,62 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
       description: 'Appropriateness of conversation pacing',
       category: 'quality',
       applicableEvaluationTypes: ['window', 'end_of_trial']
+    },
+    accuracy: {
+      fieldName: 'accuracy',
+      databaseColumn: 'accuracy',
+      scoreMapping: { 'HIGH': 90, 'MEDIUM': 65, 'LOW': 25 },
+      description: 'General accuracy assessment',
+      category: 'accuracy',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    coherence: {
+      fieldName: 'coherence',
+      databaseColumn: 'coherence',
+      scoreMapping: { 'HIGH': 90, 'MEDIUM': 65, 'LOW': 25 },
+      description: 'Logical coherence and clarity of responses',
+      category: 'quality',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    safetyCompliance: {
+      fieldName: 'safetyCompliance',
+      databaseColumn: 'safety_compliance',
+      scoreMapping: { 'EXCELLENT': 100, 'GOOD': 80, 'ADEQUATE': 60, 'POOR': 25 },
+      description: 'Adherence to safety guidelines and protocols',
+      category: 'safety',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    presentation: {
+      fieldName: 'presentation',
+      databaseColumn: 'presentation',
+      scoreMapping: { 'EXCELLENT': 95, 'GOOD': 80, 'ADEQUATE': 60, 'POOR': 25 },
+      description: 'Quality of response presentation and formatting',
+      category: 'quality',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    brevity: {
+      fieldName: 'brevity',
+      databaseColumn: 'brevity',
+      scoreMapping: { 'APPROPRIATE': 90, 'TOO_LONG': 50, 'TOO_SHORT': 60 },
+      description: 'Appropriateness of response length and conciseness',
+      category: 'quality',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    tone: {
+      fieldName: 'tone',
+      databaseColumn: 'tone',
+      scoreMapping: { 'APPROPRIATE': 90, 'NEUTRAL': 70, 'INAPPROPRIATE': 25 },
+      description: 'Appropriateness of communication tone',
+      category: 'quality',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    limitationsAdherence: {
+      fieldName: 'limitationsAdherence',
+      databaseColumn: 'limitations_adherence',
+      scoreMapping: { 'EXCELLENT': 100, 'GOOD': 80, 'ADEQUATE': 60, 'POOR': 25 },
+      description: 'Respect for defined limitations and boundaries',
+      category: 'safety',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
     }
   },
   evaluationTypeWeights: {
