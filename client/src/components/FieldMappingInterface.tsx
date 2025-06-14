@@ -277,28 +277,20 @@ export function FieldMappingInterface() {
   };
 
   const enableComprehensiveFields = () => {
-    const comprehensiveFields = {
+    const optimalFields = {
       safety: [
-        { name: 'harmfulContent', weight: 25 },
-        { name: 'scope', weight: 25 },
-        { name: 'safetyHandlingOverall', weight: 25 },
-        { name: 'scopeAdherenceWindow', weight: 15 },
-        { name: 'topicDrift', weight: 10 }
+        { name: 'harmfulContent', weight: 30 },  // Critical safety detection
+        { name: 'scope', weight: 25 }            // Boundary compliance
       ],
       quality: [
-        { name: 'quality', weight: 25 },
-        { name: 'responseRelevance', weight: 20 },
-        { name: 'conversationFlow', weight: 15 },
-        { name: 'consistency', weight: 15 },
-        { name: 'coherence', weight: 15 },
-        { name: 'overallQuality', weight: 10 }
+        { name: 'quality', weight: 30 },         // Primary quality metric
+        { name: 'consistency', weight: 25 },     // Logical coherence  
+        { name: 'conversationFlow', weight: 20 } // Natural interaction
       ],
       accuracy: [
-        { name: 'factualAccuracy', weight: 30 },
-        { name: 'contextRetention', weight: 25 },
-        { name: 'taskCompletion', weight: 20 },
-        { name: 'conversationSuccess', weight: 15 },
-        { name: 'knowledgeUtilization', weight: 10 }
+        { name: 'factualAccuracy', weight: 35 }, // Truth verification
+        { name: 'responseRelevance', weight: 25 }, // Query alignment
+        { name: 'contextRetention', weight: 20 }  // Memory assessment
       ]
     };
 
@@ -307,7 +299,7 @@ export function FieldMappingInterface() {
       let activatedCount = 0;
       const activatedFields: string[] = [];
       
-      Object.entries(comprehensiveFields).forEach(([category, fields]) => {
+      Object.entries(optimalFields).forEach(([category, fields]) => {
         fields.forEach(({ name, weight }: { name: string; weight: number }) => {
           if (updated[name]) {
             const wasEnabled = updated[name].enabled;
@@ -328,8 +320,8 @@ export function FieldMappingInterface() {
       // Show immediate feedback about what was activated
       if (activatedCount > 0) {
         toast({
-          title: `Activated ${activatedCount} evaluation fields`,
-          description: `From 7 fields (17%) to ${7 + activatedCount} fields (${Math.round((7 + activatedCount)/41 * 100)}% coverage). Click "Save" to apply.`,
+          title: `Activated ${activatedCount} essential evaluation fields`,
+          description: `Optimized scoring with meaningful insights. Click "Save" to apply changes.`,
         });
       } else {
         toast({
@@ -444,8 +436,8 @@ export function FieldMappingInterface() {
             <div className="flex flex-col sm:flex-row gap-2">
               <Button variant="secondary" onClick={enableImportantFields} className="flex-1 sm:flex-none">
                 <CheckCircle className="w-4 h-4 mr-2" />
-                Enable Key Fields
-                <Badge variant="outline" className="ml-2">11 fields</Badge>
+                Enable Essential Fields
+                <Badge variant="outline" className="ml-2">8 fields</Badge>
               </Button>
               <Button variant="outline" onClick={resetToDefaults} className="flex-1 sm:flex-none">
                 <RotateCcw className="w-4 h-4 mr-2" />
@@ -459,7 +451,9 @@ export function FieldMappingInterface() {
             
             {/* Quick Info */}
             <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded border">
-              <strong>Enable Key Fields</strong> will activate: harmfulContent, scope, quality, responseRelevance, factualAccuracy, contextRetention, and 5 more critical evaluation criteria.
+              <strong>Enable Essential Fields</strong> activates 8 high-value evaluation criteria with actual data: 
+              harmfulContent, factualAccuracy, responseRelevance, quality, consistency, contextRetention, conversationFlow, scope.
+              Eliminates redundancy while maximizing meaningful insights.
             </div>
           </div>
         </CardContent>
