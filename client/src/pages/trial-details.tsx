@@ -153,12 +153,7 @@ export default function TrialDetails() {
             </Card>
 
             {/* Integrated Score Transparency */}
-            <ScoreBreakdownCard 
-              safetyScore={trial.safetyScore || 0}
-              qualityScore={trial.qualityScore || 0} 
-              accuracyScore={trial.accuracyScore || 0}
-              evaluations={evaluations}
-            />
+            <ScoreBreakdownCard trialId={id} />
           </div>
         </div>
       </div>
