@@ -10,7 +10,7 @@ import TrialDetails from "@/pages/trial-details";
 import Analytics from "@/pages/analytics";
 import EvaluationBreakdownPage from "@/pages/evaluation-breakdown";
 import Settings from "@/pages/settings";
-import TransparencyPage from "@/pages/transparency";
+import TransparencyPage from "@/pages/transparency-fixed";
 import NotFound from "@/pages/not-found";
 import { AppHeader } from "@/components/shared/AppHeader";
 import { MobileTabBar } from "@/components/shared/MobileTabBar";
