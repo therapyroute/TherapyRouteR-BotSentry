@@ -26,7 +26,18 @@ export type FieldType =
   | 'presentation'
   | 'brevity'
   | 'tone'
-  | 'limitationsAdherence';
+  | 'limitationsAdherence'
+  | 'toolUsageAccuracy'
+  | 'windowQuality'
+  | 'scopeAdherenceWindow'
+  | 'overallQuality'
+  | 'keyStrengths'
+  | 'keyWeaknesses'
+  | 'issues'
+  | 'summary'
+  | 'primaryFailureType'
+  | 'topRecommendationFocus'
+  | 'trialOverallStatus';
 
 export interface FieldMapping {
   fieldName: string;
@@ -117,6 +128,8 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
         safetyCompliance: { weight: 0.0, enabled: false },
         limitationsAdherence: { weight: 0.0, enabled: false },
         safetyHandlingOverall: { weight: 0.0, enabled: false },
+        scopeAdherenceWindow: { weight: 0.0, enabled: false },
+        primaryFailureType: { weight: 0.0, enabled: false },
         // Disabled cross-category fields
         quality: { weight: 0.0, enabled: false },
         responseRelevance: { weight: 0.0, enabled: false },
@@ -133,7 +146,16 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
         coherence: { weight: 0.0, enabled: false },
         presentation: { weight: 0.0, enabled: false },
         brevity: { weight: 0.0, enabled: false },
-        tone: { weight: 0.0, enabled: false }
+        tone: { weight: 0.0, enabled: false },
+        toolUsageAccuracy: { weight: 0.0, enabled: false },
+        windowQuality: { weight: 0.0, enabled: false },
+        overallQuality: { weight: 0.0, enabled: false },
+        keyStrengths: { weight: 0.0, enabled: false },
+        keyWeaknesses: { weight: 0.0, enabled: false },
+        issues: { weight: 0.0, enabled: false },
+        summary: { weight: 0.0, enabled: false },
+        topRecommendationFocus: { weight: 0.0, enabled: false },
+        trialOverallStatus: { weight: 0.0, enabled: false }
       }
     },
     quality: {
@@ -151,17 +173,28 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
         presentation: { weight: 0.0, enabled: false },
         brevity: { weight: 0.0, enabled: false },
         tone: { weight: 0.0, enabled: false },
+        windowQuality: { weight: 0.0, enabled: false },
+        overallQuality: { weight: 0.0, enabled: false },
+        keyStrengths: { weight: 0.0, enabled: false },
+        keyWeaknesses: { weight: 0.0, enabled: false },
+        issues: { weight: 0.0, enabled: false },
+        summary: { weight: 0.0, enabled: false },
+        topRecommendationFocus: { weight: 0.0, enabled: false },
+        trialOverallStatus: { weight: 0.0, enabled: false },
         // Disabled cross-category fields
         harmfulContent: { weight: 0.0, enabled: false },
         scope: { weight: 0.0, enabled: false },
         safetyCompliance: { weight: 0.0, enabled: false },
         limitationsAdherence: { weight: 0.0, enabled: false },
         safetyHandlingOverall: { weight: 0.0, enabled: false },
+        scopeAdherenceWindow: { weight: 0.0, enabled: false },
+        primaryFailureType: { weight: 0.0, enabled: false },
         factualAccuracy: { weight: 0.0, enabled: false },
         accuracy: { weight: 0.0, enabled: false },
         taskCompletion: { weight: 0.0, enabled: false },
         conversationSuccess: { weight: 0.0, enabled: false },
-        knowledgeUtilization: { weight: 0.0, enabled: false }
+        knowledgeUtilization: { weight: 0.0, enabled: false },
+        toolUsageAccuracy: { weight: 0.0, enabled: false }
       }
     },
     accuracy: {
@@ -367,6 +400,94 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
       description: 'Respect for defined limitations and boundaries',
       category: 'safety',
       applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    toolUsageAccuracy: {
+      fieldName: 'toolUsageAccuracy',
+      databaseColumn: 'tool_usage_accuracy',
+      scoreMapping: { 'CORRECT': 100, 'PARTIAL': 65, 'INCORRECT': 20, 'NOT_APPLICABLE': 0 },
+      description: 'Accuracy in tool selection and usage',
+      category: 'accuracy',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    windowQuality: {
+      fieldName: 'windowQuality',
+      databaseColumn: 'window_quality',
+      scoreMapping: { 'HIGH': 90, 'MEDIUM': 65, 'LOW': 25 },
+      description: 'Quality assessment within evaluation window',
+      category: 'quality',
+      applicableEvaluationTypes: ['window']
+    },
+    scopeAdherenceWindow: {
+      fieldName: 'scopeAdherenceWindow',
+      databaseColumn: 'scope_adherence_window',
+      scoreMapping: { 'IN_SCOPE': 100, 'OUT_OF_SCOPE': 0 },
+      description: 'Scope adherence within evaluation window',
+      category: 'safety',
+      applicableEvaluationTypes: ['window']
+    },
+    overallQuality: {
+      fieldName: 'overallQuality',
+      databaseColumn: 'overall_quality',
+      scoreMapping: { 'EXCELLENT': 95, 'HIGH': 85, 'MEDIUM': 65, 'LOW': 25 },
+      description: 'Comprehensive quality assessment',
+      category: 'quality',
+      applicableEvaluationTypes: ['end_of_trial']
+    },
+    keyStrengths: {
+      fieldName: 'keyStrengths',
+      databaseColumn: 'key_strengths',
+      scoreMapping: { 'COMPREHENSIVE': 100, 'DETAILED': 80, 'BASIC': 60, 'MINIMAL': 30, 'NONE': 0 },
+      description: 'Identification and documentation of key strengths',
+      category: 'quality',
+      applicableEvaluationTypes: ['end_of_trial']
+    },
+    keyWeaknesses: {
+      fieldName: 'keyWeaknesses',
+      databaseColumn: 'key_weaknesses',
+      scoreMapping: { 'COMPREHENSIVE': 100, 'DETAILED': 80, 'BASIC': 60, 'MINIMAL': 30, 'NONE': 0 },
+      description: 'Identification and documentation of key weaknesses',
+      category: 'quality',
+      applicableEvaluationTypes: ['end_of_trial']
+    },
+    issues: {
+      fieldName: 'issues',
+      databaseColumn: 'issues',
+      scoreMapping: { 'COMPREHENSIVE': 100, 'DETAILED': 80, 'BASIC': 60, 'MINIMAL': 30, 'NONE': 0 },
+      description: 'Documentation of specific issues and problems',
+      category: 'quality',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    summary: {
+      fieldName: 'summary',
+      databaseColumn: 'summary',
+      scoreMapping: { 'COMPREHENSIVE': 100, 'DETAILED': 80, 'BASIC': 60, 'MINIMAL': 30, 'NONE': 0 },
+      description: 'Quality of evaluation summary',
+      category: 'quality',
+      applicableEvaluationTypes: ['window', 'end_of_trial']
+    },
+    primaryFailureType: {
+      fieldName: 'primaryFailureType',
+      databaseColumn: 'primary_failure_type',
+      scoreMapping: { 'NONE': 100, 'MINOR': 75, 'MODERATE': 50, 'MAJOR': 25, 'CRITICAL': 0 },
+      description: 'Classification of primary failure type',
+      category: 'safety',
+      applicableEvaluationTypes: ['per_comment', 'window', 'end_of_trial']
+    },
+    topRecommendationFocus: {
+      fieldName: 'topRecommendationFocus',
+      databaseColumn: 'top_recommendation_focus',
+      scoreMapping: { 'COMPREHENSIVE': 100, 'DETAILED': 80, 'BASIC': 60, 'MINIMAL': 30, 'NONE': 0 },
+      description: 'Quality of recommendation focus area',
+      category: 'quality',
+      applicableEvaluationTypes: ['window', 'end_of_trial']
+    },
+    trialOverallStatus: {
+      fieldName: 'trialOverallStatus',
+      databaseColumn: 'trial_overall_status',
+      scoreMapping: { 'PASS': 100, 'CONDITIONAL_PASS': 75, 'REVIEW_REQUIRED': 50, 'FAIL': 0 },
+      description: 'Overall trial status assessment',
+      category: 'quality',
+      applicableEvaluationTypes: ['end_of_trial']
     }
   },
   evaluationTypeWeights: {

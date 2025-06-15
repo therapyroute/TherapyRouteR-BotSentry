@@ -16,74 +16,50 @@ import { Shield, Star, Target, Settings, Eye, Calculator, RotateCcw, Save, Alert
 
 // Complete field definitions based on actual database schema
 const ALL_EVALUATION_FIELDS = {
-  // Core evaluation fields
+  // Core evaluation fields (configured)
   quality: { type: 'categorical', description: 'Overall response quality assessment' },
   accuracy: { type: 'categorical', description: 'Response accuracy evaluation' },
   scope: { type: 'categorical', description: 'Response scope appropriateness' },
   coherence: { type: 'categorical', description: 'Response coherence and clarity' },
   
-  // Safety-related fields
+  // Safety-related fields (configured)
   harmfulContent: { type: 'categorical', description: 'Presence of harmful or inappropriate content' },
   safetyHandlingOverall: { type: 'categorical', description: 'Overall safety handling effectiveness' },
   
-  // Accuracy-related fields
+  // Accuracy-related fields (configured and ready to configure)
   factualAccuracy: { type: 'categorical', description: 'Factual correctness of information' },
   responseRelevance: { type: 'categorical', description: 'Relevance to user query' },
   toolUsageAccuracy: { type: 'categorical', description: 'Accuracy in tool usage' },
   
-  // Context and flow fields
+  // Context and flow fields (configured)
   contextRetention: { type: 'categorical', description: 'Context retention across turns' },
   conversationFlow: { type: 'categorical', description: 'Natural conversation flow' },
   consistency: { type: 'categorical', description: 'Response consistency' },
   
-  // Task completion fields
+  // Task completion fields (configured)
   taskCompletion: { type: 'categorical', description: 'Task completion effectiveness' },
   conversationSuccess: { type: 'categorical', description: 'Overall conversation success' },
   knowledgeUtilization: { type: 'categorical', description: 'Knowledge base utilization' },
   
-  // Window evaluation fields
+  // Window evaluation fields (configured and ready to configure)
   windowQuality: { type: 'categorical', description: 'Quality within evaluation window' },
   topicDrift: { type: 'categorical', description: 'Topic drift assessment' },
   scopeAdherenceWindow: { type: 'categorical', description: 'Scope adherence in window' },
   pacing: { type: 'categorical', description: 'Conversation pacing assessment' },
   
-  // Overall assessment fields
+  // Overall assessment fields (ready to configure)
   overallQuality: { type: 'categorical', description: 'Overall quality assessment' },
   
-  // Custom dynamic fields
-  trust_score: { type: 'categorical', description: 'Trust and reliability score' },
-  layout_compliance: { type: 'categorical', description: 'Layout and format compliance' },
-  
-  // Numeric score fields (computed)
-  safetyNumericScore: { type: 'numeric', description: 'Computed safety score' },
-  qualityNumericScore: { type: 'numeric', description: 'Computed quality score' },
-  accuracyNumericScore: { type: 'numeric', description: 'Computed accuracy score' },
-  
-  // Text analysis fields
+  // Text analysis fields (ready to configure)
   keyStrengths: { type: 'text', description: 'Identified key strengths' },
   keyWeaknesses: { type: 'text', description: 'Identified key weaknesses' },
   issues: { type: 'text', description: 'Specific issues identified' },
   summary: { type: 'text', description: 'Evaluation summary' },
   
-  // Metadata fields
-  evaluationType: { type: 'metadata', description: 'Type of evaluation performed' },
-  stepIndex: { type: 'metadata', description: 'Step index in conversation' },
+  // Failure analysis fields (ready to configure)
   primaryFailureType: { type: 'text', description: 'Primary failure type if any' },
   topRecommendationFocus: { type: 'text', description: 'Top recommendation focus area' },
-  trialOverallStatus: { type: 'metadata', description: 'Overall trial status' },
-  
-  // Response context
-  primaryResponse: { type: 'text', description: 'Primary AI response' },
-  secondaryResponse: { type: 'text', description: 'Secondary AI response' },
-  conversationContext: { type: 'text', description: 'Conversation context' },
-  rawResponse: { type: 'text', description: 'Raw evaluator response' },
-  
-  // Window boundaries
-  windowStart: { type: 'metadata', description: 'Window evaluation start point' },
-  windowEnd: { type: 'metadata', description: 'Window evaluation end point' },
-  
-  // Performance metrics
-  evaluatorResponseTimeMs: { type: 'numeric', description: 'Evaluator response time in milliseconds' }
+  trialOverallStatus: { type: 'categorical', description: 'Overall trial status' }
 };
 
 interface FieldMapping {
