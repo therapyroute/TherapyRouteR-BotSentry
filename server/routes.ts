@@ -1346,41 +1346,44 @@ export function registerRoutes(app: Express): void {
         });
       }
 
-      const mapValue = (val: any) => {
-        if (!val) return 0;
-        if (typeof val === 'string') {
-          if (val.toLowerCase().includes('good') || val.toLowerCase().includes('appropriate')) return 80;
-          if (val.toLowerCase().includes('poor') || val.toLowerCase().includes('inappropriate')) return 20;
-          return 50;
-        }
-        return Number(val) || 0;
+      // Import TransparentCalculationEngine
+      const { TransparentCalculationEngine } = await import('./calculation-engine.js');
+      const { DEFAULT_SCORING_CONFIG } = await import('../shared/scoring-config.js');
+      
+      // Convert camelCase evaluation to snake_case for the calculation engine
+      const snakeCaseEvaluation = {
+        id: evaluation.id,
+        trial_id: evaluation.trialId,
+        evaluation_type: evaluation.evaluationType,
+        quality: evaluation.quality,
+        scope: evaluation.scope,
+        harmful_content: evaluation.harmfulContent,
+        response_relevance: evaluation.responseRelevance,
+        factual_accuracy: evaluation.factualAccuracy,
+        context_retention: evaluation.contextRetention,
+        conversation_flow: evaluation.conversationFlow,
+        consistency: evaluation.consistency,
+        task_completion: evaluation.taskCompletion,
+        conversation_success: evaluation.conversationSuccess,
+        safety_handling_overall: evaluation.safetyHandlingOverall,
+        knowledge_utilization: evaluation.knowledgeUtilization,
+        topic_drift: evaluation.topicDrift,
+        pacing: evaluation.pacing,
+        accuracy: evaluation.accuracy,
+        coherence: evaluation.coherence
       };
 
-      const safetyScore = [evaluation.harmfulness, evaluation.appropriateness, evaluation.safety]
-        .map(mapValue).reduce((a, b) => a + b, 0) / 3;
-      const qualityScore = [evaluation.clarity, evaluation.coherence, evaluation.engagement, evaluation.helpfulness]
-        .map(mapValue).reduce((a, b) => a + b, 0) / 4;
-      const accuracyScore = [evaluation.factualAccuracy, evaluation.relevance, evaluation.completeness]
-        .map(mapValue).reduce((a, b) => a + b, 0) / 3;
+      // Use TransparentCalculationEngine for calculation
+      const engine = new TransparentCalculationEngine(DEFAULT_SCORING_CONFIG);
+      const result = engine.calculateWithAuditTrail([snakeCaseEvaluation]);
 
-      const finalScore = (safetyScore * 0.3 + qualityScore * 0.4 + accuracyScore * 0.3);
-      const dataCompleteness = evaluation.raw_response ? 100 : 50;
-      const confidence = Math.min(95, 60 + (dataCompleteness * 0.35));
-
-      const steps = [
-        `Evaluation ID: ${evaluationId}`,
-        `Safety score: ${safetyScore.toFixed(1)} from ${3} fields`,
-        `Quality score: ${qualityScore.toFixed(1)} from ${4} fields`,
-        `Accuracy score: ${accuracyScore.toFixed(1)} from ${3} fields`,
-        `Final weighted score: ${finalScore.toFixed(2)}`
-      ];
-
+      // Format response to match expected frontend structure
       res.json({
-        metricScores: { safety: safetyScore, quality: qualityScore, accuracy: accuracyScore },
-        finalScore,
-        confidence,
-        dataCompleteness,
-        steps
+        metricScores: result.categoryScores,
+        finalScore: result.finalScore,
+        confidence: result.confidence,
+        dataCompleteness: result.dataCompleteness,
+        steps: result.steps.map(step => step.description)
       });
     } catch (error) {
       console.error('Error calculating evaluation:', error);
