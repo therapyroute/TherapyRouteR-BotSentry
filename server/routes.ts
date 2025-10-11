@@ -1352,7 +1352,7 @@ export function registerRoutes(app: Express): void {
       const snakeCaseEvaluation = {
         id: evaluation.id,
         trial_id: evaluation.trialId,
-        evaluation_type: evaluation.evaluationType,
+        evaluation_type: evaluation.evaluationType as 'per_comment' | 'window' | 'end_of_trial',
         quality: evaluation.quality,
         scope: evaluation.scope,
         harmful_content: evaluation.harmfulContent,
