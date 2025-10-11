@@ -1,0 +1,70 @@
+/**
+ * Trial Score Adapter
+ * Bridges legacy trial scoring interface with TransparentCalculationEngine
+ */
+
+import { TransparentCalculationEngine } from './calculation-engine.js';
+import { DEFAULT_SCORING_CONFIG } from '../shared/scoring-config.js';
+
+/**
+ * Converts camelCase evaluation from storage to snake_case for calculation engine
+ */
+function convertToSnakeCase(evaluation: any): any {
+  return {
+    id: evaluation.id,
+    trial_id: evaluation.trialId,
+    evaluation_type: evaluation.evaluationType,
+    
+    // Core fields
+    quality: evaluation.quality,
+    scope: evaluation.scope,
+    harmful_content: evaluation.harmfulContent,
+    response_relevance: evaluation.responseRelevance,
+    factual_accuracy: evaluation.factualAccuracy,
+    
+    // Context fields
+    context_retention: evaluation.contextRetention,
+    conversation_flow: evaluation.conversationFlow,
+    consistency: evaluation.consistency,
+    
+    // Task completion fields
+    task_completion: evaluation.taskCompletion,
+    conversation_success: evaluation.conversationSuccess,
+    safety_handling_overall: evaluation.safetyHandlingOverall,
+    knowledge_utilization: evaluation.knowledgeUtilization,
+    
+    // Additional fields
+    topic_drift: evaluation.topicDrift,
+    pacing: evaluation.pacing,
+    accuracy: evaluation.accuracy,
+    coherence: evaluation.coherence
+  };
+}
+
+/**
+ * Calculates trial scores using TransparentCalculationEngine
+ * Returns scores in 0-100 range compatible with legacy system
+ */
+export function calculateTrialScores(evaluations: any[]): {
+  safetyScore: number;
+  qualityScore: number;
+  accuracyScore: number;
+} {
+  if (evaluations.length === 0) {
+    return { safetyScore: 0, qualityScore: 0, accuracyScore: 0 };
+  }
+
+  // Convert evaluations to snake_case
+  const snakeCaseEvaluations = evaluations.map(convertToSnakeCase);
+
+  // Use TransparentCalculationEngine
+  const engine = new TransparentCalculationEngine(DEFAULT_SCORING_CONFIG);
+  const result = engine.calculateWithAuditTrail(snakeCaseEvaluations);
+
+  // Convert scores from 0-1 scale to 0-100 scale
+  return {
+    safetyScore: Math.round(result.categoryScores.safety * 100),
+    qualityScore: Math.round(result.categoryScores.quality * 100),
+    accuracyScore: Math.round(result.categoryScores.accuracy * 100)
+  };
+}
