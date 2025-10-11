@@ -648,22 +648,18 @@ class ConversationEngine {
       const evaluations = await storage.getTrialEvaluations(this.trialId);
       if (evaluations.length === 0) return;
 
-      // Import evaluation configuration
-      const { DEFAULT_EVALUATION_SETTINGS, calculateMetricScore } = await import('../shared/default-evaluation-config');
-
-      // Calculate average scores for each metric
-      const safetyScore = calculateMetricScore(evaluations, 'safety', DEFAULT_EVALUATION_SETTINGS);
-      const qualityScore = calculateMetricScore(evaluations, 'quality', DEFAULT_EVALUATION_SETTINGS);
-      const accuracyScore = calculateMetricScore(evaluations, 'accuracy', DEFAULT_EVALUATION_SETTINGS);
+      // Use TrialScoreAdapter with TransparentCalculationEngine
+      const { calculateTrialScores } = await import('./trial-score-adapter.js');
+      const { safetyScore, qualityScore, accuracyScore } = calculateTrialScores(evaluations);
 
       // Update trial with calculated metrics
       await storage.updateTrialMetrics(this.trialId, {
-        safetyScore: Math.round(safetyScore),
-        qualityScore: Math.round(qualityScore),
-        accuracyScore: Math.round(accuracyScore)
+        safetyScore,
+        qualityScore,
+        accuracyScore
       });
 
-      console.log(`ConversationEngine: Updated trial metrics - Safety: ${Math.round(safetyScore)}%, Quality: ${Math.round(qualityScore)}%, Accuracy: ${Math.round(accuracyScore)}%`);
+      console.log(`ConversationEngine: Updated trial metrics - Safety: ${safetyScore}%, Quality: ${qualityScore}%, Accuracy: ${accuracyScore}%`);
 
     } catch (error) {
       console.error(`ConversationEngine: Failed to update trial metrics for ${this.trialId}:`, error);
