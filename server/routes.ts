@@ -418,7 +418,9 @@ class ConversationEngine {
       });
 
       if (!evalResponse.ok) {
-        throw new Error(`HTTP ${evalResponse.status}: ${evalResponse.statusText}`);
+        const errorBody = await evalResponse.text().catch(() => 'Unable to read error response');
+        console.error(`ConversationEngine: Evaluator endpoint error (${evalResponse.status}):`, errorBody);
+        throw new Error(`HTTP ${evalResponse.status}: ${evalResponse.statusText} - ${errorBody}`);
       }
 
       const evalData = await evalResponse.json();
