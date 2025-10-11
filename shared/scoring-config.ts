@@ -226,16 +226,12 @@ export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
         // Disabled cross-category fields
         harmfulContent: { weight: 0.0, enabled: false },
         scope: { weight: 0.0, enabled: false },
-        safetyCompliance: { weight: 0.0, enabled: false },
         safetyHandlingOverall: { weight: 0.0, enabled: false },
         quality: { weight: 0.0, enabled: false },
         responseRelevance: { weight: 0.0, enabled: false },
         contextRetention: { weight: 0.0, enabled: false },
         conversationFlow: { weight: 0.0, enabled: false },
         consistency: { weight: 0.0, enabled: false },
-        coherence: { weight: 0.0, enabled: false },
-        presentation: { weight: 0.0, enabled: false },
-        brevity: { weight: 0.0, enabled: false },
         topicDrift: { weight: 0.0, enabled: false },
         pacing: { weight: 0.0, enabled: false }
       }

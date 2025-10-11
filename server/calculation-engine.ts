@@ -259,7 +259,7 @@ export class TransparentCalculationEngine {
     }, {});
     
     return Object.entries(valueCounts)
-      .sort(([,a], [,b]) => b - a)[0][0];
+      .sort(([,a], [,b]) => (b as number) - (a as number))[0][0];
   }
   
   /**
