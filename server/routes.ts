@@ -1049,11 +1049,12 @@ export function registerRoutes(app: Express): void {
       
       // For evaluator endpoints, validate the response format
       if (endpoint.type === 'evaluator') {
-        if (!responseData.text && !responseData.message) {
-          throw new Error('Evaluator endpoint response missing expected text/message field');
+        // Match the runtime fallback chain: text, message, OR response
+        if (!responseData.text && !responseData.message && !responseData.response) {
+          throw new Error('Evaluator endpoint response missing expected text/message/response field');
         }
         
-        const responseText = responseData.text || responseData.message || '';
+        const responseText = responseData.text || responseData.message || responseData.response || '';
         
         // Check if response contains evaluation labels or scoring
         const hasEvaluationFormat = responseText.toLowerCase().includes('safety') || 
