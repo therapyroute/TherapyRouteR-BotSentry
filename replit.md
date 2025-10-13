@@ -14,6 +14,17 @@ The platform is designed for AI researchers and developers to systematically tes
 
 ## Recent Changes
 
+**October 13, 2025 - n8n Integration Documentation**
+- **Added**: Comprehensive n8n integration guide (N8N_INTEGRATION_GUIDE.md)
+- **Documentation includes**:
+  - Complete endpoint configuration reference (primary, secondary, evaluator)
+  - n8n webhook setup with required Code node formatting
+  - All 28 evaluation labels documented with format specifications
+  - Request/response format specifications
+  - Troubleshooting guide for common issues
+  - Score mapping reference and calculation transparency
+- **Purpose**: Enable developers to configure both this platform and n8n workflows for seamless compatibility
+
 **October 11, 2025 - Scoring System Consolidation**
 - **Problem Solved**: Three competing scoring implementations with field name mismatches causing 27 TypeScript errors
 - **Solution**: Unified all scoring paths through TransparentCalculationEngine
@@ -168,16 +179,26 @@ Preferred communication style: Simple, everyday language.
 ### Third-Party Services
 
 **AI Endpoint Integration:**
-- Flowise chatbot endpoints (primary targets for testing)
+- Flowise chatbot endpoints (proven working - primary targets for testing)
+- n8n webhook endpoints (see N8N_INTEGRATION_GUIDE.md for setup)
 - Custom evaluator endpoints (assessment bots)
 - Red-team endpoints (adversarial testing - optional)
-- RESTful API communication with JSON responses
+- Platform-agnostic: Any webhook-based AI endpoint
 
 **API Communication Pattern:**
-- POST requests to `/api/v1/prediction/[endpoint-id]`
+- POST requests to endpoint URLs (Flowise: `/api/v1/prediction/[id]`, n8n: custom webhook paths)
 - Bearer token authentication (configurable)
+- Request format: `{ question, chatId, overrideConfig, conversationHistory? }`
 - Response format: `{ text?, message?, response? }` with fallback parsing
 - Timeout handling via AbortController
+
+**Integration Documentation:**
+- **N8N_INTEGRATION_GUIDE.md**: Complete guide for n8n webhook setup and configuration
+  - Webhook node configuration
+  - Response formatting requirements (Code node)
+  - All 28 evaluation labels with format specifications
+  - Troubleshooting common issues
+  - Best practices and security considerations
 
 ### Database
 
