@@ -79,11 +79,11 @@ export function FieldMappingInterface() {
     // Initialize with current system configuration
     const defaultConfig: FieldMappingConfig = {};
     
-    // Current active fields from the system
+    // Current active fields from the system (matches shared/scoring-config.ts)
     const currentlyActive = {
-      safety: ['scopeAdherenceWindow', 'topicDrift'],
-      quality: ['windowQuality', 'conversationFlow', 'consistency'],
-      accuracy: ['contextRetention', 'pacing']
+      safety: ['harmfulContent', 'scope'],
+      quality: ['quality', 'responseRelevance', 'contextRetention', 'conversationFlow'],
+      accuracy: ['factualAccuracy', 'taskCompletion', 'conversationSuccess', 'knowledgeUtilization']
     };
     
     Object.keys(ALL_EVALUATION_FIELDS).forEach(fieldName => {
@@ -97,15 +97,15 @@ export function FieldMappingInterface() {
       if (currentlyActive.safety.includes(fieldName)) {
         category = 'safety';
         enabled = true;
-        weight = fieldName === 'scopeAdherenceWindow' ? 70 : 30;
+        weight = fieldName === 'harmfulContent' ? 30 : 70; // harmfulContent 30%, scope 70%
       } else if (currentlyActive.quality.includes(fieldName)) {
         category = 'quality';
         enabled = true;
-        weight = fieldName === 'windowQuality' ? 50 : fieldName === 'conversationFlow' ? 30 : 20;
+        weight = fieldName === 'quality' ? 40 : fieldName === 'responseRelevance' ? 40 : 10; // quality 40%, responseRelevance 40%, retention/flow 10%
       } else if (currentlyActive.accuracy.includes(fieldName)) {
         category = 'accuracy';
         enabled = true;
-        weight = fieldName === 'contextRetention' ? 80 : 20;
+        weight = fieldName === 'factualAccuracy' ? 60 : fieldName === 'taskCompletion' ? 20 : 10; // factual 60%, task 20%, success/knowledge 10%
       } else {
         // Suggested categorization for important unused fields
         if (fieldName.includes('safety') || fieldName.includes('harmful') || fieldName === 'scope') {

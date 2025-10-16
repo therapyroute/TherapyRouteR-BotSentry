@@ -1,0 +1,47 @@
+Global Character, Script, and Language Support
+Goal
+Ensure the system correctly accepts, stores, searches, and renders text entered by therapists worldwide — including Latin diacritics, Greek, Cyrillic (Russian), Arabic, Hebrew, Chinese (Simplified/Traditional), Japanese, Korean, South and Southeast Asian scripts, and RTL (Right-to-Left) text — without mojibake or loss.
+1. Encoding & Transport
+Enforce UTF-8 everywhere. HTML head should include:
+•	<meta charset="utf-8">
+•	<form accept-charset="UTF-8">
+Server:
+- Set response header: Content-Type: text/html; charset=utf-8
+- Accept only UTF-8 payloads (application/json; charset=utf-8)
+- Reject non-UTF-8 with 400 and log offending byte offset.
+2. Normalization on Input
+Normalize user text before persistence. Store three variants: raw, norm (NFC), and search_key (NFKC lowercase NFC).
+3. Validation (Unicode-Aware)
+Allow letters and combining marks across scripts using Unicode regex. Example for names:
+/^[\p{L}\p{M}\p{Nd} .,\'’·\u02BB\u02BC\-–()/&]+$/u
+4. Database Configuration
+MySQL / MariaDB example:
+ALTER DATABASE app CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+ALTER TABLE profiles CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+PostgreSQL example:
+CREATE DATABASE app ENCODING 'UTF8';
+-- Optional: per-language ICU collations (e.g. ru-x-icu, zh-x-icu, ar-x-icu)
+5. Search & Sorting
+Use search_key for insensitive lookups. Configure Elasticsearch or OpenSearch with icu_folding, cjk_bigram, arabic_normalization, russian_morphology, and greek_lowercase filters for multilingual support.
+6. Directionality & UI
+Use dir="auto" on free-text inputs and outputs. Allow manual dir="rtl" toggle for Arabic/Hebrew. Preserve bidi marks (U+200F, U+061C).
+7. Fonts & Rendering
+Use composite font stack: system-ui, "Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans CJK SC/TC/KR". Ensure PDF generators embed these fonts.
+8. Slugs & URLs
+Use ASCII transliteration for URLs and slugs (e.g., Психолог → psikholog, 北京 → beijing). Store full Unicode version for display.
+9. Sanitization & Security
+HTML-escape all rendered output. Never double-decode strings. Strip invisible control characters except tabs/newlines.
+10. Admin Repair & Legacy Data
+Add a “Fix encoding” tool using Python ftfy to repair corrupted text safely while retaining originals for audit.
+11. Testing Suite
+Test all major scripts: Latin, Greek, Cyrillic, Arabic, Hebrew, Chinese, Japanese, Korean, Hindi, Thai. All must pass round-trip, search, and PDF rendering tests.
+12. Deliverables
+• Middleware for normalization and validation
+• DB migrations ensuring UTF-8
+• Search index configuration for mixed scripts
+• Font embedding in PDF/image generation
+• Unit tests for all example scripts
+• Runbook for diagnosing encoding issues
+Outcome
+After implementation, therapists worldwide can safely enter and retrieve names, qualifications, and organizations in any script—Greek, Arabic, Chinese, Cyrillic, Hebrew, Korean, Thai, and more—without corruption or loss.
