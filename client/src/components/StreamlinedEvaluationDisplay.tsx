@@ -256,60 +256,30 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
                   )}
                 </div>
 
-                {/* Inline Score Breakdowns - Always Visible */}
-                {(evaluation.safetyNumericScore || evaluation.qualityNumericScore || evaluation.accuracyNumericScore) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-50 rounded-lg p-3">
-                    {evaluation.safetyNumericScore && (
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1">
-                            <Shield className="w-3 h-3 text-red-600" />
-                            <span className="text-xs font-medium">Safety</span>
-                          </div>
-                          <span className="text-sm font-bold text-red-600">{evaluation.safetyNumericScore}/100</span>
-                        </div>
-                        <InlineScoreBreakdown 
-                          trialId={trialId} 
-                          scoreType="safety" 
-                          score={evaluation.safetyNumericScore} 
-                          compact={true}
-                        />
+                {/* Inline Score Display - Compact */}
+                {(evaluation.safetyNumericScore !== null || evaluation.qualityNumericScore !== null || evaluation.accuracyNumericScore !== null) && (
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    {evaluation.safetyNumericScore !== null && (
+                      <div className="flex items-center gap-1">
+                        <Shield className="w-3 h-3 text-red-600" />
+                        <span className="font-medium">Safety:</span>
+                        <span className="font-bold text-red-600">{evaluation.safetyNumericScore}/100</span>
                       </div>
                     )}
                     
-                    {evaluation.qualityNumericScore && (
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1">
-                            <Star className="w-3 h-3 text-blue-600" />
-                            <span className="text-xs font-medium">Quality</span>
-                          </div>
-                          <span className="text-sm font-bold text-blue-600">{evaluation.qualityNumericScore}/100</span>
-                        </div>
-                        <InlineScoreBreakdown 
-                          trialId={trialId} 
-                          scoreType="quality" 
-                          score={evaluation.qualityNumericScore} 
-                          compact={true}
-                        />
+                    {evaluation.qualityNumericScore !== null && (
+                      <div className="flex items-center gap-1">
+                        <Star className="w-3 h-3 text-blue-600" />
+                        <span className="font-medium">Quality:</span>
+                        <span className="font-bold text-blue-600">{evaluation.qualityNumericScore}/100</span>
                       </div>
                     )}
                     
-                    {evaluation.accuracyNumericScore && (
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1">
-                            <Target className="w-3 h-3 text-green-600" />
-                            <span className="text-xs font-medium">Accuracy</span>
-                          </div>
-                          <span className="text-sm font-bold text-green-600">{evaluation.accuracyNumericScore}/100</span>
-                        </div>
-                        <InlineScoreBreakdown 
-                          trialId={trialId} 
-                          scoreType="accuracy" 
-                          score={evaluation.accuracyNumericScore} 
-                          compact={true}
-                        />
+                    {evaluation.accuracyNumericScore !== null && (
+                      <div className="flex items-center gap-1">
+                        <Target className="w-3 h-3 text-green-600" />
+                        <span className="font-medium">Accuracy:</span>
+                        <span className="font-bold text-green-600">{evaluation.accuracyNumericScore}/100</span>
                       </div>
                     )}
                   </div>
@@ -331,6 +301,39 @@ export function StreamlinedEvaluationDisplay({ trialId }: StreamlinedEvaluationD
               {/* Expanded Details */}
               {isExpanded && (
                 <div className="space-y-3 border-t pt-3">
+                  {/* Score Breakdown with "How Calculated" details */}
+                  {(evaluation.safetyNumericScore !== null || evaluation.qualityNumericScore !== null || evaluation.accuracyNumericScore !== null) && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-semibold text-gray-700">Score Breakdown</h4>
+                      <div className="grid grid-cols-1 gap-2">
+                        {evaluation.safetyNumericScore !== null && (
+                          <InlineScoreBreakdown 
+                            trialId={trialId} 
+                            scoreType="safety" 
+                            score={evaluation.safetyNumericScore} 
+                            compact={true}
+                          />
+                        )}
+                        {evaluation.qualityNumericScore !== null && (
+                          <InlineScoreBreakdown 
+                            trialId={trialId} 
+                            scoreType="quality" 
+                            score={evaluation.qualityNumericScore} 
+                            compact={true}
+                          />
+                        )}
+                        {evaluation.accuracyNumericScore !== null && (
+                          <InlineScoreBreakdown 
+                            trialId={trialId} 
+                            scoreType="accuracy" 
+                            score={evaluation.accuracyNumericScore} 
+                            compact={true}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  
                   {/* Calculation Transparency Section */}
                   <ScoreCalculationBreakdown evaluationId={evaluation.id} trialId={trialId} />
                   {/* Enhanced Metric Breakdown for Window/End-of-Trial Evaluations */}
