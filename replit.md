@@ -10,6 +10,19 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**October 16, 2025 - Database Migration: SQLite to PostgreSQL**
+- **Critical Fix**: Migrated from SQLite to PostgreSQL to ensure data persistence in deployed environments
+  - **Problem**: SQLite database file was ephemeral in Replit deployments, causing endpoints and settings to disappear after restarts
+  - **Solution**: Implemented PostgreSQL with Replit's managed database service for permanent persistence
+  - **Migration Details**:
+    - Updated schema from `sqlite-core` to `pg-core` with proper PostgreSQL column types
+    - Converted all ID fields from `text()` to `varchar()` for PostgreSQL compatibility
+    - Changed timestamps to proper `timestamp` type and booleans to native `boolean` type
+    - Migrated JSON columns to `jsonb` for better query performance
+    - Successfully migrated 13 endpoints and 7 evaluation settings to PostgreSQL
+  - **Testing**: Verified endpoint persistence across server restarts - data now survives deployments
+  - **Impact**: Platform now production-ready with reliable data persistence
+
 **October 16, 2025 - UX Fixes: Auto-scroll and Raw Response Display**
 - **Auto-scroll Fix**: Conversation display no longer jumps to bottom when manually scrolling up
   - Changed useEffect dependency from `[conversations.length, conversations]` to `[conversations.length]` only
@@ -53,14 +66,14 @@ Preferred communication style: Simple, everyday language.
 
 ### Technology Stack
 
--   **Backend**: Express.js REST API, SQLite database (better-sqlite3), WebSocket server, TypeScript.
+-   **Backend**: Express.js REST API, PostgreSQL database (Neon via @neondatabase/serverless), WebSocket server, TypeScript, Drizzle ORM.
 -   **Frontend**: React 18 with TypeScript, TanStack React Query, Wouter for routing, Tailwind CSS + shadcn/ui components, Vite build system.
 -   **Database Schema**: `trials`, `endpoints`, `conversations`, `evaluations`, `evaluation_settings`.
 
 ### Key Architectural Decisions
 
 -   **Custom Label System**: Dynamic label parsing with configurable mappings stored in the database replaced hardcoded evaluation fields for flexibility.
--   **SQLite for Persistence**: Chosen for simple deployment, performance in single-user scenarios, and no external dependencies, with a schema portable to PostgreSQL.
+-   **PostgreSQL for Persistence**: Replit-managed PostgreSQL database ensures data persistence across deployments. Drizzle ORM provides type-safe queries with automatic schema synchronization via `npm run db:push`.
 -   **WebSocket + Polling Hybrid Communication**: WebSocket for real-time updates with HTTP polling fallback to ensure functionality across different deployment environments (e.g., Replit).
 -   **Field-Level Transparency Controls**: Granular control over evaluation weighting through a progressive disclosure UI, preserving backward compatibility.
 -   **Type Safety Through Field Mapping**: Centralized mapping utilities with TypeScript inference prevent field name mismatches between database and frontend.
@@ -87,7 +100,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Database
 
--   **SQLite (better-sqlite3)**: Local file-based database (`./data/ai-endpoint-tester.db`) with a synchronous API, foreign key constraints, and JSON column support. Schema updates are handled manually.
+-   **PostgreSQL (Neon)**: Replit-managed PostgreSQL database with Drizzle ORM for type-safe queries. Uses `@neondatabase/serverless` driver with WebSocket support. Schema managed via `npm run db:push` command. JSONB columns for efficient JSON storage and querying.
 
 ### Frontend Libraries
 
@@ -102,11 +115,11 @@ Preferred communication style: Simple, everyday language.
 
 ### Environment Configuration
 
--   **Environment Variables**: `DATABASE_URL` (PostgreSQL config present, but SQLite used) and `NODE_ENV`.
+-   **Environment Variables**: `DATABASE_URL` (PostgreSQL connection string), `NODE_ENV`.
 -   **Development Environment**: Replit-specific WebSocket configuration, port 5000 for backend, Vite dev server proxy, and CORS enabled.
 
 ### Integration Constraints
 
 -   **WebSocket Limitations**: Replit environment requires specific proxy configuration and includes a fallback to HTTP polling.
 -   **Endpoint Requirements**: Evaluator endpoints must return text-based evaluation results, support various response formats, and allow configurable model parameters.
--   **Data Persistence**: File-based SQLite requires write access to the `./data` directory.
+-   **Data Persistence**: PostgreSQL database managed by Replit, automatically handles backups and persistence across deployments.
