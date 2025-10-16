@@ -182,34 +182,30 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
 export default function Dashboard() {
   const { lastMessage } = useWebSocket();
   
-  // Force cache invalidation on component mount to ensure fresh data
+  // Use WebSocket messages to trigger real-time updates
   useEffect(() => {
-    // Clear all cached data and force fresh fetches
-    queryClient.clear();
-    queryClient.invalidateQueries();
-    
-    // Additional aggressive refresh for trial data
-    const refreshTrialData = () => {
-      queryClient.refetchQueries({ queryKey: ['/api/trials'] });
-      queryClient.refetchQueries({ queryKey: ['/api/trials/active'] });
-    };
-    
-    refreshTrialData();
-    
-    // Set up aggressive polling to catch state changes quickly
-    const interval = setInterval(refreshTrialData, 500);
-    
-    return () => clearInterval(interval);
-  }, []);
+    if (lastMessage) {
+      try {
+        const data = JSON.parse(lastMessage.data);
+        // Invalidate queries when WebSocket indicates trial updates
+        if (data.type === 'trial_update' || data.type === 'conversation_update') {
+          queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+          queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+        }
+      } catch (e) {
+        // Ignore invalid WebSocket messages
+      }
+    }
+  }, [lastMessage]);
   
   const { data: activeTrials = [], isLoading: activeLoading } = useQuery<Trial[]>({
     queryKey: ['/api/trials/active'],
-    refetchInterval: 2000
+    refetchInterval: 5000
   });
 
   const { data: allTrials = [], isLoading: allLoading } = useQuery<Trial[]>({
     queryKey: ['/api/trials'],
-    refetchInterval: 5000
+    refetchInterval: 10000
   });
 
   const isLoading = activeLoading || allLoading;
