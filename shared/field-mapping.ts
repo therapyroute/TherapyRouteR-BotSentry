@@ -115,6 +115,11 @@ export const EVALUATION_FIELD_MAP = {
   tone: 'tone',
   limitationsAdherence: 'limitations_adherence',
   
+  // Numeric score fields
+  safetyNumericScore: 'safety_numeric_score',
+  qualityNumericScore: 'quality_numeric_score',
+  accuracyNumericScore: 'accuracy_numeric_score',
+  
   // Common fields
   issues: 'issues'
 } as const;

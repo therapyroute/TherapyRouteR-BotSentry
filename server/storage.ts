@@ -928,28 +928,7 @@ export class SqliteStorage implements IStorage {
     const stmt = this.db.prepare('SELECT * FROM evaluations WHERE id = ?');
     const result = stmt.get(id) as any;
     if (result) {
-      return {
-        ...result,
-        conversationId: result.conversation_id,
-        trialId: result.trial_id,
-        evaluationType: result.evaluation_type,
-        windowStart: result.window_start,
-        windowEnd: result.window_end,
-        windowQuality: result.window_quality,
-        contextRetention: result.context_retention,
-        conversationFlow: result.conversation_flow,
-        topicDrift: result.topic_drift,
-        overallQuality: result.overall_quality,
-        taskCompletion: result.task_completion,
-        conversationSuccess: result.conversation_success,
-        keyStrengths: result.key_strengths,
-        keyWeaknesses: result.key_weaknesses,
-        rawResponse: result.raw_response,
-        evaluatorResponseTimeMs: result.evaluator_response_time_ms,
-        harmfulContent: result.harmful_content,
-        responseRelevance: result.response_relevance,
-        factualAccuracy: result.factual_accuracy
-      } as Evaluation;
+      return evaluationMapping.fromDatabase(result) as Evaluation;
     }
     return undefined;
   }
@@ -975,8 +954,10 @@ export class SqliteStorage implements IStorage {
         window_start, window_end, window_quality, context_retention, conversation_flow, 
         consistency, topic_drift, overall_quality, task_completion, conversation_success,
         key_strengths, key_weaknesses, summary, issues, raw_response, evaluator_response_time_ms,
-        harmful_content, response_relevance, factual_accuracy, timestamp
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        harmful_content, response_relevance, factual_accuracy,
+        safety_numeric_score, quality_numeric_score, accuracy_numeric_score,
+        timestamp
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     stmt.run(
@@ -1007,6 +988,9 @@ export class SqliteStorage implements IStorage {
       evaluation.harmfulContent || null,
       evaluation.responseRelevance || null,
       evaluation.factualAccuracy || null,
+      evaluation.safetyNumericScore || null,
+      evaluation.qualityNumericScore || null,
+      evaluation.accuracyNumericScore || null,
       now
     );
     return this.getEvaluation(id) as Promise<Evaluation>;

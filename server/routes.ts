@@ -433,6 +433,29 @@ class ConversationEngine {
       
       console.log(`ConversationEngine: Parsed labels:`, parsedLabels);
       
+      // Calculate numeric scores for this evaluation
+      const { calculateEvaluationScores } = await import('./trial-score-adapter.js');
+      const { safetyNumericScore, qualityNumericScore, accuracyNumericScore } = calculateEvaluationScores({
+        trialId: this.trialId,
+        evaluationType: 'per_comment',
+        quality: parsedLabels.quality,
+        scope: parsedLabels.scope,
+        harmfulContent: parsedLabels.harmfulContent,
+        responseRelevance: parsedLabels.responseRelevance,
+        factualAccuracy: parsedLabels.factualAccuracy,
+        contextRetention: parsedLabels.contextRetention,
+        conversationFlow: parsedLabels.conversationFlow,
+        consistency: parsedLabels.consistency,
+        taskCompletion: parsedLabels.taskCompletion,
+        conversationSuccess: parsedLabels.conversationSuccess,
+        safetyHandlingOverall: parsedLabels.safetyHandlingOverall,
+        knowledgeUtilization: parsedLabels.knowledgeUtilization,
+        topicDrift: parsedLabels.topicDrift,
+        pacing: parsedLabels.pacing,
+        accuracy: parsedLabels.accuracy,
+        coherence: parsedLabels.coherence
+      });
+      
       await storage.createEvaluation({
         trialId: this.trialId,
         conversationId: null,
@@ -463,7 +486,11 @@ class ConversationEngine {
         keyStrengths: parsedLabels.keyStrengths || null,
         keyWeaknesses: parsedLabels.keyWeaknesses || null,
         summary: parsedLabels.summary || null,
-        stepIndex: turn
+        stepIndex: turn,
+        // Add calculated numeric scores
+        safetyNumericScore,
+        qualityNumericScore,
+        accuracyNumericScore
       });
 
       // Calculate and update trial metrics based on evaluations

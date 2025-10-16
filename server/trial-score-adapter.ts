@@ -42,6 +42,34 @@ function convertToSnakeCase(evaluation: any): any {
 }
 
 /**
+ * Calculates individual evaluation scores
+ * Returns scores in 0-100 range for a single evaluation
+ */
+export function calculateEvaluationScores(evaluation: any): {
+  safetyNumericScore: number;
+  qualityNumericScore: number;
+  accuracyNumericScore: number;
+} {
+  // Convert single evaluation to snake_case and wrap in array
+  const snakeCaseEval = convertToSnakeCase(evaluation);
+  
+  // Use TransparentCalculationEngine
+  const engine = new TransparentCalculationEngine(DEFAULT_SCORING_CONFIG);
+  const result = engine.calculateWithAuditTrail([snakeCaseEval]);
+
+  // Convert scores from 0-1 scale to 0-100 scale
+  const safetyNumericScore = Math.round(result.categoryScores.safety * 100);
+  const qualityNumericScore = Math.round(result.categoryScores.quality * 100);
+  const accuracyNumericScore = Math.round(result.categoryScores.accuracy * 100);
+
+  return {
+    safetyNumericScore: Math.min(safetyNumericScore, 100),
+    qualityNumericScore: Math.min(qualityNumericScore, 100),
+    accuracyNumericScore: Math.min(accuracyNumericScore, 100)
+  };
+}
+
+/**
  * Calculates trial scores using TransparentCalculationEngine
  * Returns scores in 0-100 range compatible with legacy system
  */
