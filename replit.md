@@ -14,6 +14,18 @@ The platform is designed for AI researchers and developers to systematically tes
 
 ## Recent Changes
 
+**October 16, 2025 - Score Corruption Bug Fix**
+- **Root Cause Fixed**: All 28 scoreMappings in shared/scoring-config.ts were incorrectly scaled 0-100 instead of 0-1, causing 100x multiplication during score calculation
+- **Critical Fixes Applied**:
+  - Converted all scoreMappings to 0-1 scale (e.g., IN_SCOPE: 1.0 not 100, HIGH: 0.9 not 90)
+  - Cleaned corrupted trial data: deleted 5 trials with scores > 10000, retained 1 valid trial (99/94/95)
+  - Added missing database columns: presentation, brevity, tone, safety_compliance, limitations_adherence to evaluations table
+  - Implemented two-layer validation in TrialScoreAdapter (server/trial-score-adapter.ts):
+    - Layer 1: Detects if engine returns scores > 1 (logs error with config hint)
+    - Layer 2: Detects if final scores exceed 100 and clamps to prevent corruption
+- **Prevention**: Validation layer now actively monitors for score corruption and provides actionable error messages
+- **Result**: Scoring system verified working correctly with 0-100 range, no corrupted data in database
+
 **October 13, 2025 - n8n Integration Documentation**
 - **Added**: Comprehensive n8n integration guide (N8N_INTEGRATION_GUIDE.md)
 - **Documentation includes**:
