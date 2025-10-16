@@ -544,6 +544,18 @@ export function validateScoringConfig(config: ScoringConfig): string[] {
     });
   });
   
+  // CRITICAL: Validate scoreMapping values are in 0-1 range (prevents 100x corruption bug)
+  Object.entries(config.fieldMappings).forEach(([fieldName, fieldMapping]) => {
+    Object.entries(fieldMapping.scoreMapping).forEach(([label, score]) => {
+      if (score > 1.0) {
+        errors.push(`CRITICAL: Field '${fieldName}' has scoreMapping value ${score} for label '${label}' - must be 0-1 scale (e.g., use 1.0 instead of 100)`);
+      }
+      if (score < 0) {
+        errors.push(`Invalid: Field '${fieldName}' has negative scoreMapping value ${score} for label '${label}'`);
+      }
+    });
+  });
+  
   return errors;
 }
 

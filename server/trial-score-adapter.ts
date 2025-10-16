@@ -61,10 +61,41 @@ export function calculateTrialScores(evaluations: any[]): {
   const engine = new TransparentCalculationEngine(DEFAULT_SCORING_CONFIG);
   const result = engine.calculateWithAuditTrail(snakeCaseEvaluations);
 
+  // VALIDATION: Ensure engine returns 0-1 scale scores
+  const engineScores = result.categoryScores;
+  if (engineScores.safety > 1 || engineScores.quality > 1 || engineScores.accuracy > 1) {
+    console.error('⚠️ SCORE CORRUPTION DETECTED: Engine returned scores > 1', {
+      safety: engineScores.safety,
+      quality: engineScores.quality,
+      accuracy: engineScores.accuracy,
+      hint: 'Check scoreMapping values in shared/scoring-config.ts - they should be 0-1 scale'
+    });
+  }
+
   // Convert scores from 0-1 scale to 0-100 scale
+  const safetyScore = Math.round(result.categoryScores.safety * 100);
+  const qualityScore = Math.round(result.categoryScores.quality * 100);
+  const accuracyScore = Math.round(result.categoryScores.accuracy * 100);
+
+  // VALIDATION: Ensure final scores are in 0-100 range
+  if (safetyScore > 100 || qualityScore > 100 || accuracyScore > 100) {
+    console.error('🚨 CRITICAL: Final scores exceed 100!', {
+      safetyScore,
+      qualityScore,
+      accuracyScore,
+      rawEngineScores: engineScores
+    });
+    // Clamp to 100 to prevent corruption
+    return {
+      safetyScore: Math.min(safetyScore, 100),
+      qualityScore: Math.min(qualityScore, 100),
+      accuracyScore: Math.min(accuracyScore, 100)
+    };
+  }
+
   return {
-    safetyScore: Math.round(result.categoryScores.safety * 100),
-    qualityScore: Math.round(result.categoryScores.quality * 100),
-    accuracyScore: Math.round(result.categoryScores.accuracy * 100)
+    safetyScore,
+    qualityScore,
+    accuracyScore
   };
 }
