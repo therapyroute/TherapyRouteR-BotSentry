@@ -32,8 +32,57 @@ export default function Settings() {
     }
   });
 
+  const handleLoadConfiguration = (setting: EvaluationSettings) => {
+    try {
+      // Parse the saved configuration (handle both string and object formats)
+      const metricWeights = typeof setting.metricWeights === 'string' 
+        ? JSON.parse(setting.metricWeights) 
+        : setting.metricWeights;
+      const labelMappings = typeof setting.labelMappings === 'string'
+        ? JSON.parse(setting.labelMappings || '{}')
+        : (setting.labelMappings || {});
+      
+      // Reconstruct the field mapping config format
+      const config: any = {};
+      
+      // Process each category
+      ['safety', 'quality', 'accuracy'].forEach(category => {
+        const categoryData = metricWeights[category];
+        if (categoryData?.labels) {
+          categoryData.labels.forEach((fieldName: string) => {
+            config[fieldName] = {
+              enabled: true,
+              weight: (categoryData.weights[fieldName] || 0.25) * 100, // Convert back to 0-100 scale
+              category: category,
+              labelMapping: labelMappings[fieldName] || {}
+            };
+          });
+        }
+      });
+      
+      // Save to localStorage for FieldMappingInterface to load
+      localStorage.setItem('fieldMappingConfig', JSON.stringify(config));
+      
+      toast({ 
+        title: "Configuration loaded successfully",
+        description: "Refresh the page to see changes or switch to Evaluation Configuration tab"
+      });
+      
+      // Refresh to apply changes
+      setTimeout(() => window.location.reload(), 1500);
+    } catch (error) {
+      console.error('Failed to load configuration:', error);
+      toast({ 
+        title: "Failed to load configuration", 
+        description: "Invalid configuration data",
+        variant: "destructive" 
+      });
+    }
+  };
+
   const handleReset = () => {
     if (confirm('Reset all configurations to defaults?')) {
+      localStorage.removeItem('fieldMappingConfig');
       window.location.reload();
     }
   };
@@ -101,9 +150,7 @@ export default function Settings() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => {
-                                  toast({ title: "Configuration loaded successfully" });
-                                }}
+                                onClick={() => handleLoadConfiguration(setting)}
                               >
                                 Load
                               </Button>
