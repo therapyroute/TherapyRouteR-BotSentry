@@ -76,8 +76,10 @@ export function useWebSocket() {
     }
 
     try {
-      // Try localhost first for Replit environment compatibility
-      const wsUrl = 'ws://localhost:5000/ws';
+      // Construct WebSocket URL based on current host for Replit compatibility
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const host = window.location.host;
+      const wsUrl = `${protocol}//${host}/ws`;
       
       console.log('Attempting WebSocket connection to:', wsUrl);
       wsRef.current = new WebSocket(wsUrl);
