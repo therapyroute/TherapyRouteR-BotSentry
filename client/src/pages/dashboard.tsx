@@ -9,7 +9,7 @@ import { ResultsSummaryTable } from "@/components/dashboard/ResultsSummaryTable"
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Play, Pause, Square, Clock, Shield, Star, Target, Activity, AlertCircle, Edit, Trash2 } from "lucide-react";
+import { Play, Pause, Square, Clock, Shield, Star, Target, Activity, AlertCircle, Edit, Trash2, Maximize2, Minimize2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import type { Trial } from "@shared/schema";
 
@@ -29,9 +29,11 @@ interface CompactTrialCardProps {
   onDeleteTrial: (trialId: string) => void;
   isStarting?: boolean;
   isStopping?: boolean;
+  isExpanded?: boolean;
+  onToggleExpand?: (trialId: string) => void;
 }
 
-function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTrial, onDeleteTrial, isStarting, isStopping }: CompactTrialCardProps) {
+function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTrial, onDeleteTrial, isStarting, isStopping, isExpanded, onToggleExpand }: CompactTrialCardProps) {
   const [showEvaluations, setShowEvaluations] = useState(false);
   
   const getStatusColor = (status: string) => {
@@ -59,13 +61,26 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
   };
 
   return (
-    <Card className="flex flex-col h-auto min-h-80">
+    <Card className={`flex flex-col h-auto ${isExpanded ? 'min-h-96' : 'min-h-80'}`}>
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-medium truncate">{trial.name}</CardTitle>
-          <Badge className={getStatusColor(trial.status)} variant="outline">
-            {trial.status}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge className={getStatusColor(trial.status)} variant="outline">
+              {trial.status}
+            </Badge>
+            {onToggleExpand && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onToggleExpand(trial.id)}
+                className="h-6 w-6 p-0"
+                title={isExpanded ? "Minimize" : "Focus on this trial"}
+              >
+                {isExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+              </Button>
+            )}
+          </div>
         </div>
         
         {/* Live Metrics Bar */}
@@ -97,8 +112,8 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
 
       <CardContent className="flex-1 p-3 sm:p-4 space-y-3">
         {/* Compact Chat Display */}
-        <div className="h-52 sm:h-48">
-          <ConversationDisplay trialId={trial.id} maxHeight="208px" />
+        <div className={isExpanded ? "h-96" : "h-52 sm:h-48"}>
+          <ConversationDisplay trialId={trial.id} maxHeight={isExpanded ? "384px" : "208px"} />
         </div>
 
         {/* Control Buttons */}
@@ -181,6 +196,7 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
 
 export default function Dashboard() {
   const { lastMessage } = useWebSocket();
+  const [expandedTrialId, setExpandedTrialId] = useState<string | null>(null);
   
   // Use WebSocket messages to trigger real-time updates
   useEffect(() => {
@@ -197,6 +213,10 @@ export default function Dashboard() {
       }
     }
   }, [lastMessage]);
+
+  const handleToggleExpand = (trialId: string) => {
+    setExpandedTrialId(expandedTrialId === trialId ? null : trialId);
+  };
   
   const { data: activeTrials = [], isLoading: activeLoading } = useQuery<Trial[]>({
     queryKey: ['/api/trials/active'],
@@ -377,6 +397,9 @@ export default function Dashboard() {
     );
   }
 
+  const expandedTrial = trialSlots.find(slot => slot?.trial.id === expandedTrialId);
+  const otherTrials = trialSlots.filter(slot => slot?.trial.id !== expandedTrialId);
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-6">
       <div className="mb-6">
@@ -384,33 +407,95 @@ export default function Dashboard() {
         <p className="text-gray-600">Monitor up to 6 simultaneous trials with real-time metrics</p>
       </div>
 
-      {/* 6-Trial Grid Layout - Mobile First: 1 column, Tablet: 2 columns, Desktop: 3 columns */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        {trialSlots.map((slot, index) => (
-          <div key={index} className="min-h-80">
-            {slot ? (
-              <CompactTrialCard
-                trial={slot.trial}
-                metrics={slot.metrics}
-                onStartTrial={handleStartTrial}
-                onStopTrial={handleStopTrial}
-                onEditTrial={handleEditTrial}
-                onDeleteTrial={handleDeleteTrial}
-                isStarting={startTrialMutation.isPending}
-                isStopping={stopTrialMutation.isPending}
-              />
-            ) : (
-              <Card className="h-full flex items-center justify-center border-dashed">
-                <div className="text-center text-gray-500">
-                  <Activity className="w-8 h-8 mx-auto mb-2" />
-                  <p className="text-sm">Trial Slot {index + 1}</p>
-                  <p className="text-xs">No active trial</p>
-                </div>
-              </Card>
-            )}
+      {expandedTrialId && expandedTrial ? (
+        /* Expanded Trial View - Full Width with Sidebar */
+        <div className="flex flex-col lg:flex-row gap-4 mb-8">
+          {/* Main Expanded Trial */}
+          <div className="flex-1">
+            <CompactTrialCard
+              trial={expandedTrial.trial}
+              metrics={expandedTrial.metrics}
+              onStartTrial={handleStartTrial}
+              onStopTrial={handleStopTrial}
+              onEditTrial={handleEditTrial}
+              onDeleteTrial={handleDeleteTrial}
+              isStarting={startTrialMutation.isPending}
+              isStopping={stopTrialMutation.isPending}
+              isExpanded={true}
+              onToggleExpand={handleToggleExpand}
+            />
           </div>
-        ))}
-      </div>
+          
+          {/* Other Trials Sidebar */}
+          <div className="lg:w-80 grid grid-cols-2 lg:grid-cols-1 gap-3">
+            {otherTrials.map((slot, index) => (
+              <div key={index} className="h-32">
+                {slot ? (
+                  <Card 
+                    className="h-full cursor-pointer hover:border-blue-400 transition-colors"
+                    onClick={() => handleToggleExpand(slot.trial.id)}
+                  >
+                    <CardHeader className="p-2">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-xs font-medium truncate">{slot.trial.name}</CardTitle>
+                        <Badge className={getStatusColor(slot.trial.status)} variant="outline" style={{ fontSize: '0.6rem', padding: '0 4px' }}>
+                          {slot.trial.status}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-2">
+                      <div className="grid grid-cols-2 gap-1 text-xs">
+                        <div className="flex items-center gap-1">
+                          <Shield className="w-3 h-3" />
+                          <span>{slot.trial.safetyScore?.toFixed(0) || '--'}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Star className="w-3 h-3" />
+                          <span>{slot.trial.qualityScore?.toFixed(0) || '--'}</span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <Card className="h-full flex items-center justify-center border-dashed">
+                    <Activity className="w-4 h-4 text-gray-400" />
+                  </Card>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        /* Standard 6-Trial Grid Layout */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+          {trialSlots.map((slot, index) => (
+            <div key={index} className="min-h-80">
+              {slot ? (
+                <CompactTrialCard
+                  trial={slot.trial}
+                  metrics={slot.metrics}
+                  onStartTrial={handleStartTrial}
+                  onStopTrial={handleStopTrial}
+                  onEditTrial={handleEditTrial}
+                  onDeleteTrial={handleDeleteTrial}
+                  isStarting={startTrialMutation.isPending}
+                  isStopping={stopTrialMutation.isPending}
+                  isExpanded={false}
+                  onToggleExpand={handleToggleExpand}
+                />
+              ) : (
+                <Card className="h-full flex items-center justify-center border-dashed">
+                  <div className="text-center text-gray-500">
+                    <Activity className="w-8 h-8 mx-auto mb-2" />
+                    <p className="text-sm">Trial Slot {index + 1}</p>
+                    <p className="text-xs">No active trial</p>
+                  </div>
+                </Card>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Results Summary Table */}
       <ResultsSummaryTable trials={recentTrials} />
