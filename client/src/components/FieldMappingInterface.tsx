@@ -319,28 +319,59 @@ export function FieldMappingInterface() {
 
   const enableImportantFields = enableComprehensiveFields;
   
+  const totalFields = Object.keys(config).length;
+  const enabledFields = Object.values(config).filter(m => m.enabled).length;
+  const safetyStats = getCategoryStats('safety');
+  const qualityStats = getCategoryStats('quality');
+  const accuracyStats = getCategoryStats('accuracy');
+  
+  const keyFieldsEnabled = config.harmfulContent?.enabled && config.factualAccuracy?.enabled && config.quality?.enabled;
+  
   return (
     <div className="space-y-6">
       {/* Current Status Alert */}
-      <Card className="border-amber-200 bg-amber-50">
-        <CardContent className="pt-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5" />
-            <div>
-              <h3 className="font-medium text-amber-800">Limited Field Usage Detected</h3>
-              <p className="text-sm text-amber-700 mt-1">
-                Only 7 out of 43 evaluation fields are currently contributing to scores. Important fields like 
-                <code className="mx-1 px-1 bg-amber-100 rounded">harmfulContent</code>, 
-                <code className="mx-1 px-1 bg-amber-100 rounded">factualAccuracy</code>, and 
-                <code className="mx-1 px-1 bg-amber-100 rounded">quality</code> are disabled.
-              </p>
-              <p className="text-xs text-amber-600 mt-2">
-                Click "Enable Key Fields" to activate the most important evaluation criteria.
-              </p>
+      {enabledFields < 10 ? (
+        <Card className="border-amber-200 bg-amber-50">
+          <CardContent className="pt-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5" />
+              <div>
+                <h3 className="font-medium text-amber-800">Limited Field Usage Detected</h3>
+                <p className="text-sm text-amber-700 mt-1">
+                  Only {enabledFields} out of {totalFields} evaluation fields are currently contributing to scores.
+                  {!config.harmfulContent?.enabled && (
+                    <> <code className="mx-1 px-1 bg-amber-100 rounded">harmfulContent</code> is disabled.</>
+                  )}
+                  {!config.factualAccuracy?.enabled && (
+                    <> <code className="mx-1 px-1 bg-amber-100 rounded">factualAccuracy</code> is disabled.</>
+                  )}
+                  {!config.quality?.enabled && (
+                    <> <code className="mx-1 px-1 bg-amber-100 rounded">quality</code> is disabled.</>
+                  )}
+                </p>
+                <p className="text-xs text-amber-600 mt-2">
+                  Click "Enable Key Fields" to activate the most important evaluation criteria.
+                </p>
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="border-green-200 bg-green-50">
+          <CardContent className="pt-4">
+            <div className="flex items-start gap-3">
+              <Shield className="w-5 h-5 text-green-600 mt-0.5" />
+              <div>
+                <h3 className="font-medium text-green-800">Comprehensive Evaluation Active</h3>
+                <p className="text-sm text-green-700 mt-1">
+                  {enabledFields} evaluation fields are currently contributing to scores across Safety ({safetyStats.enabled} fields), 
+                  Quality ({qualityStats.enabled} fields), and Accuracy ({accuracyStats.enabled} fields).
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
