@@ -76,7 +76,17 @@ interface FieldMappingConfig {
 export function FieldMappingInterface() {
   const { toast } = useToast();
   const [config, setConfig] = useState<FieldMappingConfig>(() => {
-    // Initialize with current system configuration
+    // Try to load saved config from localStorage first
+    try {
+      const savedConfig = localStorage.getItem('fieldMappingConfig');
+      if (savedConfig) {
+        return JSON.parse(savedConfig);
+      }
+    } catch (e) {
+      console.error('Failed to load saved config:', e);
+    }
+    
+    // Fall back to default system configuration
     const defaultConfig: FieldMappingConfig = {};
     
     // Current active fields from the system (matches shared/scoring-config.ts)
