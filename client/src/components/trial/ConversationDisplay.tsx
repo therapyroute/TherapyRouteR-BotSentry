@@ -81,7 +81,7 @@ export function ConversationDisplay({ trialId, maxHeight = "600px" }: Conversati
   // Listen for real-time conversation updates
   const { lastMessage } = useWebSocket();
 
-  // Auto-scroll to bottom when new conversations arrive
+  // Auto-scroll to bottom ONLY when new conversations arrive (not on updates)
   useEffect(() => {
     if (scrollRef.current && conversations.length > 0) {
       // Use smooth scrolling for better UX
@@ -92,7 +92,7 @@ export function ConversationDisplay({ trialId, maxHeight = "600px" }: Conversati
         scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
       }
     }
-  }, [conversations.length, conversations]);
+  }, [conversations.length]); // Only trigger when count changes, not on every update
 
   // Filter and sort conversations by timestamp to show all authentic data
   const sortedConversations = conversations

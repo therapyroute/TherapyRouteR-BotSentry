@@ -8,6 +8,39 @@ This is an AI endpoint testing and evaluation platform built with Express.js (ba
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+**October 16, 2025 - UX Fixes: Auto-scroll and Raw Response Display**
+- **Auto-scroll Fix**: Conversation display no longer jumps to bottom when manually scrolling up
+  - Changed useEffect dependency from `[conversations.length, conversations]` to `[conversations.length]` only
+  - Now auto-scrolls ONLY when new messages arrive (count changes), not on every 2-second refetch
+  - Users can freely scroll up to review history without interruption
+- **Raw Response Display Fix**: Evaluations now show full evaluator responses instead of "No raw response available"
+  - Added `rawResponse` and `evaluatorResponseTimeMs` to `EVALUATION_FIELD_MAP` in `shared/field-mapping.ts`
+  - Field mapping now properly converts `raw_response` (database) ↔ `rawResponse` (frontend)
+  - Raw responses visible in expanded evaluation details
+
+**October 16, 2025 - Dashboard Focus Mode: Expandable Trial View**
+- **Feature Added**: Simple trial expansion system for easier single-trial monitoring
+- **Implementation**:
+  - Added expand/collapse button (Maximize2/Minimize2 icon) to each trial card header
+  - When expanded, trial displays full-width with larger conversation view (384px height)
+  - Other trials show as clickable thumbnails in sidebar (desktop) or grid (mobile)
+  - Click thumbnail to switch focus to different trial
+  - Responsive layout: single column on mobile, sidebar on desktop
+- **User Experience**: Enables focused monitoring of one trial while keeping others accessible for quick switching
+
+**October 16, 2025 - Evaluation Display Fix: Missing Numeric Scores**
+- **Problem Identified**: Dashboard "Show Evals" displayed no data because individual evaluation numeric scores were never calculated or saved
+- **Root Cause**: System only calculated trial-level aggregate scores but not per-evaluation scores
+- **Critical Fixes Applied**:
+  - Created `calculateEvaluationScores()` in `server/trial-score-adapter.ts` to calculate individual evaluation scores
+  - Updated evaluation creation in `server/routes.ts` to calculate numeric scores before saving
+  - Modified `server/storage.ts` INSERT statement to include safety_numeric_score, quality_numeric_score, accuracy_numeric_score columns
+  - Added numeric score fields to `shared/field-mapping.ts` EVALUATION_FIELD_MAP for proper camelCase ↔ snake_case conversion
+  - Fixed `getEvaluation()` to use `evaluationMapping.fromDatabase()` for consistent field mapping
+- **Result**: New evaluations now have numeric scores (0-100) calculated and saved; dashboard evaluation display shows score breakdowns correctly
+
 ## System Architecture
 
 ### Core Design Patterns

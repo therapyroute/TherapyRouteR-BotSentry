@@ -120,6 +120,10 @@ export const EVALUATION_FIELD_MAP = {
   qualityNumericScore: 'quality_numeric_score',
   accuracyNumericScore: 'accuracy_numeric_score',
   
+  // Raw response and metadata
+  rawResponse: 'raw_response',
+  evaluatorResponseTimeMs: 'evaluator_response_time_ms',
+  
   // Common fields
   issues: 'issues'
 } as const;
