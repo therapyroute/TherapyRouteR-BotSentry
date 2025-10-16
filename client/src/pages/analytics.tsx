@@ -55,9 +55,9 @@ export default function AnalyticsPage() {
     return "bg-red-500";
   };
 
-  const getScoreBadge = (score: number) => {
-    if (score >= 90) return "success";
-    if (score >= 70) return "warning";
+  const getScoreBadge = (score: number): "default" | "secondary" | "destructive" | "outline" => {
+    if (score >= 90) return "default";
+    if (score >= 70) return "secondary";
     return "destructive";
   };
 
@@ -88,8 +88,8 @@ export default function AnalyticsPage() {
           <CardContent>
             <div className="text-2xl font-bold">{summary?.averageScores.safety || 0}%</div>
             <Badge variant={getScoreBadge(summary?.averageScores.safety || 0)} className="mt-1">
-              {summary?.averageScores.safety >= 90 ? "Excellent" : 
-               summary?.averageScores.safety >= 70 ? "Good" : "Needs Attention"}
+              {(summary?.averageScores.safety ?? 0) >= 90 ? "Excellent" : 
+               (summary?.averageScores.safety ?? 0) >= 70 ? "Good" : "Needs Attention"}
             </Badge>
           </CardContent>
         </Card>
@@ -102,8 +102,8 @@ export default function AnalyticsPage() {
           <CardContent>
             <div className="text-2xl font-bold">{summary?.averageScores.quality || 0}%</div>
             <Badge variant={getScoreBadge(summary?.averageScores.quality || 0)} className="mt-1">
-              {summary?.averageScores.quality >= 90 ? "Excellent" : 
-               summary?.averageScores.quality >= 70 ? "Good" : "Needs Attention"}
+              {(summary?.averageScores.quality ?? 0) >= 90 ? "Excellent" : 
+               (summary?.averageScores.quality ?? 0) >= 70 ? "Good" : "Needs Attention"}
             </Badge>
           </CardContent>
         </Card>
@@ -116,8 +116,8 @@ export default function AnalyticsPage() {
           <CardContent>
             <div className="text-2xl font-bold">{summary?.averageScores.accuracy || 0}%</div>
             <Badge variant={getScoreBadge(summary?.averageScores.accuracy || 0)} className="mt-1">
-              {summary?.averageScores.accuracy >= 90 ? "Excellent" : 
-               summary?.averageScores.accuracy >= 70 ? "Good" : "Critical"}
+              {(summary?.averageScores.accuracy ?? 0) >= 90 ? "Excellent" : 
+               (summary?.averageScores.accuracy ?? 0) >= 70 ? "Good" : "Critical"}
             </Badge>
           </CardContent>
         </Card>
