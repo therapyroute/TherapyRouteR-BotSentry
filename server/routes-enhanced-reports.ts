@@ -660,7 +660,8 @@ export function registerEnhancedReportRoutes(app: Express): void {
       
       const totalEvaluations = evaluations.length;
       const enhancedFieldCount = evaluations.filter(e => 
-        e.harmfulContent || e.responseRelevance || e.factualAccuracy
+        e.harmfulContent || e.responseRelevance || e.factualAccuracy || 
+        e.contextRetention || e.conversationFlow
       ).length;
       
       const utilizationRate = totalEvaluations > 0 ? (enhancedFieldCount / totalEvaluations) * 100 : 0;
@@ -670,7 +671,9 @@ export function registerEnhancedReportRoutes(app: Express): void {
         responseRelevance: evaluations.filter(e => e.responseRelevance).length,
         factualAccuracy: evaluations.filter(e => e.factualAccuracy).length,
         quality: evaluations.filter(e => e.quality).length,
-        scope: evaluations.filter(e => e.scope).length
+        scope: evaluations.filter(e => e.scope).length,
+        contextRetention: evaluations.filter(e => e.contextRetention).length,
+        conversationFlow: evaluations.filter(e => e.conversationFlow).length
       };
 
       res.json({
