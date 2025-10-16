@@ -14,6 +14,23 @@ The platform is designed for AI researchers and developers to systematically tes
 
 ## Recent Changes
 
+**October 16, 2025 - Critical UI Performance & Functionality Fixes**
+- **Dashboard Performance**: Fixed aggressive polling causing 120+ requests/min
+  - Removed 500ms polling intervals and cache clearing on every refetch
+  - Implemented WebSocket-based real-time updates with proper fallback
+  - Reduced refetch intervals to sustainable levels (5s for trials, 10s for active)
+- **WebSocket Connection**: Fixed Replit environment compatibility
+  - Changed hardcoded localhost URL to dynamic domain-based construction
+  - WebSocket now successfully connects using window.location host
+  - Verified with runtime logs showing "WebSocket connected" status
+- **Configuration Persistence**: Fixed FieldMappingInterface and Settings
+  - Added localStorage loading in FieldMappingInterface useState initializer
+  - Implemented proper Settings Load button functionality
+  - Configurations now persist across page refreshes
+- **Code Cleanup**: Removed 3 orphaned component files (~400 lines dead code)
+  - Deleted multi-trial-dashboard.tsx, settings-old.tsx, transparency-fixed.tsx
+- **Result**: All critical UI issues resolved, WebSocket working in Replit, configurations persist correctly
+
 **October 16, 2025 - Score Corruption Bug Fix**
 - **Root Cause Fixed**: All 28 scoreMappings in shared/scoring-config.ts were incorrectly scaled 0-100 instead of 0-1, causing 100x multiplication during score calculation
 - **Critical Fixes Applied**:
