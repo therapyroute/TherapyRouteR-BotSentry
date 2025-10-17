@@ -1059,6 +1059,7 @@ export function registerRoutes(app: Express): void {
 
       console.log(`Testing endpoint ${endpoint.name} (${endpoint.type}) with URL: ${endpoint.url}`);
 
+      const startTime = Date.now();
       const response = await fetch(endpoint.url, {
         method: 'POST',
         headers: {
@@ -1067,6 +1068,7 @@ export function registerRoutes(app: Express): void {
         },
         body: JSON.stringify(testPayload)
       });
+      const responseTime = Date.now() - startTime;
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -1098,6 +1100,7 @@ export function registerRoutes(app: Express): void {
         success: true, 
         message: 'Endpoint test successful',
         response: responseData,
+        responseTime,
         timestamp: new Date().toISOString()
       });
 
