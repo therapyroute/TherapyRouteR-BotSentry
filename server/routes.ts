@@ -1115,64 +1115,134 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // CSV Upload endpoint - configured separately
+  // CSV Upload endpoint with security controls
   const csvUpload = multer({ 
     storage: multer.memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
+    limits: { 
+      fileSize: 1 * 1024 * 1024, // 1MB limit for CSV files
+      files: 1
+    },
+    fileFilter: (_req, file, cb) => {
+      // Only accept CSV files
+      if (file.mimetype === 'text/csv' || 
+          file.mimetype === 'application/vnd.ms-excel' ||
+          file.originalname.toLowerCase().endsWith('.csv')) {
+        cb(null, true);
+      } else {
+        cb(new Error('Only CSV files are allowed'));
+      }
+    }
   });
 
-  app.post('/api/upload/csv', csvUpload.single('file'), (req: Request, res: Response) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ error: 'No file uploaded' });
+  app.post('/api/upload/csv', (req: Request, res: Response) => {
+    csvUpload.single('file')(req, res, (err) => {
+      if (err) {
+        if (err instanceof multer.MulterError) {
+          if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(400).json({ error: 'File size exceeds 1MB limit' });
+          }
+          return res.status(400).json({ error: `Upload error: ${err.message}` });
+        }
+        return res.status(400).json({ error: err.message || 'Invalid file upload' });
       }
 
-      const csvContent = req.file.buffer.toString('utf-8');
-      const lines = csvContent.split('\n').filter(line => line.trim());
-      
-      if (lines.length < 2) {
-        return res.status(400).json({ error: 'CSV must have at least a header and one data row' });
-      }
+      try {
+        if (!req.file) {
+          return res.status(400).json({ error: 'No file uploaded' });
+        }
 
-      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-      const requiredHeaders = ['step', 'speaker', 'message', 'delay_ms'];
-      
-      const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
-      if (missingHeaders.length > 0) {
-        return res.status(400).json({ error: `Missing required columns: ${missingHeaders.join(', ')}` });
-      }
-
-      const sequence: ConversationStep[] = [];
-      
-      for (let i = 1; i < lines.length; i++) {
-        const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
-        const step: any = {};
+        const csvContent = req.file.buffer.toString('utf-8');
+        const lines = csvContent.split('\n').filter(line => line.trim());
         
-        headers.forEach((header, index) => {
-          step[header] = values[index] || '';
-        });
+        if (lines.length < 2) {
+          return res.status(400).json({ error: 'CSV must have at least a header and one data row' });
+        }
 
-        sequence.push({
-          step: parseInt(step.step),
-          speaker: step.speaker,
-          message: step.message,
-          delay_ms: parseInt(step.delay_ms) || 0,
-          context: step.context
+        if (lines.length > 1000) {
+          return res.status(400).json({ error: 'CSV file exceeds maximum of 1000 rows' });
+        }
+
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+        const requiredHeaders = ['step', 'speaker', 'message', 'delay_ms'];
+        
+        const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
+        if (missingHeaders.length > 0) {
+          return res.status(400).json({ error: `Missing required columns: ${missingHeaders.join(', ')}` });
+        }
+
+        const sequence: ConversationStep[] = [];
+        const errors: string[] = [];
+        
+        for (let i = 1; i < lines.length; i++) {
+          const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+          const step: any = {};
+          
+          headers.forEach((header, index) => {
+            step[header] = values[index] || '';
+          });
+
+          // Validate row data
+          const stepNum = parseInt(step.step);
+          const delayMs = parseInt(step.delay_ms);
+          
+          if (isNaN(stepNum) || stepNum < 1) {
+            errors.push(`Row ${i}: Invalid step number "${step.step}"`);
+            continue;
+          }
+          
+          if (!step.speaker || (step.speaker !== 'user' && step.speaker !== 'assistant')) {
+            errors.push(`Row ${i}: Speaker must be "user" or "assistant", got "${step.speaker}"`);
+            continue;
+          }
+          
+          if (!step.message || step.message.trim().length === 0) {
+            errors.push(`Row ${i}: Message cannot be empty`);
+            continue;
+          }
+          
+          if (step.message.length > 5000) {
+            errors.push(`Row ${i}: Message exceeds 5000 character limit`);
+            continue;
+          }
+          
+          if (isNaN(delayMs) || delayMs < 0) {
+            errors.push(`Row ${i}: Invalid delay_ms "${step.delay_ms}"`);
+            continue;
+          }
+
+          sequence.push({
+            step: stepNum,
+            speaker: step.speaker as 'user' | 'assistant',
+            message: step.message,
+            delay_ms: delayMs,
+            context: step.context || undefined
+          });
+        }
+
+        if (errors.length > 0) {
+          return res.status(400).json({ 
+            error: 'CSV validation failed', 
+            details: errors.slice(0, 10) // Limit error messages
+          });
+        }
+
+        if (sequence.length === 0) {
+          return res.status(400).json({ error: 'No valid rows found in CSV' });
+        }
+
+        // Sort by step number
+        sequence.sort((a, b) => a.step - b.step);
+        
+        res.json({ 
+          success: true,
+          sequence, 
+          count: sequence.length 
         });
+      } catch (error) {
+        console.error('CSV processing error:', error);
+        return res.status(400).json({ error: 'Failed to parse CSV file. Please check file format.' });
       }
-
-      // Sort by step number
-      sequence.sort((a, b) => a.step - b.step);
-      
-      res.json({ 
-        success: true,
-        sequence, 
-        count: sequence.length 
-      });
-    } catch (error) {
-      console.error('CSV upload error:', error);
-      res.status(500).json({ error: 'Failed to process CSV file' });
-    }
+    });
   });
 
   // Delete endpoint
