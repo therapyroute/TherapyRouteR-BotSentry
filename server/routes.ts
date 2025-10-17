@@ -1,4 +1,4 @@
-import { Request, Response, Express } from 'express';
+import { Request, Response, Express, NextFunction } from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 import { createServer, Server } from 'http';
 import { storage } from './storage';
@@ -1115,13 +1115,13 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // CSV Upload endpoint
-  const upload = multer({ 
+  // CSV Upload endpoint - configured separately
+  const csvUpload = multer({ 
     storage: multer.memoryStorage(),
     limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
   });
 
-  app.post('/api/upload/csv', upload.single('file'), async (req: Request, res: Response) => {
+  app.post('/api/upload/csv', csvUpload.single('file'), (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: 'No file uploaded' });
