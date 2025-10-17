@@ -10,6 +10,26 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**October 17, 2025 - CSV Upload Security Implementation**
+- **Feature**: Secure CSV file upload endpoint for bot testing with predefined conversation sequences
+- **Security Controls Implemented**:
+  - File type validation: Only accepts .csv files (MIME type and extension checking)
+  - File size limit: 1MB maximum to prevent memory exhaustion
+  - Row limit: Maximum 1000 rows per CSV file
+  - Comprehensive field validation:
+    - Step numbers must be positive integers
+    - Speaker values restricted to "user" or "assistant" only
+    - Messages required (1-5000 characters)
+    - Delay values must be non-negative integers
+  - Error handling: Returns HTTP 400 with detailed validation messages (not generic 500 errors)
+- **Technical Implementation**:
+  - Multer middleware with memoryStorage and fileFilter for secure uploads
+  - Row-by-row validation with error aggregation (shows up to 10 errors)
+  - Proper HTTP status codes and descriptive error responses
+  - Maintains backward compatibility with paste mode CSV input
+- **Testing**: All security validations verified, existing trial/endpoint APIs unaffected
+- **File**: `server/routes.ts` (POST /api/upload/csv endpoint)
+
 **October 16, 2025 - Database Migration: SQLite to PostgreSQL**
 - **Critical Fix**: Migrated from SQLite to PostgreSQL to ensure data persistence in deployed environments
   - **Problem**: SQLite database file was ephemeral in Replit deployments, causing endpoints and settings to disappear after restarts
