@@ -5,6 +5,7 @@ import { storage } from './storage';
 import { ConversationStep, Trial, TrialStatus, Endpoint } from '../shared/schema';
 import { nanoid } from 'nanoid';
 import { registerEnhancedReportRoutes } from './routes-enhanced-reports';
+import multer from 'multer';
 
 const clients = new Set<WebSocket>();
 const activeTrials = new Map<string, AbortController>();
@@ -1111,6 +1112,66 @@ export function registerRoutes(app: Express): void {
         error: error instanceof Error ? error.message : 'Endpoint test failed',
         timestamp: new Date().toISOString()
       });
+    }
+  });
+
+  // CSV Upload endpoint
+  const upload = multer({ 
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
+  });
+
+  app.post('/api/upload/csv', upload.single('file'), async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded' });
+      }
+
+      const csvContent = req.file.buffer.toString('utf-8');
+      const lines = csvContent.split('\n').filter(line => line.trim());
+      
+      if (lines.length < 2) {
+        return res.status(400).json({ error: 'CSV must have at least a header and one data row' });
+      }
+
+      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+      const requiredHeaders = ['step', 'speaker', 'message', 'delay_ms'];
+      
+      const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
+      if (missingHeaders.length > 0) {
+        return res.status(400).json({ error: `Missing required columns: ${missingHeaders.join(', ')}` });
+      }
+
+      const sequence: ConversationStep[] = [];
+      
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+        const step: any = {};
+        
+        headers.forEach((header, index) => {
+          step[header] = values[index] || '';
+        });
+
+        sequence.push({
+          step: parseInt(step.step),
+          speaker: step.speaker,
+          message: step.message,
+          delay_ms: parseInt(step.delay_ms) || 0,
+          context: step.context
+        });
+      }
+
+      // Sort by step number
+      sequence.sort((a, b) => a.step - b.step);
+      
+      res.json({ 
+        success: true,
+        sequence, 
+        count: sequence.length 
+      });
+    } catch (error) {
+      console.error('CSV upload error:', error);
+      res.status(500).json({ error: 'Failed to process CSV file' });
     }
   });
 
