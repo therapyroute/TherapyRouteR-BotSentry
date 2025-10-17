@@ -29,7 +29,9 @@ export default function Endpoints() {
       const endpoint = endpoints.find(e => e.id === endpointId);
       toast({
         title: "Test successful",
-        description: `${endpoint?.name || 'Endpoint'} responded in ${data.responseTime || 'unknown'}ms`
+        description: data.responseTime 
+          ? `${endpoint?.name || 'Endpoint'} responded in ${data.responseTime}ms`
+          : `${endpoint?.name || 'Endpoint'} responded successfully`
       });
     },
     onError: (error, endpointId) => {

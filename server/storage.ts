@@ -31,12 +31,14 @@ export interface IStorage {
   getConversation(id: string): Promise<Conversation | undefined>;
   getTrialConversations(trialId: string): Promise<Conversation[]>;
   createConversation(conversation: InsertConversation): Promise<Conversation>;
+  clearTrialConversations(trialId: string): Promise<void>;
   
   // Evaluations
   getEvaluation(id: string): Promise<Evaluation | undefined>;
   getAllEvaluations(): Promise<Evaluation[]>;
   getTrialEvaluations(trialId: string): Promise<Evaluation[]>;
   createEvaluation(evaluation: InsertEvaluation): Promise<Evaluation>;
+  clearTrialEvaluations(trialId: string): Promise<void>;
   
   // Performance Metrics
   getTrialMetrics(trialId: string): Promise<PerformanceMetric[]>;
@@ -419,6 +421,16 @@ export class PostgreSQLStorage implements IStorage {
       .returning();
     
     return result[0];
+  }
+
+  async clearTrialConversations(trialId: string): Promise<void> {
+    await db.delete(conversations)
+      .where(eq(conversations.trialId, trialId));
+  }
+
+  async clearTrialEvaluations(trialId: string): Promise<void> {
+    await db.delete(evaluations)
+      .where(eq(evaluations.trialId, trialId));
   }
 
   // Performance Metrics
