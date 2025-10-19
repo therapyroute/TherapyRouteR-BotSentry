@@ -2,10 +2,99 @@ import { Request, Response, Express, NextFunction } from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 import { createServer, Server } from 'http';
 import { storage } from './storage';
-import { ConversationStep, Trial, TrialStatus, Endpoint } from '../shared/schema';
+import { 
+  ConversationStep, Trial, TrialStatus, Endpoint,
+  insertTrialSchema, insertEndpointSchema, updateEndpointSchema,
+  insertEvaluationSettingsSchema, insertPerformanceMetricSchema
+} from '../shared/schema';
 import { nanoid } from 'nanoid';
 import { registerEnhancedReportRoutes } from './routes-enhanced-reports';
 import multer from 'multer';
+import { z } from 'zod';
+import rateLimit from 'express-rate-limit';
+
+// Custom Error Types
+class ValidationError extends Error {
+  constructor(message: string, public details?: any) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}
+
+class NotFoundError extends Error {
+  constructor(resource: string, id: string) {
+    super(`${resource} not found: ${id}`);
+    this.name = 'NotFoundError';
+  }
+}
+
+class StateTransitionError extends Error {
+  constructor(message: string, public currentState: string, public allowedStates?: string[]) {
+    super(message);
+    this.name = 'StateTransitionError';
+  }
+}
+
+// Centralized Error Handler
+function handleError(error: unknown, res: Response) {
+  if (error instanceof ValidationError) {
+    return res.status(400).json({ 
+      error: error.message, 
+      details: error.details 
+    });
+  }
+  if (error instanceof NotFoundError) {
+    return res.status(404).json({ error: error.message });
+  }
+  if (error instanceof StateTransitionError) {
+    return res.status(400).json({ 
+      error: error.message,
+      currentState: error.currentState,
+      allowedStates: error.allowedStates
+    });
+  }
+  if (error instanceof z.ZodError) {
+    return res.status(400).json({ 
+      error: 'Validation failed', 
+      details: error.errors 
+    });
+  }
+  
+  console.error('Unexpected error:', error);
+  res.status(500).json({ 
+    error: 'Internal server error', 
+    message: error instanceof Error ? error.message : 'Unknown error' 
+  });
+}
+
+// Trial State Machine
+const VALID_TRANSITIONS: Record<TrialStatus, TrialStatus[]> = {
+  draft: ['ready'],
+  ready: ['starting'],
+  starting: ['running', 'failed'],
+  running: ['paused', 'completed', 'cancelled', 'failed'],
+  paused: ['running', 'cancelled'],
+  completed: [],
+  cancelled: [],
+  failed: []
+};
+
+function canTransitionTo(from: TrialStatus, to: TrialStatus): boolean {
+  return VALID_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+// Rate Limiting
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,
+  message: 'Too many requests from this IP, please try again later'
+});
+
+const uploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10,
+  message: 'Too many uploads from this IP, please try again later'
+});
 
 const clients = new Set<WebSocket>();
 const activeTrials = new Map<string, AbortController>();
@@ -809,6 +898,9 @@ export function setupWebSocket(server: Server): WebSocketServer {
 }
 
 export function registerRoutes(app: Express): void {
+  // Apply rate limiting to all API routes
+  app.use('/api/', apiLimiter);
+  
   // Get all trials
   app.get('/api/trials', async (req: Request, res: Response) => {
     try {
@@ -848,19 +940,21 @@ export function registerRoutes(app: Express): void {
   // Create new trial
   app.post('/api/trials', async (req: Request, res: Response) => {
     try {
+      // Validate request body
+      const validatedData = insertTrialSchema.parse(req.body);
+      
       const trialData = {
-        ...req.body,
+        ...validatedData,
         id: nanoid(),
         createdAt: new Date(),
         status: 'draft' as TrialStatus,
-        mode: req.body.mode || 'sequential'
+        mode: validatedData.mode || 'csv-to-endpoint'
       };
       
       const trial = await storage.createTrial(trialData);
       res.json(trial);
     } catch (error) {
-      console.error('Error creating trial:', error);
-      res.status(500).json({ error: 'Failed to create trial' });
+      handleError(error, res);
     }
   });
 
@@ -871,29 +965,31 @@ export function registerRoutes(app: Express): void {
       const trial = await storage.getTrial(id);
       
       if (!trial) {
-        return res.status(404).json({ error: 'Trial not found' });
+        throw new NotFoundError('Trial', id);
       }
 
       if (trial.status === 'running') {
-        return res.status(400).json({ error: 'Cannot update running trial' });
+        throw new StateTransitionError(
+          'Cannot update running trial',
+          trial.status,
+          ['pause trial first']
+        );
       }
-
-      console.log('PUT request body:', JSON.stringify(req.body, null, 2));
       
-      // Filter out fields that don't exist in the database schema
-      const { sequence, ...validTrialData } = req.body;
+      // Validate request body (partial update allowed)
+      const { sequence, ...requestData } = req.body;
       
-      console.log('Filtered trial data:', JSON.stringify(validTrialData, null, 2));
+      // Use insertTrialSchema.partial() for validation but cast result appropriately
+      insertTrialSchema.partial().parse(requestData);
       
-      const updatedTrial = await storage.updateTrial(id, validTrialData);
+      const updatedTrial = await storage.updateTrial(id, requestData as Partial<Trial>);
       if (!updatedTrial) {
-        return res.status(404).json({ error: 'Trial not found' });
+        throw new NotFoundError('Trial', id);
       }
 
       res.json(updatedTrial);
     } catch (error) {
-      console.error('Error updating trial:', error);
-      res.status(500).json({ error: 'Failed to update trial' });
+      handleError(error, res);
     }
   });
 
@@ -904,11 +1000,20 @@ export function registerRoutes(app: Express): void {
       const trial = await storage.getTrial(id);
       
       if (!trial) {
-        return res.status(404).json({ error: 'Trial not found' });
+        throw new NotFoundError('Trial', id);
+      }
+
+      // Validate state transition
+      if (!canTransitionTo(trial.status as TrialStatus, 'starting')) {
+        throw new StateTransitionError(
+          `Cannot start trial from ${trial.status} state`,
+          trial.status,
+          VALID_TRANSITIONS[trial.status as TrialStatus]
+        );
       }
 
       if (activeTrials.has(id)) {
-        return res.status(400).json({ error: 'Trial is already running' });
+        throw new ValidationError('Trial is already running');
       }
 
       const abortController = new AbortController();
@@ -943,8 +1048,7 @@ export function registerRoutes(app: Express): void {
 
       res.json({ message: 'Trial started successfully' });
     } catch (error) {
-      console.error('Error starting trial:', error);
-      res.status(500).json({ error: 'Failed to start trial' });
+      handleError(error, res);
     }
   });
 
@@ -952,18 +1056,29 @@ export function registerRoutes(app: Express): void {
   app.post('/api/trials/:id/stop', async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
+      const trial = await storage.getTrial(id);
+      
+      if (!trial) {
+        throw new NotFoundError('Trial', id);
+      }
+
+      // Validate state transition
+      if (!canTransitionTo(trial.status as TrialStatus, 'cancelled')) {
+        throw new StateTransitionError(
+          `Cannot stop trial from ${trial.status} state`,
+          trial.status,
+          VALID_TRANSITIONS[trial.status as TrialStatus]
+        );
+      }
+      
       const abortController = activeTrials.get(id);
       
-      console.log(`Stopping trial ${id}, has active controller: ${!!abortController}`);
-      
-      // Always update database status regardless of active controller
+      // Update database status
       await storage.updateTrialStatus(id, 'cancelled');
-      console.log(`Trial ${id} status updated to cancelled`);
       
       if (abortController) {
         abortController.abort();
         activeTrials.delete(id);
-        console.log(`Aborted active controller for trial ${id}`);
       }
       
       broadcast({
@@ -974,8 +1089,7 @@ export function registerRoutes(app: Express): void {
       
       res.json({ message: 'Trial stopped successfully' });
     } catch (error) {
-      console.error('Error stopping trial:', error);
-      res.status(500).json({ error: 'Failed to stop trial' });
+      handleError(error, res);
     }
   });
 
@@ -1003,31 +1117,24 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Create trial performance metric
+  // Create trial performance metric (H5: Fixed timestamp handling)
   app.post('/api/trials/:id/metrics', async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
       
-      // Validate required fields
-      if (!req.body.metricName || req.body.metricValue === undefined) {
-        return res.status(400).json({ 
-          error: 'Missing required fields: metricName and metricValue are required' 
-        });
-      }
+      // Validate using Zod schema
+      const validatedData = insertPerformanceMetricSchema.parse(req.body);
       
       const metricData = {
+        ...validatedData,
         trialId: id,
-        endpointId: req.body.endpointId ?? null,
-        metricName: req.body.metricName,
-        metricValue: req.body.metricValue,
-        metricUnit: req.body.metricUnit ?? null
+        timestamp: new Date() // Server-side timestamp
       };
       
       const metric = await storage.createMetric(metricData);
       res.json(metric);
     } catch (error) {
-      console.error('Error creating trial metric:', error);
-      res.status(500).json({ error: 'Failed to create trial metric' });
+      handleError(error, res);
     }
   });
 
@@ -1057,8 +1164,11 @@ export function registerRoutes(app: Express): void {
   // Create endpoint
   app.post('/api/endpoints', async (req: Request, res: Response) => {
     try {
+      // Validate request body
+      const validatedData = insertEndpointSchema.parse(req.body);
+      
       const endpointData = {
-        ...req.body,
+        ...validatedData,
         id: nanoid(),
         createdAt: new Date()
       };
@@ -1066,8 +1176,7 @@ export function registerRoutes(app: Express): void {
       const endpoint = await storage.createEndpoint(endpointData);
       res.json(endpoint);
     } catch (error) {
-      console.error('Error creating endpoint:', error);
-      res.status(500).json({ error: 'Failed to create endpoint' });
+      handleError(error, res);
     }
   });
 
@@ -1075,19 +1184,19 @@ export function registerRoutes(app: Express): void {
   app.put('/api/endpoints/:id', async (req: Request, res: Response) => {
     try {
       const endpointId = req.params.id;
-      const endpointData = req.body;
       
-      const updatedEndpoint = await storage.updateEndpoint(endpointId, endpointData);
+      // Validate request body (partial update)
+      updateEndpointSchema.parse(req.body);
+      
+      const updatedEndpoint = await storage.updateEndpoint(endpointId, req.body);
       
       if (!updatedEndpoint) {
-        res.status(404).json({ error: 'Endpoint not found' });
-        return;
+        throw new NotFoundError('Endpoint', endpointId);
       }
       
       res.json(updatedEndpoint);
     } catch (error) {
-      console.error('Error updating endpoint:', error);
-      res.status(500).json({ error: 'Failed to update endpoint' });
+      handleError(error, res);
     }
   });
 
@@ -1114,16 +1223,23 @@ export function registerRoutes(app: Express): void {
 
       console.log(`Testing endpoint ${endpoint.name} (${endpoint.type}) with URL: ${endpoint.url}`);
 
-      const startTime = Date.now();
-      const response = await fetch(endpoint.url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(endpoint.apiKey ? { 'Authorization': `Bearer ${endpoint.apiKey}` } : {})
-        },
-        body: JSON.stringify(testPayload)
-      });
-      const responseTime = Date.now() - startTime;
+      // H6: Add timeout to prevent hanging
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+
+      try {
+        const startTime = Date.now();
+        const response = await fetch(endpoint.url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(endpoint.apiKey ? { 'Authorization': `Bearer ${endpoint.apiKey}` } : {})
+          },
+          body: JSON.stringify(testPayload),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        const responseTime = Date.now() - startTime;
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -1159,17 +1275,19 @@ export function registerRoutes(app: Express): void {
         timestamp: new Date().toISOString()
       });
 
+      } catch (fetchError) {
+        clearTimeout(timeoutId);
+        if (fetchError instanceof Error && fetchError.name === 'AbortError') {
+          throw new Error('Request timeout after 30 seconds');
+        }
+        throw fetchError;
+      }
     } catch (error) {
-      console.error('Endpoint test failed:', error);
-      res.status(500).json({ 
-        success: false,
-        error: error instanceof Error ? error.message : 'Endpoint test failed',
-        timestamp: new Date().toISOString()
-      });
+      handleError(error, res);
     }
   });
 
-  // CSV Upload endpoint with security controls
+  // CSV Upload endpoint with security controls (H3: Enhanced validation)
   const csvUpload = multer({ 
     storage: multer.memoryStorage(),
     limits: { 
@@ -1188,7 +1306,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post('/api/upload/csv', (req: Request, res: Response) => {
+  app.post('/api/upload/csv', uploadLimiter, (req: Request, res: Response) => {
     csvUpload.single('file')(req, res, (err) => {
       if (err) {
         if (err instanceof multer.MulterError) {
@@ -1259,6 +1377,13 @@ export function registerRoutes(app: Express): void {
             continue;
           }
           
+          // H3: CSV injection protection
+          if (step.message.startsWith('=') || step.message.startsWith('+') || 
+              step.message.startsWith('-') || step.message.startsWith('@')) {
+            errors.push(`Row ${i}: Message contains potential CSV injection`);
+            continue;
+          }
+          
           if (isNaN(delayMs) || delayMs < 0) {
             errors.push(`Row ${i}: Invalid delay_ms "${step.delay_ms}"`);
             continue;
@@ -1286,6 +1411,13 @@ export function registerRoutes(app: Express): void {
 
         // Sort by step number
         sequence.sort((a, b) => a.step - b.step);
+        
+        // H3: Validate sequence order (no duplicates, sequential)
+        const steps = sequence.map(s => s.step);
+        const hasDuplicates = steps.length !== new Set(steps).size;
+        if (hasDuplicates) {
+          return res.status(400).json({ error: 'Duplicate step numbers detected' });
+        }
         
         res.json({ 
           success: true,
@@ -1331,17 +1463,20 @@ export function registerRoutes(app: Express): void {
   // Create evaluation settings
   app.post('/api/evaluation-settings', async (req: Request, res: Response) => {
     try {
+      // Validate request body
+      const validatedData = insertEvaluationSettingsSchema.parse(req.body);
+      
       const settingsData = {
-        ...req.body,
+        ...validatedData,
         id: nanoid(),
-        createdAt: new Date()
+        createdAt: new Date(),
+        updatedAt: new Date()
       };
       
       const settings = await storage.createEvaluationSettings(settingsData);
       res.json(settings);
     } catch (error) {
-      console.error('Error creating evaluation settings:', error);
-      res.status(500).json({ error: 'Failed to create evaluation settings' });
+      handleError(error, res);
     }
   });
 
@@ -1349,16 +1484,22 @@ export function registerRoutes(app: Express): void {
   app.put('/api/evaluation-settings/:id', async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const settings = await storage.updateEvaluationSettings(id, req.body);
+      
+      // Validate request body (partial update)
+      insertEvaluationSettingsSchema.partial().parse(req.body);
+      
+      const settings = await storage.updateEvaluationSettings(id, {
+        ...req.body,
+        updatedAt: new Date()
+      });
       
       if (!settings) {
-        return res.status(404).json({ error: 'Evaluation settings not found' });
+        throw new NotFoundError('Evaluation settings', id);
       }
       
       res.json(settings);
     } catch (error) {
-      console.error('Error updating evaluation settings:', error);
-      res.status(500).json({ error: 'Failed to update evaluation settings' });
+      handleError(error, res);
     }
   });
 

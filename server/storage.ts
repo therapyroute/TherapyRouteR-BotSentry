@@ -248,15 +248,19 @@ export class PostgreSQLStorage implements IStorage {
       .where(eq(trials.id, id));
   }
 
+  // H7: Fixed trial deletion to clean up performance metrics
   async deleteTrial(id: string): Promise<boolean> {
     try {
-      // Delete related conversations first (foreign key constraint)
+      // Delete related data in correct order (foreign key constraints)
       await db.delete(conversations)
         .where(eq(conversations.trialId, id));
       
-      // Delete related evaluations
       await db.delete(evaluations)
         .where(eq(evaluations.trialId, id));
+      
+      // H7: Delete performance metrics
+      await db.delete(performanceMetrics)
+        .where(eq(performanceMetrics.trialId, id));
       
       // Delete the trial
       const result = await db.delete(trials)
