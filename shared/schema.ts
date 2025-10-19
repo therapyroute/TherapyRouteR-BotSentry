@@ -11,10 +11,6 @@ export const endpoints = pgTable("endpoints", {
   type: varchar("type").notNull(), // 'primary' | 'secondary' | 'evaluator'
   isActive: boolean("is_active").default(true),
   starterMessage: text("starter_message"),
-  model: varchar("model"),
-  maxTokens: integer("max_tokens"),
-  temperature: doublePrecision("temperature"),
-  headers: jsonb("headers"),
   createdAt: timestamp("created_at").notNull(),
   lastTested: timestamp("last_tested"),
   averageResponseTime: doublePrecision("average_response_time")

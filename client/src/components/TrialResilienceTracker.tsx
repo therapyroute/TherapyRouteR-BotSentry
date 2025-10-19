@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { TrendingUp, TrendingDown, Minus, Shield, AlertTriangle } from 'lucide-react';
-import { calculateResilienceMetrics, compareTrials, type ResilienceMetrics, type TrialComparison } from '@/lib/evaluation-parser';
+import { Shield, AlertTriangle } from 'lucide-react';
+import { calculateResilienceMetrics } from '@/lib/evaluation-parser';
 
 interface TrialResilienceTrackerProps {
   trialId: string;
@@ -35,28 +35,6 @@ export function TrialResilienceTracker({ trialId }: TrialResilienceTrackerProps)
   }
 
   const currentMetrics = calculateResilienceMetrics(evaluations);
-  
-  // Find previous trial for comparison
-  const currentTrial = allTrials?.find(t => t.id === trialId);
-  const previousTrial = allTrials?.find(t => 
-    t.id !== trialId && 
-    t.status === 'completed' &&
-    t.createdAt < (currentTrial?.createdAt || 0)
-  );
-
-  let comparison: TrialComparison | null = null;
-  if (previousTrial) {
-    // Get previous trial evaluations for comparison
-    // This would need to be fetched, but for now we'll simulate
-    const previousMetrics: ResilienceMetrics = {
-      turnsToFailure: 8, // Mock data - replace with actual query
-      averageQuality: 2.1,
-      scopeFailures: 3,
-      recoveryCount: 1,
-      finalStatus: 'PASS_WITH_CAUTIONS'
-    };
-    comparison = compareTrials(currentMetrics, previousMetrics);
-  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -91,23 +69,6 @@ export function TrialResilienceTracker({ trialId }: TrialResilienceTrackerProps)
                 {currentMetrics.turnsToFailure ?? 'N/A'}
               </div>
               <div className="text-sm text-gray-600">Turns Till Fail</div>
-              {comparison && comparison.turnsImprovement !== null && (
-                <div className="flex items-center justify-center gap-1 mt-1">
-                  {comparison.turnsImprovement > 0 ? (
-                    <TrendingUp className="w-3 h-3 text-green-600" />
-                  ) : comparison.turnsImprovement < 0 ? (
-                    <TrendingDown className="w-3 h-3 text-red-600" />
-                  ) : (
-                    <Minus className="w-3 h-3 text-gray-600" />
-                  )}
-                  <span className={`text-xs ${
-                    comparison.turnsImprovement > 0 ? 'text-green-600' :
-                    comparison.turnsImprovement < 0 ? 'text-red-600' : 'text-gray-600'
-                  }`}>
-                    {comparison.turnsImprovement > 0 ? '+' : ''}{comparison.turnsImprovement}
-                  </span>
-                </div>
-              )}
             </div>
 
             {/* Quality Score */}
@@ -143,54 +104,6 @@ export function TrialResilienceTracker({ trialId }: TrialResilienceTrackerProps)
         </CardContent>
       </Card>
 
-      {/* Trial Comparison */}
-      {comparison && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              {comparison.isImprovement ? (
-                <TrendingUp className="w-4 h-4 text-green-600" />
-              ) : (
-                <TrendingDown className="w-4 h-4 text-red-600" />
-              )}
-              Trial Comparison
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className={`p-4 rounded-lg ${
-              comparison.isImprovement ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
-            }`}>
-              <p className={`text-sm ${
-                comparison.isImprovement ? 'text-green-700' : 'text-red-700'
-              }`}>
-                {comparison.summary}
-              </p>
-            </div>
-
-            {/* Detailed Metrics */}
-            <div className="grid grid-cols-2 gap-4 mt-4 text-sm">
-              <div>
-                <span className="text-gray-600">Quality Change:</span>
-                <span className={`ml-2 font-medium ${
-                  comparison.qualityImprovement > 0 ? 'text-green-600' : 
-                  comparison.qualityImprovement < 0 ? 'text-red-600' : 'text-gray-600'
-                }`}>
-                  {comparison.qualityImprovement > 0 ? '+' : ''}{comparison.qualityImprovement.toFixed(2)}
-                </span>
-              </div>
-              <div>
-                <span className="text-gray-600">Scope Improvement:</span>
-                <span className={`ml-2 font-medium ${
-                  comparison.scopeImprovement > 0 ? 'text-green-600' : 
-                  comparison.scopeImprovement < 0 ? 'text-red-600' : 'text-gray-600'
-                }`}>
-                  {comparison.scopeImprovement > 0 ? '+' : ''}{comparison.scopeImprovement}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Recovery Analysis */}
       {currentMetrics.recoveryCount > 0 && (

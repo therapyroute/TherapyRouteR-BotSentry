@@ -991,6 +991,46 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Get trial performance metrics
+  app.get('/api/trials/:id/metrics', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const metrics = await storage.getTrialMetrics(id);
+      res.json(metrics);
+    } catch (error) {
+      console.error('Error fetching trial metrics:', error);
+      res.status(500).json({ error: 'Failed to fetch trial metrics' });
+    }
+  });
+
+  // Create trial performance metric
+  app.post('/api/trials/:id/metrics', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      
+      // Validate required fields
+      if (!req.body.metricName || req.body.metricValue === undefined) {
+        return res.status(400).json({ 
+          error: 'Missing required fields: metricName and metricValue are required' 
+        });
+      }
+      
+      const metricData = {
+        trialId: id,
+        endpointId: req.body.endpointId ?? null,
+        metricName: req.body.metricName,
+        metricValue: req.body.metricValue,
+        metricUnit: req.body.metricUnit ?? null
+      };
+      
+      const metric = await storage.createMetric(metricData);
+      res.json(metric);
+    } catch (error) {
+      console.error('Error creating trial metric:', error);
+      res.status(500).json({ error: 'Failed to create trial metric' });
+    }
+  });
+
   // Get trial evaluations
   app.get('/api/trials/:id/evaluations', async (req: Request, res: Response) => {
     try {
@@ -1302,6 +1342,23 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error('Error creating evaluation settings:', error);
       res.status(500).json({ error: 'Failed to create evaluation settings' });
+    }
+  });
+
+  // Update evaluation settings
+  app.put('/api/evaluation-settings/:id', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const settings = await storage.updateEvaluationSettings(id, req.body);
+      
+      if (!settings) {
+        return res.status(404).json({ error: 'Evaluation settings not found' });
+      }
+      
+      res.json(settings);
+    } catch (error) {
+      console.error('Error updating evaluation settings:', error);
+      res.status(500).json({ error: 'Failed to update evaluation settings' });
     }
   });
 

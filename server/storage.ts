@@ -89,10 +89,6 @@ export class PostgreSQLStorage implements IStorage {
         type: endpoint.type,
         isActive: endpoint.isActive ?? true,
         starterMessage: endpoint.starterMessage ?? null,
-        model: endpoint.model ?? null,
-        maxTokens: endpoint.maxTokens ?? null,
-        temperature: endpoint.temperature ?? null,
-        headers: endpoint.headers ?? null,
         createdAt: now,
         lastTested: null,
         averageResponseTime: null
@@ -112,10 +108,6 @@ export class PostgreSQLStorage implements IStorage {
     if (endpoint.type !== undefined) updateData.type = endpoint.type;
     if (endpoint.isActive !== undefined) updateData.isActive = endpoint.isActive;
     if (endpoint.starterMessage !== undefined) updateData.starterMessage = endpoint.starterMessage;
-    if (endpoint.model !== undefined) updateData.model = endpoint.model;
-    if (endpoint.maxTokens !== undefined) updateData.maxTokens = endpoint.maxTokens;
-    if (endpoint.temperature !== undefined) updateData.temperature = endpoint.temperature;
-    if (endpoint.headers !== undefined) updateData.headers = endpoint.headers;
     
     if (Object.keys(updateData).length === 0) {
       return this.getEndpoint(id);
