@@ -35,7 +35,7 @@ export default function TrialDetails() {
   }
 
   const { data: trial, isLoading: trialLoading } = useQuery<Trial>({
-    queryKey: ['/api/trials', id],
+    queryKey: [`/api/trials/${id}`],
     enabled: !!id
   });
 

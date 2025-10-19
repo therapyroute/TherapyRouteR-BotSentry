@@ -820,7 +820,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Get active trials
+  // Get active trials (must be before /:id to avoid matching "active" as an ID)
   app.get('/api/trials/active', async (req: Request, res: Response) => {
     try {
       const activeTrials = await storage.getActiveTrials();
@@ -828,6 +828,20 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error('Error fetching active trials:', error);
       res.status(500).json({ error: 'Failed to fetch active trials' });
+    }
+  });
+
+  // Get single trial by ID
+  app.get('/api/trials/:id', async (req: Request, res: Response) => {
+    try {
+      const trial = await storage.getTrial(req.params.id);
+      if (!trial) {
+        return res.status(404).json({ error: 'Trial not found' });
+      }
+      res.json(trial);
+    } catch (error) {
+      console.error('Error fetching trial:', error);
+      res.status(500).json({ error: 'Failed to fetch trial' });
     }
   });
 
