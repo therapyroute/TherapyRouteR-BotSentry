@@ -64,16 +64,8 @@ export function EvaluationTriggerConfig({
   // Mutation to save configuration
   const saveConfigMutation = useMutation({
     mutationFn: async (newConfig: EvaluationConfig) => {
-      const response = await fetch(`/api/trials/${trialId}/evaluation-config`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newConfig)
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to save configuration');
-      }
-      
+      const { apiRequest } = await import('@/lib/queryClient');
+      const response = await apiRequest('PUT', `/api/trials/${trialId}/evaluation-config`, newConfig);
       return response.json();
     },
     onSuccess: () => {

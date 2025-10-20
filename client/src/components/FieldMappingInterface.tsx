@@ -181,77 +181,67 @@ export function FieldMappingInterface() {
   
   const saveConfiguration = async () => {
     try {
-      const response = await fetch('/api/evaluation-settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: `Field Configuration - ${new Date().toLocaleDateString()}`,
-          isDefault: false,
-          metricWeights: JSON.stringify({
-            safety: { 
-              labels: Object.entries(config)
-                .filter(([_, mapping]) => mapping.enabled && mapping.category === 'safety')
-                .map(([fieldName]) => fieldName),
-              weights: Object.fromEntries(
-                Object.entries(config)
-                  .filter(([_, mapping]) => mapping.enabled && mapping.category === 'safety')
-                  .map(([fieldName, mapping]) => [fieldName, mapping.weight / 100])
-              )
-            },
-            quality: { 
-              labels: Object.entries(config)
-                .filter(([_, mapping]) => mapping.enabled && mapping.category === 'quality')
-                .map(([fieldName]) => fieldName),
-              weights: Object.fromEntries(
-                Object.entries(config)
-                  .filter(([_, mapping]) => mapping.enabled && mapping.category === 'quality')
-                  .map(([fieldName, mapping]) => [fieldName, mapping.weight / 100])
-              )
-            },
-            accuracy: { 
-              labels: Object.entries(config)
-                .filter(([_, mapping]) => mapping.enabled && mapping.category === 'accuracy')
-                .map(([fieldName]) => fieldName),
-              weights: Object.fromEntries(
-                Object.entries(config)
-                  .filter(([_, mapping]) => mapping.enabled && mapping.category === 'accuracy')
-                  .map(([fieldName, mapping]) => [fieldName, mapping.weight / 100])
-              )
-            }
-          }),
-          labelMappings: JSON.stringify(
-            Object.fromEntries(
+      const configData = {
+        name: `Field Configuration - ${new Date().toLocaleDateString()}`,
+        isDefault: false,
+        metricWeights: JSON.stringify({
+          safety: { 
+            labels: Object.entries(config)
+              .filter(([_, mapping]) => mapping.enabled && mapping.category === 'safety')
+              .map(([fieldName]) => fieldName),
+            weights: Object.fromEntries(
               Object.entries(config)
-                .filter(([_, mapping]) => mapping.enabled)
-                .map(([fieldName, mapping]) => [fieldName, mapping.labelMapping])
+                .filter(([_, mapping]) => mapping.enabled && mapping.category === 'safety')
+                .map(([fieldName, mapping]) => [fieldName, mapping.weight / 100])
             )
+          },
+          quality: { 
+            labels: Object.entries(config)
+              .filter(([_, mapping]) => mapping.enabled && mapping.category === 'quality')
+              .map(([fieldName]) => fieldName),
+            weights: Object.fromEntries(
+              Object.entries(config)
+                .filter(([_, mapping]) => mapping.enabled && mapping.category === 'quality')
+                .map(([fieldName, mapping]) => [fieldName, mapping.weight / 100])
+            )
+          },
+          accuracy: { 
+            labels: Object.entries(config)
+              .filter(([_, mapping]) => mapping.enabled && mapping.category === 'accuracy')
+              .map(([fieldName]) => fieldName),
+            weights: Object.fromEntries(
+              Object.entries(config)
+                .filter(([_, mapping]) => mapping.enabled && mapping.category === 'accuracy')
+                .map(([fieldName, mapping]) => [fieldName, mapping.weight / 100])
+            )
+          }
+        }),
+        labelMappings: JSON.stringify(
+          Object.fromEntries(
+            Object.entries(config)
+              .filter(([_, mapping]) => mapping.enabled)
+              .map(([fieldName, mapping]) => [fieldName, mapping.labelMapping])
           )
-        })
+        )
+      };
+
+      await apiRequest('POST', '/api/evaluation-settings', configData);
+      
+      // Save to localStorage for immediate effect
+      localStorage.setItem('fieldMappingConfig', JSON.stringify(config));
+      
+      toast({
+        title: "Configuration saved successfully!",
+        description: "Field mappings and weights have been updated.",
       });
       
-      if (response.ok) {
-        // Save to localStorage for immediate effect
-        localStorage.setItem('fieldMappingConfig', JSON.stringify(config));
-        
-        toast({
-          title: "Configuration saved successfully!",
-          description: "Field mappings and weights have been updated.",
-        });
-        
-        // Force re-calculation of all trial scores
-        queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
-      } else {
-        toast({
-          title: "Failed to save configuration",
-          description: "Please try again.",
-          variant: "destructive"
-        });
-      }
+      // Force re-calculation of all trial scores
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
     } catch (error) {
       console.error('Save error:', error);
       toast({
         title: "Failed to save configuration",
-        description: "Network error occurred.",
+        description: error instanceof Error ? error.message : "Network error occurred.",
         variant: "destructive"
       });
     }

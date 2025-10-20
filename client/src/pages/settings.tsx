@@ -17,18 +17,19 @@ export default function Settings() {
 
   const deleteSettingsMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/evaluation-settings/${id}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) throw new Error('Failed to delete');
+      const response = await apiRequest('DELETE', `/api/evaluation-settings/${id}`);
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/evaluation-settings'] });
       toast({ title: "Configuration deleted successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to delete configuration", variant: "destructive" });
+    onError: (error) => {
+      toast({ 
+        title: "Failed to delete configuration", 
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive" 
+      });
     }
   });
 

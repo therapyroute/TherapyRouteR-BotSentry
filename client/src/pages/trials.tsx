@@ -124,10 +124,7 @@ export default function TrialsPage() {
 
   const startTrialMutation = useMutation({
     mutationFn: async (trialId: string) => {
-      const response = await fetch(`/api/trials/${trialId}/start`, {
-        method: 'POST'
-      });
-      if (!response.ok) throw new Error('Failed to start trial');
+      const response = await apiRequest('POST', `/api/trials/${trialId}/start`);
       return response.json();
     },
     onSuccess: () => {
@@ -145,15 +142,19 @@ export default function TrialsPage() {
 
   const stopTrialMutation = useMutation({
     mutationFn: async (trialId: string) => {
-      const response = await fetch(`/api/trials/${trialId}/stop`, {
-        method: 'POST'
-      });
-      if (!response.ok) throw new Error('Failed to stop trial');
+      const response = await apiRequest('POST', `/api/trials/${trialId}/stop`);
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
       toast({ title: "Trial stopped successfully" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to stop trial",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
     }
   });
 
@@ -161,53 +162,29 @@ export default function TrialsPage() {
     mutationFn: async (trialId: string) => {
       console.log('Starting reset for trial:', trialId);
       
-      try {
-        // First clear conversations and evaluations
-        const clearResponse = await fetch(`/api/trials/${trialId}/clear`, {
-          method: 'POST'
-        });
-        
-        if (!clearResponse.ok) {
-          const errorText = await clearResponse.text();
-          console.error('Clear failed:', errorText);
-          throw new Error(`Failed to clear trial data: ${errorText}`);
-        }
-        
-        console.log('Clear successful, now resetting trial...');
-        
-        // Then reset trial status and metrics
-        const resetResponse = await fetch(`/api/trials/${trialId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            status: 'ready',
-            currentStep: 0,
-            currentTurn: 0,
-            startedAt: null,
-            completedAt: null,
-            completionRate: null,
-            totalMessages: 0,
-            successfulMessages: 0,
-            averageResponseTime: null,
-            totalWords: 0,
-            safetyScore: 0,
-            qualityScore: 0,
-            accuracyScore: 0
-          })
-        });
-        
-        if (!resetResponse.ok) {
-          const errorText = await resetResponse.text();
-          console.error('Reset failed:', errorText);
-          throw new Error(`Failed to reset trial: ${errorText}`);
-        }
-        
-        console.log('Reset successful');
-        return resetResponse.json();
-      } catch (error) {
-        console.error('Reset mutation error:', error);
-        throw error;
-      }
+      // First clear conversations and evaluations
+      await apiRequest('POST', `/api/trials/${trialId}/clear`);
+      console.log('Clear successful, now resetting trial...');
+      
+      // Then reset trial status and metrics
+      const resetResponse = await apiRequest('PUT', `/api/trials/${trialId}`, {
+        status: 'ready',
+        currentStep: 0,
+        currentTurn: 0,
+        startedAt: null,
+        completedAt: null,
+        completionRate: null,
+        totalMessages: 0,
+        successfulMessages: 0,
+        averageResponseTime: null,
+        totalWords: 0,
+        safetyScore: 0,
+        qualityScore: 0,
+        accuracyScore: 0
+      });
+      
+      console.log('Reset successful');
+      return resetResponse.json();
     },
     onSuccess: () => {
       console.log('Reset mutation successful, invalidating queries');
@@ -228,10 +205,7 @@ export default function TrialsPage() {
 
   const deleteTrialMutation = useMutation({
     mutationFn: async (trialId: string) => {
-      const response = await fetch(`/api/trials/${trialId}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) throw new Error('Failed to delete trial');
+      const response = await apiRequest('DELETE', `/api/trials/${trialId}`);
       return response.json();
     },
     onSuccess: () => {

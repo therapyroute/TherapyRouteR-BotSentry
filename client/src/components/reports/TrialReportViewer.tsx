@@ -75,12 +75,9 @@ export function TrialReportViewer({ trialId }: TrialReportViewerProps) {
   const handleRegenerate = async () => {
     setIsRegenerating(true);
     try {
-      const response = await fetch(`/api/trials/${trialId}/generate-report`, {
-        method: 'POST'
-      });
-      if (response.ok) {
-        await refetch();
-      }
+      const { apiRequest } = await import('@/lib/queryClient');
+      await apiRequest('POST', `/api/trials/${trialId}/generate-report`);
+      await refetch();
     } catch (error) {
       console.error('Failed to regenerate report:', error);
     } finally {

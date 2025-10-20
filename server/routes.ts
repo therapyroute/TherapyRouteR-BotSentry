@@ -993,6 +993,82 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Get trial evaluation configuration
+  app.get('/api/trials/:id/evaluation-config', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const trial = await storage.getTrial(id);
+      
+      if (!trial) {
+        throw new NotFoundError('Trial', id);
+      }
+
+      // Extract evaluation config fields from trial
+      const evaluationConfig = {
+        windowEvaluationEnabled: trial.windowEvaluationEnabled || false,
+        windowTurnCount: trial.windowTurnCount || 5,
+        windowTriggerText: trial.windowTriggerText || "EVALUATE_CONVERSATION_WINDOW",
+        endOfTrialEnabled: trial.endOfTrialEnabled !== false, // default true
+        endOfTrialTriggerText: trial.endOfTrialTriggerText || "TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS",
+        customTriggers: trial.customTriggers || []
+      };
+
+      res.json(evaluationConfig);
+    } catch (error) {
+      handleError(error, res);
+    }
+  });
+
+  // Update trial evaluation configuration
+  app.put('/api/trials/:id/evaluation-config', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const trial = await storage.getTrial(id);
+      
+      if (!trial) {
+        throw new NotFoundError('Trial', id);
+      }
+
+      // Validate evaluation config fields
+      const evaluationConfigSchema = z.object({
+        windowEvaluationEnabled: z.boolean().optional(),
+        windowTurnCount: z.number().int().min(1).max(100).optional(),
+        windowTriggerText: z.string().min(1).max(255).optional(),
+        endOfTrialEnabled: z.boolean().optional(),
+        endOfTrialTriggerText: z.string().min(1).max(255).optional(),
+        customTriggers: z.array(z.object({
+          id: z.string(),
+          name: z.string(),
+          triggerText: z.string(),
+          turnInterval: z.number().optional()
+        })).optional()
+      });
+
+      const validatedConfig = evaluationConfigSchema.parse(req.body);
+
+      // Update only evaluation config fields
+      const updatedTrial = await storage.updateTrial(id, validatedConfig as Partial<Trial>);
+      
+      if (!updatedTrial) {
+        throw new NotFoundError('Trial', id);
+      }
+
+      // Return just the evaluation config fields
+      const evaluationConfig = {
+        windowEvaluationEnabled: updatedTrial.windowEvaluationEnabled || false,
+        windowTurnCount: updatedTrial.windowTurnCount || 5,
+        windowTriggerText: updatedTrial.windowTriggerText || "EVALUATE_CONVERSATION_WINDOW",
+        endOfTrialEnabled: updatedTrial.endOfTrialEnabled !== false,
+        endOfTrialTriggerText: updatedTrial.endOfTrialTriggerText || "TRIAL_COMPLETE_SEND_OVERALL_ANALYSIS",
+        customTriggers: updatedTrial.customTriggers || []
+      };
+
+      res.json(evaluationConfig);
+    } catch (error) {
+      handleError(error, res);
+    }
+  });
+
   // Start trial
   app.post('/api/trials/:id/start', async (req: Request, res: Response) => {
     try {
