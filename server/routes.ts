@@ -86,7 +86,7 @@ function canTransitionTo(from: TrialStatus, to: TrialStatus): boolean {
 // Rate Limiting
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100,
+  max: process.env.NODE_ENV === 'production' ? 100 : 10000, // Much higher limit in development for aggressive polling
   message: 'Too many requests from this IP, please try again later'
 });
 
