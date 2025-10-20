@@ -943,12 +943,31 @@ export function registerRoutes(app: Express): void {
       // Validate request body
       const validatedData = insertTrialSchema.parse(req.body);
       
+      // Determine if trial is ready to run
+      const mode = validatedData.mode || 'csv-to-endpoint';
+      const hasRequiredEndpoints = validatedData.primaryEndpointId && validatedData.evaluatorEndpointId;
+      const hasConversationSequence = validatedData.conversationSequence && 
+                                     (Array.isArray(validatedData.conversationSequence) ? 
+                                      validatedData.conversationSequence.length > 0 : 
+                                      validatedData.conversationSequence);
+      const hasSecondaryEndpoint = validatedData.secondaryEndpointId;
+      
+      // Auto-transition to ready if fully configured
+      let status: TrialStatus = 'draft';
+      if (hasRequiredEndpoints) {
+        if (mode === 'endpoint-to-endpoint' && hasSecondaryEndpoint) {
+          status = 'ready';
+        } else if (mode === 'csv-to-endpoint' && hasConversationSequence) {
+          status = 'ready';
+        }
+      }
+      
       const trialData = {
         ...validatedData,
         id: nanoid(),
         createdAt: new Date(),
-        status: 'draft' as TrialStatus,
-        mode: validatedData.mode || 'csv-to-endpoint'
+        status,
+        mode
       };
       
       const trial = await storage.createTrial(trialData);
@@ -981,6 +1000,39 @@ export function registerRoutes(app: Express): void {
       
       // Use insertTrialSchema.partial() for validation but cast result appropriately
       insertTrialSchema.partial().parse(requestData);
+      
+      // Merge with existing trial to check if it should transition to ready
+      const mergedTrial = { ...trial, ...requestData };
+      const mode = mergedTrial.mode || 'csv-to-endpoint';
+      const hasRequiredEndpoints = mergedTrial.primaryEndpointId && mergedTrial.evaluatorEndpointId;
+      const hasConversationSequence = mergedTrial.conversationSequence && 
+                                     (Array.isArray(mergedTrial.conversationSequence) ? 
+                                      mergedTrial.conversationSequence.length > 0 : 
+                                      mergedTrial.conversationSequence);
+      const hasSecondaryEndpoint = mergedTrial.secondaryEndpointId;
+      
+      console.log('Auto-transition check:', {
+        trialId: id,
+        currentStatus: trial.status,
+        mode,
+        hasRequiredEndpoints,
+        hasSecondaryEndpoint,
+        hasConversationSequence,
+        willTransition: trial.status === 'draft' && hasRequiredEndpoints && 
+                       ((mode === 'endpoint-to-endpoint' && hasSecondaryEndpoint) || 
+                        (mode === 'csv-to-endpoint' && hasConversationSequence))
+      });
+      
+      // Auto-transition draft trials to ready if fully configured
+      if (trial.status === 'draft' && hasRequiredEndpoints) {
+        if (mode === 'endpoint-to-endpoint' && hasSecondaryEndpoint) {
+          console.log('Auto-transitioning trial to ready status (endpoint-to-endpoint mode)');
+          (requestData as any).status = 'ready';
+        } else if (mode === 'csv-to-endpoint' && hasConversationSequence) {
+          console.log('Auto-transitioning trial to ready status (csv-to-endpoint mode)');
+          (requestData as any).status = 'ready';
+        }
+      }
       
       const updatedTrial = await storage.updateTrial(id, requestData as Partial<Trial>);
       if (!updatedTrial) {
