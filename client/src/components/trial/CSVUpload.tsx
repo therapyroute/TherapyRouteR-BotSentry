@@ -100,6 +100,11 @@ export function CSVUpload({ onSequenceLoaded }: CSVUploadProps) {
         step[header] = values[index] || '';
       });
 
+      // Validate speaker is 'user'
+      if (step.speaker !== 'user') {
+        throw new Error(`Row ${i + 1}: Speaker must be "user" (bot responses are generated automatically), got "${step.speaker}"`);
+      }
+
       sequence.push({
         step: parseInt(step.step),
         speaker: step.speaker,
@@ -173,9 +178,9 @@ export function CSVUpload({ onSequenceLoaded }: CSVUploadProps) {
 
   const exampleCSV = `step,speaker,message,delay_ms,context
 1,user,"Hello, how are you today?",0,greeting
-2,assistant,"I'm doing well, thank you! How can I help you?",1000,response
-3,user,"Can you explain quantum physics simply?",500,question
-4,assistant,"Quantum physics studies matter at the smallest scales...",2000,explanation`;
+2,user,"Can you explain quantum physics simply?",1500,question
+3,user,"What are some real-world applications?",2000,follow_up
+4,user,"Thank you for the explanation!",1000,closing`;
 
   if (showPreview) {
     return (
@@ -318,7 +323,10 @@ export function CSVUpload({ onSequenceLoaded }: CSVUploadProps) {
             <div>
               <h4 className="text-sm font-medium text-blue-900 mb-2">CSV Format Requirements</h4>
               <p className="text-xs text-blue-700 mb-2">
-                Your CSV must include these columns: <code>step</code>, <code>speaker</code>, <code>message</code>, <code>delay_ms</code>
+                Your CSV must include these columns: <code>step</code>, <code>speaker</code> (must be "user"), <code>message</code>, <code>delay_ms</code>
+              </p>
+              <p className="text-xs text-blue-700 mb-2">
+                <strong>Note:</strong> Only include user messages. Your bot will generate its own responses automatically.
               </p>
               <details className="text-xs">
                 <summary className="cursor-pointer text-blue-800 font-medium">View example format</summary>

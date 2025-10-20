@@ -1498,8 +1498,8 @@ export function registerRoutes(app: Express): void {
             continue;
           }
           
-          if (!step.speaker || (step.speaker !== 'user' && step.speaker !== 'assistant')) {
-            errors.push(`Row ${i}: Speaker must be "user" or "assistant", got "${step.speaker}"`);
+          if (!step.speaker || step.speaker !== 'user') {
+            errors.push(`Row ${i}: Speaker must be "user" (bot responses are generated automatically), got "${step.speaker}"`);
             continue;
           }
           
