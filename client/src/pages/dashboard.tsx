@@ -220,12 +220,12 @@ export default function Dashboard() {
   
   const { data: activeTrials = [], isLoading: activeLoading } = useQuery<Trial[]>({
     queryKey: ['/api/trials/active'],
-    refetchInterval: 5000
+    refetchInterval: 15000 // Reduced from 5s to 15s to avoid rate limiting
   });
 
   const { data: allTrials = [], isLoading: allLoading } = useQuery<Trial[]>({
     queryKey: ['/api/trials'],
-    refetchInterval: 10000
+    refetchInterval: 20000 // Reduced from 10s to 20s to avoid rate limiting
   });
 
   const isLoading = activeLoading || allLoading;

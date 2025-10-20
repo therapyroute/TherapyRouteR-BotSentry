@@ -123,30 +123,27 @@ export const csvApi = {
     });
     
     if (!response.ok) {
-      const contentType = response.headers.get("content-type");
+      // Read response body as text first (can only consume once)
+      const responseText = await response.text();
       
-      // Try to parse JSON error response
-      if (contentType?.includes("application/json")) {
-        try {
-          const error = await response.json();
-          
-          // If validation error with details array, show all row-level errors
-          if (error.details && Array.isArray(error.details)) {
-            const detailMessages = error.details.join('\n');
-            throw new Error(`CSV Validation Failed:\n${detailMessages}`);
-          }
-          
-          // Generic error message
-          throw new Error(error.error || 'Upload failed');
-        } catch (e) {
-          // If error thrown above, re-throw it
-          if (e instanceof Error) throw e;
-        }
+      // Try to parse as JSON
+      let error;
+      try {
+        error = JSON.parse(responseText);
+      } catch (parseError) {
+        // Not JSON, use the text directly
+        throw new Error(responseText || 'Upload failed');
       }
       
-      // Fallback to text response
-      const text = await response.text();
-      throw new Error(text || 'Upload failed');
+      // Successfully parsed JSON error response
+      // If validation error with details array, show all row-level errors
+      if (error.details && Array.isArray(error.details)) {
+        const detailMessages = error.details.join('\n');
+        throw new Error(`CSV Validation Failed:\n${detailMessages}`);
+      }
+      
+      // Generic error message from JSON (includes rate limit errors)
+      throw new Error(error.error || 'Upload failed');
     }
     
     return response.json();

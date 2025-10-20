@@ -47,7 +47,7 @@ export default function TrialsPage() {
   // Fetch trials and endpoints
   const { data: trials = [], isLoading: trialsLoading } = useQuery({
     queryKey: ['/api/trials'],
-    refetchInterval: 3000
+    refetchInterval: 15000 // Reduced from 3s to 15s to avoid rate limiting
   });
 
   const { data: endpoints = [] } = useQuery({
