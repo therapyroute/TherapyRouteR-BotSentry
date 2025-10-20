@@ -31,10 +31,31 @@ export function CSVUpload({ onSequenceLoaded }: CSVUploadProps) {
         body: formData,
         credentials: 'include'
       });
+      
       if (!response.ok) {
-        const error = await response.json();
+        // Read response body as text first (can only consume once)
+        const responseText = await response.text();
+        
+        // Try to parse as JSON
+        let error;
+        try {
+          error = JSON.parse(responseText);
+        } catch (parseError) {
+          // Not JSON, use the text directly
+          throw new Error(responseText || 'Upload failed');
+        }
+        
+        // Successfully parsed JSON error response
+        // If validation error with details array, show all row-level errors
+        if (error.details && Array.isArray(error.details)) {
+          const detailMessages = error.details.join('\n');
+          throw new Error(`CSV Validation Failed:\n${detailMessages}`);
+        }
+        
+        // Generic error message from JSON (includes rate limit errors)
         throw new Error(error.error || 'Upload failed');
       }
+      
       return response.json();
     },
     onSuccess: (data) => {
