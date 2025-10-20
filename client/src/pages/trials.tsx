@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Play, Square, RefreshCw, Trash2, Plus, FileText, MessageSquare, Edit, RotateCcw } from 'lucide-react';
 import { CSVUpload } from '@/components/trial/CSVUpload';
 import { Link } from 'wouter';
+import { apiRequest } from '@/lib/queryClient';
 import type { Trial, Endpoint, ConversationStep } from '../../../shared/schema';
 
 interface NewTrial {
@@ -77,13 +78,7 @@ export default function TrialsPage() {
         conversationSequence: (trial.sequence?.length || 0) > 0 ? trial.sequence : undefined
       };
       
-      const response = await fetch('/api/trials', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(trialData)
-      });
-      
-      if (!response.ok) throw new Error('Failed to create trial');
+      const response = await apiRequest('POST', '/api/trials', trialData);
       return response.json();
     },
     onSuccess: () => {
@@ -110,13 +105,7 @@ export default function TrialsPage() {
         conversationSequence: (trial.sequence?.length || 0) > 0 ? trial.sequence : undefined
       };
       
-      const response = await fetch(`/api/trials/${editingTrial.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(trialData)
-      });
-      
-      if (!response.ok) throw new Error('Failed to update trial');
+      const response = await apiRequest('PUT', `/api/trials/${editingTrial.id}`, trialData);
       return response.json();
     },
     onSuccess: () => {

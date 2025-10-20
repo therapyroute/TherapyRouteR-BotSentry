@@ -2,6 +2,35 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
+    const contentType = res.headers.get("content-type");
+    
+    // Try to parse JSON error responses (from our validation layer)
+    if (contentType?.includes("application/json")) {
+      try {
+        const errorData = await res.json();
+        
+        // If validation error with details, create detailed message
+        if (errorData.error && errorData.details) {
+          const detailMessages = errorData.details.map((d: any) => 
+            d.path ? `${d.path.join('.')}: ${d.message}` : d.message
+          ).join('; ');
+          const error: any = new Error(detailMessages || errorData.error);
+          error.details = errorData.details;
+          error.statusCode = res.status;
+          throw error;
+        }
+        
+        // Generic JSON error
+        throw new Error(errorData.error || errorData.message || res.statusText);
+      } catch (e) {
+        // If JSON parse fails, fall through to text handling
+        if (e instanceof Error && e.message !== 'Unexpected end of JSON input') {
+          throw e;
+        }
+      }
+    }
+    
+    // Fallback to text response
     const text = (await res.text()) || res.statusText;
     throw new Error(`${res.status}: ${text}`);
   }
