@@ -92,7 +92,7 @@ const apiLimiter = rateLimit({
 
 const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 10,
+  max: process.env.NODE_ENV === 'production' ? 10 : 1000, // More lenient in development
   message: 'Too many uploads from this IP, please try again later'
 });
 
