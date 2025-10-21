@@ -1188,7 +1188,110 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Stop trial
+  // Pause trial
+  app.post('/api/trials/:id/pause', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const trial = await storage.getTrial(id);
+      
+      if (!trial) {
+        throw new NotFoundError('Trial', id);
+      }
+
+      // Validate state transition
+      if (!canTransitionTo(trial.status as TrialStatus, 'paused')) {
+        throw new StateTransitionError(
+          `Cannot pause trial from ${trial.status} state`,
+          trial.status,
+          VALID_TRANSITIONS[trial.status as TrialStatus]
+        );
+      }
+      
+      const abortController = activeTrials.get(id);
+      
+      // Update database status
+      await storage.updateTrialStatus(id, 'paused');
+      
+      if (abortController) {
+        abortController.abort();
+        activeTrials.delete(id);
+      }
+      
+      broadcast({
+        type: 'trial_paused',
+        trialId: id,
+        status: 'paused'
+      });
+      
+      res.json({ message: 'Trial paused successfully' });
+    } catch (error) {
+      handleError(error, res);
+    }
+  });
+
+  // Resume trial
+  app.post('/api/trials/:id/resume', async (req: Request, res: Response) => {
+    try {
+      const { id } = req.params;
+      const trial = await storage.getTrial(id);
+      
+      if (!trial) {
+        throw new NotFoundError('Trial', id);
+      }
+
+      // Validate state transition - paused can go to running
+      if (trial.status !== 'paused') {
+        throw new StateTransitionError(
+          `Cannot resume trial from ${trial.status} state (must be paused)`,
+          trial.status,
+          ['paused']
+        );
+      }
+
+      if (activeTrials.has(id)) {
+        throw new ValidationError('Trial is already running');
+      }
+
+      const abortController = new AbortController();
+      activeTrials.set(trial.id, abortController);
+
+      await storage.updateTrialStatus(trial.id, 'running');
+
+      const { safeJsonParse } = await import('../shared/utils');
+      const sequence: ConversationStep[] = trial.conversationSequence ? 
+        (typeof trial.conversationSequence === 'string' ? 
+          safeJsonParse<ConversationStep[]>(trial.conversationSequence, []) : 
+          Array.isArray(trial.conversationSequence) ? trial.conversationSequence as ConversationStep[] : []
+        ) : [];
+      
+      const isEndpointToEndpoint = (trial.mode === 'endpoint-to-endpoint' || trial.mode === 'autonomous') && Boolean(trial.secondaryEndpointId);
+      
+      const engine = new ConversationEngine(
+        trial.id, 
+        sequence, 
+        abortController, 
+        trial.maxTurns || 10,
+        isEndpointToEndpoint
+      );
+
+      // Resume execution from current step
+      engine.executeSequence().finally(() => {
+        activeTrials.delete(trial.id);
+      });
+
+      broadcast({
+        type: 'trial_resumed',
+        trialId: id,
+        status: 'running'
+      });
+
+      res.json({ message: 'Trial resumed successfully' });
+    } catch (error) {
+      handleError(error, res);
+    }
+  });
+
+  // Stop trial (cancel)
   app.post('/api/trials/:id/stop', async (req: Request, res: Response) => {
     try {
       const { id } = req.params;

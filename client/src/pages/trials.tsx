@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { Play, Square, RefreshCw, Trash2, Plus, FileText, MessageSquare, Edit, RotateCcw } from 'lucide-react';
+import { Play, Square, Pause, RefreshCw, Trash2, Plus, FileText, MessageSquare, Edit, RotateCcw, X } from 'lucide-react';
 import { CSVUpload } from '@/components/trial/CSVUpload';
 import { Link } from 'wouter';
 import { apiRequest } from '@/lib/queryClient';
@@ -140,6 +140,42 @@ export default function TrialsPage() {
     }
   });
 
+  const pauseTrialMutation = useMutation({
+    mutationFn: async (trialId: string) => {
+      const response = await apiRequest('POST', `/api/trials/${trialId}/pause`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      toast({ title: "Trial paused successfully" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to pause trial",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  });
+
+  const resumeTrialMutation = useMutation({
+    mutationFn: async (trialId: string) => {
+      const response = await apiRequest('POST', `/api/trials/${trialId}/resume`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      toast({ title: "Trial resumed successfully" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to resume trial",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  });
+
   const stopTrialMutation = useMutation({
     mutationFn: async (trialId: string) => {
       const response = await apiRequest('POST', `/api/trials/${trialId}/stop`);
@@ -147,11 +183,11 @@ export default function TrialsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
-      toast({ title: "Trial stopped successfully" });
+      toast({ title: "Trial cancelled successfully" });
     },
     onError: (error) => {
       toast({
-        title: "Failed to stop trial",
+        title: "Failed to cancel trial",
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive"
       });
@@ -554,29 +590,68 @@ export default function TrialsPage() {
                   
                   <div className="flex flex-wrap gap-2">
                     {trial.status === 'running' ? (
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => stopTrialMutation.mutate(trial.id)}
-                        disabled={stopTrialMutation.isPending}
-                        className="flex-shrink-0"
-                      >
-                        <Square className="w-4 h-4 mr-1" />
-                        Stop
-                      </Button>
-                    ) : (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => pauseTrialMutation.mutate(trial.id)}
+                          disabled={pauseTrialMutation.isPending}
+                          className="flex-shrink-0"
+                          data-testid="button-pause-trial"
+                        >
+                          <Pause className="w-4 h-4 mr-1" />
+                          Pause
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => stopTrialMutation.mutate(trial.id)}
+                          disabled={stopTrialMutation.isPending}
+                          className="flex-shrink-0"
+                          data-testid="button-cancel-trial"
+                        >
+                          <X className="w-4 h-4 mr-1" />
+                          Cancel
+                        </Button>
+                      </>
+                    ) : trial.status === 'paused' ? (
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => resumeTrialMutation.mutate(trial.id)}
+                          disabled={resumeTrialMutation.isPending}
+                          className="flex-shrink-0"
+                          data-testid="button-resume-trial"
+                        >
+                          <Play className="w-4 h-4 mr-1" />
+                          Resume
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => stopTrialMutation.mutate(trial.id)}
+                          disabled={stopTrialMutation.isPending}
+                          className="flex-shrink-0"
+                          data-testid="button-cancel-trial"
+                        >
+                          <X className="w-4 h-4 mr-1" />
+                          Cancel
+                        </Button>
+                      </>
+                    ) : trial.status === 'ready' ? (
                       <Button
                         size="sm"
                         onClick={() => startTrialMutation.mutate(trial.id)}
                         disabled={startTrialMutation.isPending}
                         className="flex-shrink-0"
+                        data-testid="button-start-trial"
                       >
                         <Play className="w-4 h-4 mr-1" />
                         Start
                       </Button>
-                    )}
+                    ) : null}
 
-                    {['completed', 'failed', 'cancelled'].includes(trial.status) && (
+                    {['completed', 'failed', 'cancelled', 'paused'].includes(trial.status) && (
                       <Button
                         size="sm"
                         variant="outline"

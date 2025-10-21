@@ -9,7 +9,7 @@ import { ResultsSummaryTable } from "@/components/dashboard/ResultsSummaryTable"
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Play, Pause, Square, Clock, Shield, Star, Target, Activity, AlertCircle, Edit, Trash2, Maximize2, Minimize2 } from "lucide-react";
+import { Play, Pause, X, Clock, Shield, Star, Target, Activity, AlertCircle, Edit, Trash2, Maximize2, Minimize2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import type { Trial } from "@shared/schema";
 
@@ -24,16 +24,20 @@ interface CompactTrialCardProps {
   trial: Trial;
   metrics: TrialMetrics;
   onStartTrial: (trialId: string) => void;
+  onPauseTrial: (trialId: string) => void;
+  onResumeTrial: (trialId: string) => void;
   onStopTrial: (trialId: string) => void;
   onEditTrial: (trial: Trial) => void;
   onDeleteTrial: (trialId: string) => void;
   isStarting?: boolean;
+  isPausing?: boolean;
+  isResuming?: boolean;
   isStopping?: boolean;
   isExpanded?: boolean;
   onToggleExpand?: (trialId: string) => void;
 }
 
-function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTrial, onDeleteTrial, isStarting, isStopping, isExpanded, onToggleExpand }: CompactTrialCardProps) {
+function CompactTrialCard({ trial, metrics, onStartTrial, onPauseTrial, onResumeTrial, onStopTrial, onEditTrial, onDeleteTrial, isStarting, isPausing, isResuming, isStopping, isExpanded, onToggleExpand }: CompactTrialCardProps) {
   const [showEvaluations, setShowEvaluations] = useState(false);
   
   const getStatusColor = (status: string) => {
@@ -131,17 +135,56 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
             
             <div className="flex space-x-2">
               {trial.status === 'running' ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onStopTrial(trial.id)}
-                  disabled={isStopping}
-                  title="Stop Trial"
-                  className="px-3 py-2"
-                >
-                  <Square className="w-3 h-3" />
-                </Button>
-              ) : (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onPauseTrial(trial.id)}
+                    disabled={isPausing}
+                    title="Pause Trial"
+                    className="px-3 py-2"
+                    data-testid="button-pause-trial"
+                  >
+                    <Pause className="w-3 h-3" />
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => onStopTrial(trial.id)}
+                    disabled={isStopping}
+                    title="Cancel Trial"
+                    className="px-3 py-2"
+                    data-testid="button-cancel-trial"
+                  >
+                    <X className="w-3 h-3" />
+                  </Button>
+                </>
+              ) : trial.status === 'paused' ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onResumeTrial(trial.id)}
+                    disabled={isResuming}
+                    title="Resume Trial"
+                    className="px-3 py-2"
+                    data-testid="button-resume-trial"
+                  >
+                    <Play className="w-3 h-3" />
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => onStopTrial(trial.id)}
+                    disabled={isStopping}
+                    title="Cancel Trial"
+                    className="px-3 py-2"
+                    data-testid="button-cancel-trial"
+                  >
+                    <X className="w-3 h-3" />
+                  </Button>
+                </>
+              ) : trial.status === 'ready' ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -149,10 +192,11 @@ function CompactTrialCard({ trial, metrics, onStartTrial, onStopTrial, onEditTri
                   disabled={isStarting}
                   title="Start Trial"
                   className="px-3 py-2"
+                  data-testid="button-start-trial"
                 >
                   <Play className="w-3 h-3" />
                 </Button>
-              )}
+              ) : null}
             </div>
           </div>
 
@@ -260,10 +304,40 @@ export default function Dashboard() {
     }
   });
 
+  const pauseTrialMutation = useMutation({
+    mutationFn: async (trialId: string) => {
+      const response = await fetch(`/api/trials/${trialId}/pause`, { method: 'POST' });
+      if (!response.ok) throw new Error('Failed to pause trial');
+      return response.json();
+    },
+    onSuccess: (data, trialId) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials', trialId] });
+      queryClient.refetchQueries({ queryKey: ['/api/trials/active'] });
+      queryClient.refetchQueries({ queryKey: ['/api/trials'] });
+    }
+  });
+
+  const resumeTrialMutation = useMutation({
+    mutationFn: async (trialId: string) => {
+      const response = await fetch(`/api/trials/${trialId}/resume`, { method: 'POST' });
+      if (!response.ok) throw new Error('Failed to resume trial');
+      return response.json();
+    },
+    onSuccess: (data, trialId) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trials'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials/active'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trials', trialId] });
+      queryClient.refetchQueries({ queryKey: ['/api/trials/active'] });
+      queryClient.refetchQueries({ queryKey: ['/api/trials'] });
+    }
+  });
+
   const stopTrialMutation = useMutation({
     mutationFn: async (trialId: string) => {
       const response = await fetch(`/api/trials/${trialId}/stop`, { method: 'POST' });
-      if (!response.ok) throw new Error('Failed to stop trial');
+      if (!response.ok) throw new Error('Failed to cancel trial');
       return response.json();
     },
     onSuccess: (data, trialId) => {
@@ -307,26 +381,15 @@ export default function Dashboard() {
     startTrialMutation.mutate(trialId);
   };
 
+  const handlePauseTrial = (trialId: string) => {
+    pauseTrialMutation.mutate(trialId);
+  };
+
+  const handleResumeTrial = (trialId: string) => {
+    resumeTrialMutation.mutate(trialId);
+  };
+
   const handleStopTrial = (trialId: string) => {
-    // Optimistic update: immediately mark trial as stopping
-    queryClient.setQueryData(['/api/trials'], (oldData: Trial[] | undefined) => {
-      if (!oldData) return oldData;
-      return oldData.map(trial => 
-        trial.id === trialId 
-          ? { ...trial, status: 'stopping' as const }
-          : trial
-      );
-    });
-    
-    queryClient.setQueryData(['/api/trials/active'], (oldData: Trial[] | undefined) => {
-      if (!oldData) return oldData;
-      return oldData.map(trial => 
-        trial.id === trialId 
-          ? { ...trial, status: 'stopping' as const }
-          : trial
-      );
-    });
-    
     stopTrialMutation.mutate(trialId);
   };
 
@@ -416,10 +479,14 @@ export default function Dashboard() {
               trial={expandedTrial.trial}
               metrics={expandedTrial.metrics}
               onStartTrial={handleStartTrial}
+              onPauseTrial={handlePauseTrial}
+              onResumeTrial={handleResumeTrial}
               onStopTrial={handleStopTrial}
               onEditTrial={handleEditTrial}
               onDeleteTrial={handleDeleteTrial}
               isStarting={startTrialMutation.isPending}
+              isPausing={pauseTrialMutation.isPending}
+              isResuming={resumeTrialMutation.isPending}
               isStopping={stopTrialMutation.isPending}
               isExpanded={true}
               onToggleExpand={handleToggleExpand}
@@ -475,10 +542,14 @@ export default function Dashboard() {
                   trial={slot.trial}
                   metrics={slot.metrics}
                   onStartTrial={handleStartTrial}
+                  onPauseTrial={handlePauseTrial}
+                  onResumeTrial={handleResumeTrial}
                   onStopTrial={handleStopTrial}
                   onEditTrial={handleEditTrial}
                   onDeleteTrial={handleDeleteTrial}
                   isStarting={startTrialMutation.isPending}
+                  isPausing={pauseTrialMutation.isPending}
+                  isResuming={resumeTrialMutation.isPending}
                   isStopping={stopTrialMutation.isPending}
                   isExpanded={false}
                   onToggleExpand={handleToggleExpand}
